@@ -11,7 +11,11 @@ Everything for the TikTok + Instagram campaign driving traffic to the website.
 | `copy.md` | Ready-to-paste copy, English + Lebanese Arabic — Reel caption, TikTok caption, 3 Story frames, 5-slide carousel, bio lines, pinned comment, DM replies |
 | `scenario.md` | **The advert scenario** — "One Search". Beat sheet with timecodes, on-screen text (EN + AR), voice direction, sound design, and the 15s/9s cutdowns |
 | `video-scripts.md` | Three phone-filmable scripts for when you shoot real footage in the shop |
-| `footage/cuts/ad-site-WEB10.mp4` | **The main advert.** 24s, 1080x1920 |
+| `scenario.md` | **The advert scenario** — "One Search". Beat sheet with timecodes, on-screen text (EN + AR), voice direction, sound design, and the 15s/9s cutdowns |
+| `storyboard.html` | The scenario as a visual storyboard. Open it directly, or `node design-system/serve.mjs 5091 marketing/campaigns/website-10-percent storyboard.html` |
+| `footage/cuts/ad-one-search-WEB10-voice.mp4` | **The current advert — "One Search".** 24s, built from `scenario.md`, Aria voiceover, real BMW stock on screen |
+| `footage/cuts/ad-one-search-WEB10.mp4` | The same cut with no voice, if you would rather lay your own sound under it |
+| `footage/cuts/ad-site-WEB10.mp4` | **The previous advert.** 24s, 1080x1920 |
 | `footage/cuts/ad-site-15s-WEB10.mp4` | 15-second cut of the same |
 | `footage/cuts/ad-motion-WEB10.mp4` | Earlier version — product cards of your own wheels, no website |
 | `footage/stills/` | Full-page website screenshots |

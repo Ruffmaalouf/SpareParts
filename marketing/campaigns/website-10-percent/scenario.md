@@ -128,10 +128,16 @@ discount, code. No pain setup; it is too short to build one.
 2. **"The best website in Lebanon."** An unverifiable superlative. Fine on organic
    posts; paid review on Meta and TikTok sometimes rejects them. It sits on the
    end card in Arabic where it does the most good and the least harm.
-3. **"Used German parts."** The catalogue is not only German — there is Japanese
-   and American stock in there too. Leading with German is a positioning choice,
-   not a description. Good if that is the shop you want to be known as; confirm
-   before it goes out.
+3. **"Used German parts" — settled, and stronger than assumed.** Measured against
+   the live catalogue on 2026-08-24: BMW 3,342 · Mercedes 961 · Audi 1,016 =
+   **5,319 of 6,477 parts, 82% German**. This is not a positioning stretch, it is
+   what the shop actually stocks, and the site's own hero already says "keep your
+   German build in motion". Two notes that follow from the same measurement:
+   Volkswagen and Porsche return **zero** results despite appearing in the site's
+   marque filter, so they are kept out of the advert and the filter is worth
+   fixing; and the catalogue search is single-term, so "BMW alternator" finds
+   nothing while "BMW" finds thousands — the advert only ever shows a one-word
+   search.
 4. **The Arabic.** Written as Lebanese, not formal. Worth thirty seconds with a
    native speaker before posting.
 5. **The engine-crank sound.** Needs a real recording — it is the first thing the
