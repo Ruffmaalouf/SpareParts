@@ -129,7 +129,8 @@ public static class SparePartsApiComposition
         nameof(ApiKeysMigration),
         nameof(Phase3FeatureCodesMigration),
         nameof(SalesReturnTypeMigration),
-        nameof(PartImageEnrichmentMigration)
+        nameof(PartImageEnrichmentMigration),
+        nameof(UsedCarVinMigration)
     ];
 
     private static readonly Dictionary<ServiceCapability, string[]> ControllerMap = new()
@@ -747,6 +748,7 @@ public static class SparePartsApiComposition
         SchemaMigrationLedger.RunOnce(factory, nameof(Phase3FeatureCodesMigration), Phase3FeatureCodesMigration.EnsureApplied);
         SchemaMigrationLedger.RunOnce(factory, nameof(SalesReturnTypeMigration), SalesReturnTypeMigration.EnsureApplied);
         SchemaMigrationLedger.RunOnce(factory, nameof(PartImageEnrichmentMigration), PartImageEnrichmentMigration.EnsureApplied);
+        SchemaMigrationLedger.RunOnce(factory, nameof(UsedCarVinMigration), UsedCarVinMigration.EnsureApplied);
 
         // TenantIdIndexMigration (fix #3) intentionally runs unguarded by the ledger too: it is
         // itself fully idempotent (IF NOT EXISTS on sys.indexes) and cheap once indexes exist, and
