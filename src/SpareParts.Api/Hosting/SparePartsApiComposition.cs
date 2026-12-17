@@ -169,6 +169,7 @@ public static class SparePartsApiComposition
         var communicationOptions = ResolveCommunicationOptions(builder.Configuration);
         var externalAuthSettings = builder.Configuration.GetSection("ExternalAuth").Get<ExternalAuthSettings>() ?? new ExternalAuthSettings();
         var paymentSettings = builder.Configuration.GetSection("Payments").Get<PaymentSettings>() ?? new PaymentSettings();
+        var intakeTeardownAgentOptions = builder.Configuration.GetSection(IntakeTeardownAgentOptions.SectionName).Get<IntakeTeardownAgentOptions>() ?? new IntakeTeardownAgentOptions();
 
         builder.Services.AddSingleton(accountingOptions);
         builder.Services.AddSingleton(openAiOptions);
@@ -176,6 +177,7 @@ public static class SparePartsApiComposition
         builder.Services.AddSingleton(communicationOptions);
         builder.Services.AddSingleton(externalAuthSettings);
         builder.Services.AddSingleton(paymentSettings);
+        builder.Services.AddSingleton(intakeTeardownAgentOptions);
 
         builder.Services.AddSingleton<ISqlConnectionFactory>(_ => new SqlConnectionFactory(connString));
         builder.Services.AddSingleton<IExceptionLogWriter, SqlExceptionLogWriter>();

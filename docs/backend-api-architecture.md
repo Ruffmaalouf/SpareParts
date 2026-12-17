@@ -310,7 +310,7 @@ Key properties of this system:
    | `QuoteExpiryHostedService` | (see file) | Sales | Expires stale customer quotes. |
    | `ReportBuilderBackgroundRunHostedService` | (see file) | Reporting | Executes scheduled/background report-builder runs. |
    | `SubscriptionMaintenanceHostedService` | 1 hour | always | Expires due subscriptions, flags past-due ones, lets monthly usage counters roll over. |
-   | `IntakeTeardownAgentHostedService` | (see file) | Catalog + Inventory | Agent #1: turns received donor cars into draft torn-down parts automatically. |
+   | `IntakeTeardownAgentHostedService` | (see file) | Catalog + Inventory | Agent #1: turns received donor cars into draft torn-down parts automatically. **Off by default** — runs only when `IntakeTeardownAgent:Enabled` is `true`. |
    | `PricingAgentHostedService` | 30 s | Catalog + Inventory + Reporting | Agent #2: prices and activates draft parts (`PricingStatus = "Manual"` → priced + active) in per-used-car batches via `PartAutoPricingService`. |
    | `MarketingAgentHostedService` | 30 s | Catalog + Inventory + Reporting | Agent #3: for every part the Pricing Agent just activated, matches it against open part requests / need-board ads via `DemandMatchingService` and sends WhatsApp "available now" messages to every match. See §9 for the Round-2 N+1 fix applied here. |
    | `DeadStockMarkdownAgentHostedService` | (see file) | Catalog + Inventory + Reporting | Automatically discounts parts that have gone dormant past a threshold. |

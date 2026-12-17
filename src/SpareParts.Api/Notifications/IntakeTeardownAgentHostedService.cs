@@ -14,24 +14,36 @@ namespace SpareParts.Api.Notifications;
 ///   3. Logs a genealogy event per part so its origin is traceable.
 ///   4. Marks the used car processed so it is never re-run.
 /// Downstream agents (pricing, listing/marketing, sales) pick up from these draft parts.
+/// Switched off unless <see cref="IntakeTeardownAgentOptions.Enabled"/> is true.
 /// </summary>
 public sealed class IntakeTeardownAgentHostedService : BackgroundService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
 
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IntakeTeardownAgentOptions _options;
     private readonly ILogger<IntakeTeardownAgentHostedService> _logger;
 
     public IntakeTeardownAgentHostedService(
         IServiceScopeFactory scopeFactory,
+        IntakeTeardownAgentOptions options,
         ILogger<IntakeTeardownAgentHostedService> logger)
     {
         _scopeFactory = scopeFactory;
+        _options = options;
         _logger = logger;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (!_options.Enabled)
+        {
+            _logger.LogInformation(
+                "Intake & Teardown Agent is switched off ({SettingName} is not true).",
+                $"{IntakeTeardownAgentOptions.SectionName}:{nameof(IntakeTeardownAgentOptions.Enabled)}");
+            return;
+        }
+
         await RunOnceAsync(stoppingToken);
 
         using var timer = new PeriodicTimer(PollInterval);
