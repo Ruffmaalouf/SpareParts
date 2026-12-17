@@ -70,9 +70,10 @@ export function WarrantyView({ api }) {
   const statusBadge = (s) => h("span", { className: `status-badge ${s === "Open" ? "warning" : s === "Resolved" ? "success" : "info"}` }, s);
 
   return h("div", { className: "view-container" },
-    h(PageHeader, { title: "Warranty & Returns" },
-      h("button", { onClick: () => setShowForm(!showForm), className: "btn-primary" }, showForm ? "Cancel" : "+ New Claim")
-    ),
+    h(PageHeader, {
+      title: "Warranty & Returns",
+      action: h("button", { onClick: () => setShowForm(!showForm), className: "btn-primary" }, showForm ? "Cancel" : "+ New Claim")
+    }),
     h("div", { className: "filter-bar" },
       h("label", null, "Filter: "),
       h("select", { value: statusFilter, onChange: (e) => setStatusFilter(e.target.value) },

@@ -43,7 +43,10 @@ export function LoginPanel({ initialApiBaseUrl, onLogin, t }) {
       const response = await api.post("/api/auth/login", { username, password });
       onLogin(apiBaseUrl, response);
     } catch (error) {
-      setStatus(error.message || t("login.failed", "Login failed."));
+      // The API answers 401 here for a wrong username or password, not an expired session.
+      setStatus(error.status === 401
+        ? t("login.invalidCredentials", "Wrong username or password.")
+        : error.message || t("login.failed", "Login failed."));
     } finally {
       setIsLoading(false);
     }

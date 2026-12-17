@@ -82,9 +82,10 @@ export function ShipmentsView({ api }) {
   };
 
   return h("div", { className: "view-container" },
-    h(PageHeader, { title: "Shipment Tracking" },
-      h("button", { onClick: () => setShowForm(!showForm), className: "btn-primary" }, showForm ? "Cancel" : "+ New Shipment")
-    ),
+    h(PageHeader, {
+      title: "Shipment Tracking",
+      action: h("button", { onClick: () => setShowForm(!showForm), className: "btn-primary" }, showForm ? "Cancel" : "+ New Shipment")
+    }),
     h("div", { className: "filter-bar" },
       h("label", null, "Status: "),
       h("select", { value: statusFilter, onChange: (e) => setStatusFilter(e.target.value) },
@@ -104,20 +105,25 @@ export function ShipmentsView({ api }) {
       h("input", { type: "text", placeholder: "Delivery address", value: address, onChange: (e) => setAddress(e.target.value) }),
       h("button", { onClick: createShipment, className: "btn-primary" }, "Create")
     ),
-    h(StatusLine, { message: status, isLoading }),
+    h(StatusLine, { status }),
     h(DataTable, {
       rows: shipments,
       columns: [
-        { key: "shipmentNumber", label: "Shipment #" },
-        { key: "invoiceNumber", label: "Invoice" },
-        { key: "customerName", label: "Customer" },
-        { key: "status", label: "Status", render: statusBadge },
-        { key: "carrierName", label: "Carrier" },
-        { key: "trackingNumber", label: "Tracking" },
-        { key: "estimatedDelivery", label: "ETA", render: (v) => v ? new Date(v).toLocaleDateString() : "" },
-        { key: "createdAt", label: "Created", render: (v) => new Date(v).toLocaleDateString() }
+        {
+          key: "shipmentNumber",
+          label: "Shipment #",
+          render: (row) => h("button", { type: "button", className: "link-button", onClick: () => viewDetail(row) }, row.shipmentNumber)
+        },
+        { key: "invoiceNumber", label: "Invoice", render: (row) => row.invoiceNumber },
+        { key: "customerName", label: "Customer", render: (row) => row.customerName },
+        { key: "status", label: "Status", render: (row) => statusBadge(row.status) },
+        { key: "carrierName", label: "Carrier", render: (row) => row.carrierName },
+        { key: "trackingNumber", label: "Tracking", render: (row) => row.trackingNumber },
+        { key: "estimatedDelivery", label: "ETA", render: (row) => row.estimatedDelivery ? new Date(row.estimatedDelivery).toLocaleDateString() : "" },
+        { key: "createdAt", label: "Created", render: (row) => new Date(row.createdAt).toLocaleDateString() }
       ],
-      onSelect: viewDetail
+      getRowKey: (row, index) => row.id ?? index,
+      emptyText: "No shipments found."
     }),
     selected && h("div", { className: "form-card" },
       h("h3", null, `Update: ${selected.shipmentNumber}`),
