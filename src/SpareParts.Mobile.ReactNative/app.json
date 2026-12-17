@@ -11,7 +11,10 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.maalouf.spareparts"
+      "bundleIdentifier": "com.maalouf.spareparts",
+      "infoPlist": {
+        "NSPhotoLibraryAddUsageDescription": "Allow Maalouf Auto Parts to save chat photos to your photos."
+      }
     },
     "android": {
       "package": "com.maalouf.spareparts",

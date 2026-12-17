@@ -1,0 +1,181 @@
+const { Platform, StyleSheet } = require("react-native");
+
+// M3LOUF carbon style for the WhatsApp screens. Design: docs/redesign/whatsapp/04-phone.png
+const C = {
+  ink: "#050506",
+  line: "rgba(255,255,255,0.075)",
+  line2: "rgba(255,255,255,0.16)",
+  text: "#f1f3f5",
+  soft: "#c6cacf",
+  dim: "#a6aab0",
+  mute: "#8d9097",
+  red: "#ee3320",
+  red2: "#ff6a4e",
+  bad: "#ff7a62",
+  read: "#5cc3f0"
+};
+const NUM = "Oswald_500Medium";
+const DISPLAY = "Oswald_600SemiBold";
+const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "Consolas, monospace" });
+const TAP = 44;
+const noOutline = Platform.OS === "web" ? { outlineStyle: "none" } : null;
+const growsWithText = Platform.OS === "web" ? { fieldSizing: "content" } : null;
+
+const FILL = {
+  chrome: ["#ffffff", "#b9bec4"],
+  red: ["#ff5a40", "#c01a0b"],
+  steel: ["#37373b", "#161618"],
+  tab: ["#4a1710", "#6d1e12"],
+  inbound: ["#2a2a2e", "#1d1d20"],
+  mine: ["#5a1d16", "#3c120d"],
+  faint: ["rgba(255,255,255,0.05)", "rgba(255,255,255,0.015)"]
+};
+const EDGE = { red: "#ff8d7c", steel: "rgba(255,255,255,0.28)", faint: "rgba(255,255,255,0.18)", chrome: "#ffffff", inbound: "rgba(255,255,255,0.17)", mine: "rgba(255,96,70,0.5)" };
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: C.ink, overflow: "hidden" },
+  grow: { flex: 1, minWidth: 0, minHeight: 0 },
+  row: { flexDirection: "row", alignItems: "center" },
+  pressed: { opacity: 0.65 },
+  disabled: { opacity: 0.45 },
+  iconTap: { width: TAP, height: TAP, alignItems: "center", justifyContent: "center" },
+  quiet: { color: C.mute, fontSize: 14.5, lineHeight: 21, textAlign: "center", paddingHorizontal: 34, paddingVertical: 30 },
+
+  tabs: { flexDirection: "row", marginHorizontal: 20, marginTop: 10 },
+  tab: { flex: 1 },
+  tabBox: { height: TAP, alignItems: "center", justifyContent: "center" },
+  tabLine: { position: "absolute", left: 1, right: 12, bottom: 0, height: 3, backgroundColor: C.red },
+  tabText: { color: C.mute, fontFamily: DISPLAY, fontSize: 13, letterSpacing: 2.2, textTransform: "uppercase" },
+  tabTextOn: { color: "#ffffff" },
+
+  notice: { flexDirection: "row", alignItems: "center", gap: 9, marginHorizontal: 18, marginTop: 12, paddingHorizontal: 13, paddingVertical: 9, borderWidth: 1, borderColor: "rgba(244,185,11,0.42)", backgroundColor: "rgba(40,30,4,0.82)" },
+  noticeText: { flex: 1, color: "#ffe19a", fontSize: 13.5, lineHeight: 19 },
+  noticeBad: { borderColor: "rgba(238,51,32,0.55)", backgroundColor: "rgba(58,14,9,0.88)" },
+  noticeBadText: { color: "#ffc0b4" },
+
+  find: { height: 48, marginHorizontal: 18, marginTop: 12, flexDirection: "row", alignItems: "center", gap: 11, paddingLeft: 15, borderWidth: 1, borderColor: C.line2, backgroundColor: "rgba(0,0,0,0.5)" },
+  findInput: { flex: 1, minWidth: 0, height: 46, color: C.text, fontSize: 16, paddingVertical: 0, ...noOutline },
+  chips: { flexDirection: "row", gap: 2, paddingHorizontal: 18, paddingVertical: 11 },
+  chip: { height: 34, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 15 },
+  chipText: { color: "#b9bdc2", fontFamily: DISPLAY, fontSize: 11.5, letterSpacing: 1.1, textTransform: "uppercase" },
+  chipCount: { color: C.soft, fontFamily: NUM, fontSize: 13 },
+  onChrome: { color: "#0a0a0b" },
+
+  list: { flex: 1, minHeight: 0, borderTopWidth: 1, borderTopColor: C.line2, backgroundColor: "rgba(18,18,20,0.95)" },
+  listEnd: { paddingBottom: 96 },
+  chat: { minHeight: 78, flexDirection: "row", alignItems: "center", gap: 13, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.05)" },
+  chatPressed: { backgroundColor: "rgba(238,51,32,0.16)" },
+  avatar: { width: 46, height: 42, alignItems: "center", justifyContent: "center" },
+  avatarText: { color: "#e6e8ea", fontFamily: DISPLAY, fontStyle: "italic", fontSize: 14.5 },
+  name: { flexShrink: 1, color: "#eceef0", fontSize: 16.5, fontWeight: "600", lineHeight: 22 },
+  nameNew: { color: "#ffffff", fontWeight: "700" },
+  preview: { flexShrink: 1, color: C.dim, fontSize: 14.5, lineHeight: 20 },
+  previewNew: { color: "#dfe2e5", fontWeight: "500" },
+  bad: { color: C.bad },
+  chatMain: { flex: 1, minWidth: 0, gap: 2 },
+  chatSide: { alignItems: "flex-end", alignSelf: "center", minHeight: 43, gap: 6 },
+  time: { color: "#959aa1", fontSize: 12.5, fontVariant: ["tabular-nums"] },
+  timeNew: { color: C.bad, fontWeight: "600" },
+  unread: { minWidth: 25, height: 20, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
+  unreadText: { color: "#ffffff", fontFamily: DISPLAY, fontSize: 12.5, lineHeight: 18 },
+  tag: { height: 18, paddingHorizontal: 9, alignItems: "center", justifyContent: "center" },
+  tagText: { color: C.soft, fontFamily: DISPLAY, fontSize: 8.5, letterSpacing: 1.2, textTransform: "uppercase" },
+  fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 104, pointerEvents: "none" },
+  newChat: { position: "absolute", right: 22, bottom: 18 },
+  button: { height: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 26 },
+  buttonText: { color: "#ffffff", fontFamily: DISPLAY, fontStyle: "italic", fontSize: 14, letterSpacing: 1.8, textTransform: "uppercase" },
+
+  head: { height: 66, flexDirection: "row", alignItems: "center", paddingLeft: 4, paddingRight: 8, gap: 8, borderBottomWidth: 1, borderBottomColor: C.line2 },
+  headName: { color: C.text, fontSize: 18, fontWeight: "600", lineHeight: 24 },
+  headPhone: { color: C.dim, fontFamily: MONO, fontSize: 12.5, letterSpacing: 0.4 },
+  left: { height: 36, flexDirection: "row", alignItems: "center", gap: 11, paddingHorizontal: 20, backgroundColor: "rgba(0,0,0,0.5)", borderBottomWidth: 1, borderBottomColor: C.line },
+  leftTime: { color: "#ffffff", fontFamily: DISPLAY, fontSize: 16 },
+  leftText: { color: "#b4b8bd", fontSize: 13 },
+  leftBar: { flex: 1, height: 8 },
+
+  messages: { paddingHorizontal: 14, paddingVertical: 10, gap: 8, flexGrow: 1 },
+  day: { flexDirection: "row", alignItems: "center", gap: 14, marginVertical: 6 },
+  dayLine: { flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.2)" },
+  dayText: { color: C.mute, fontFamily: DISPLAY, fontSize: 10.5, letterSpacing: 2, textTransform: "uppercase" },
+  side: { alignItems: "flex-start" },
+  sideMine: { alignItems: "flex-end" },
+  bubble: { maxWidth: 318, paddingLeft: 15, paddingRight: 13, paddingTop: 9, paddingBottom: 8 },
+  bubbleMedia: { paddingLeft: 5, paddingRight: 5, paddingTop: 5, paddingBottom: 8 },
+  bubbleFailed: { opacity: 0.82 },
+  line: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "flex-end", columnGap: 13, rowGap: 2 },
+  lineMedia: { paddingLeft: 10, paddingRight: 8, paddingTop: 7 },
+  words: { flexGrow: 1, flexShrink: 1, color: C.text, fontSize: 16, lineHeight: 22.5 },
+  arabicLabel: { fontFamily: undefined, fontSize: 14, fontStyle: "normal", fontWeight: "600", letterSpacing: 0 },
+  arabic: { textAlign: "right", writingDirection: "rtl" },
+  meta: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 },
+  metaText: { color: "#a9acb2", fontSize: 11.5, fontVariant: ["tabular-nums"] },
+  metaMine: { color: "#dfb0a8" },
+  attached: { flexDirection: "row", alignItems: "center", gap: 6, flexGrow: 1 },
+  attachedText: { color: C.soft, fontSize: 13.5 },
+  problem: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", columnGap: 8, maxWidth: 318, marginTop: 4 },
+  problemLine: { flexDirection: "row", alignItems: "center", gap: 7, flexShrink: 1 },
+  problemText: { flexShrink: 1, color: C.bad, fontSize: 13, lineHeight: 18 },
+  again: { minHeight: 34, justifyContent: "center" },
+  againText: { color: "#ffffff", fontSize: 13.5, fontWeight: "600", textDecorationLine: "underline" },
+
+  photos: { flexDirection: "row", flexWrap: "wrap", gap: 4, width: 306 },
+  photo: { overflow: "hidden", backgroundColor: "#0c0c0e", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.2)" },
+  photoHalf: { width: 151, height: 151 },
+  photoWide: { width: 306, height: 200 },
+  sticker: { width: 130, height: 130, backgroundColor: "transparent", borderWidth: 0 },
+  photoImage: { width: "100%", height: "100%" },
+  photoWait: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", gap: 5 },
+  photoWaitText: { color: C.mute, fontSize: 12, textAlign: "center" },
+  zoom: { position: "absolute", top: 7, right: 7, width: 26, height: 26, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.3)", backgroundColor: "rgba(5,5,6,0.62)" },
+
+  voice: { flexDirection: "row", alignItems: "center", gap: 10, width: 286 },
+  play: { width: 48, height: TAP, alignItems: "center", justifyContent: "center" },
+  wave: { flex: 1, height: TAP, justifyContent: "center" },
+  speed: { height: 26, minWidth: 34, alignItems: "center", justifyContent: "center" },
+  speedText: { color: "#ffffff", fontFamily: DISPLAY, fontSize: 11.5 },
+  voiceSide: { alignItems: "flex-end", gap: 2 },
+  voiceLength: { color: "#e8eaec", fontFamily: NUM, fontSize: 15.5, lineHeight: 21 },
+  voiceNote: { color: "#a9acb2", fontSize: 12.5, lineHeight: 17, marginTop: 5, maxWidth: 286 },
+
+  file: { flexDirection: "row", alignItems: "center", gap: 12, padding: 7, minWidth: 220 },
+  fileIcon: { width: TAP, height: TAP, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: C.line2, backgroundColor: "rgba(255,255,255,0.05)" },
+  fileName: { color: C.text, fontSize: 15.5, fontWeight: "600" },
+  fileHint: { color: "#a9acb2", fontSize: 12.5 },
+
+  below: { position: "absolute", alignSelf: "center", bottom: 12 },
+  write: { borderTopWidth: 1, borderTopColor: C.line2, backgroundColor: "rgba(22,22,25,0.98)", paddingHorizontal: 14, paddingTop: 11, gap: 9 },
+  note: { flexDirection: "row", alignItems: "center", gap: 8 },
+  noteText: { flex: 1, color: C.soft, fontSize: 13, lineHeight: 18 },
+  writeRow: { flexDirection: "row", alignItems: "flex-end", gap: 9 },
+  add: { width: 50, height: 50, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: C.line2, backgroundColor: "rgba(255,255,255,0.06)" },
+  field: { flex: 1, minWidth: 0, borderWidth: 1, borderColor: "rgba(255,110,85,0.6)", backgroundColor: "rgba(0,0,0,0.5)" },
+  fieldInput: { minHeight: 48, maxHeight: 130, color: C.text, fontSize: 16, lineHeight: 21, paddingHorizontal: 13, paddingTop: 13, paddingBottom: 13, textAlignVertical: "center", ...noOutline, ...growsWithText },
+  send: { width: 64, height: 50, alignItems: "center", justifyContent: "center" },
+  pick: { flexDirection: "row", gap: 6 },
+  added: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingTop: 10 },
+  addedPhotos: { flexGrow: 0, maxWidth: 178 },
+  addedPhoto: { width: 54, height: 54, marginRight: 6 },
+  addedRemove: { position: "absolute", top: 0, right: 0, width: 26, height: 26, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(5,5,6,0.78)" },
+  addedTitle: { color: "#e8eaec", fontSize: 13.5, fontWeight: "600" },
+  addedHint: { color: "#a0a3aa", fontSize: 12.5 },
+
+  viewer: { flex: 1, backgroundColor: "#050506" },
+  viewerHead: { height: 66, flexDirection: "row", alignItems: "center", gap: 11, paddingLeft: 16, paddingRight: 6 },
+  viewerTime: { color: "#b4b8bd", fontSize: 13 },
+  viewerWords: { color: C.text, fontSize: 16, lineHeight: 22, textAlign: "center", paddingHorizontal: 24, paddingTop: 12, minHeight: 46 },
+  film: { flexGrow: 0, marginTop: 10 },
+  filmContent: { gap: 8, paddingHorizontal: 20, flexGrow: 1, justifyContent: "center" },
+  filmPhoto: { width: 52, height: 52, opacity: 0.55 },
+  filmPhotoOn: { opacity: 1, borderWidth: 2, borderColor: C.red2 },
+
+  dim: { flex: 1, justifyContent: "center", padding: 20, backgroundColor: "rgba(5,5,6,0.82)" },
+  dialog: { borderWidth: 1, borderColor: C.line2, backgroundColor: "#151517" },
+  dialogHead: { height: 58, flexDirection: "row", alignItems: "center", paddingLeft: 20, paddingRight: 7, borderBottomWidth: 1, borderBottomColor: C.line2, backgroundColor: "#1d1d20" },
+  dialogTitle: { flex: 1, color: "#e6e8ea", fontFamily: DISPLAY, fontStyle: "italic", fontSize: 17, letterSpacing: 2, textTransform: "uppercase" },
+  dialogBody: { padding: 20, gap: 8 },
+  label: { color: C.soft, fontSize: 13.5, fontWeight: "500", marginTop: 4 },
+  input: { height: 50, color: C.text, fontSize: 16.5, paddingHorizontal: 14, paddingVertical: 0, borderWidth: 1, borderColor: C.line2, backgroundColor: "rgba(0,0,0,0.5)", ...noOutline },
+  inputBad: { borderColor: C.bad }
+});
+
+module.exports = { C, EDGE, FILL, s };
