@@ -95,9 +95,9 @@ export function LoyaltyView({ api }) {
         h("h3", null, `${selectedCustomer.customerName} — ${selectedCustomer.totalPoints} pts`),
         h("div", { className: "form-row" },
           h("input", { type: "number", placeholder: "Points to add", value: addPoints, onChange: (e) => setAddPoints(e.target.value) }),
-          h("button", { onClick: handleAdd }, "Add Points"),
+          h("button", { className: "btn", onClick: handleAdd }, "Add Points"),
           h("input", { type: "number", placeholder: "Points to redeem", value: redeemPoints, onChange: (e) => setRedeemPoints(e.target.value) }),
-          h("button", { onClick: handleRedeem }, "Redeem")
+          h("button", { className: "btn", onClick: handleRedeem }, "Redeem")
         ),
         h("input", { type: "text", placeholder: "Notes", value: notes, onChange: (e) => setNotes(e.target.value) }),
         h("h4", null, "Transaction History"),

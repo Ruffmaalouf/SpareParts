@@ -131,7 +131,7 @@ export function VoiceSearchView({ api }) {
 
       !speechSupported && h("div", {
         style: {
-          background: "#fff3cd", border: "1px solid #ffc107",
+          background: "rgba(244,185,11,.12)", border: "1px solid #f4b90b",
           borderRadius: "6px", padding: "12px", margin: "12px 0"
         }
       }, "Voice search is not supported in this browser. Please type your search below."),
@@ -144,17 +144,17 @@ export function VoiceSearchView({ api }) {
             fontSize: "48px", background: "none", border: "none",
             cursor: "pointer", padding: "16px",
             borderRadius: "50%",
-            background: isListening ? "#ffebee" : "#e3f2fd",
+            background: isListening ? "rgba(238,51,32,.14)" : "rgba(255,255,255,.07)",
             lineHeight: 1
           },
           title: isListening ? "Stop listening" : "Start listening"
         }, "🎤"),
-        h("div", { style: { marginTop: "8px", fontWeight: "bold", color: isListening ? "#d32f2f" : "#555" } },
+        h("div", { style: { marginTop: "8px", fontWeight: "bold", color: isListening ? "#ff5a3c" : "#9a9da4" } },
           isListening ? "Listening..." : "Tap to speak"
         )
       ),
 
-      speechError && h("p", { style: { color: "#d32f2f", marginBottom: "8px" } }, speechError),
+      speechError && h("p", { style: { color: "#ff5a3c", marginBottom: "8px" } }, speechError),
 
       h("form", { onSubmit: handleSearch },
         h("label", null,

@@ -88,7 +88,7 @@ export function SalesReturnsView({ api }) {
           ),
           h("tbody", null,
             returns.length === 0
-              ? h("tr", null, h("td", { colSpan: 5, style: { textAlign: "center", color: "#888" } }, "No returns found."))
+              ? h("tr", null, h("td", { colSpan: 5, style: { textAlign: "center", color: "#9a9da4" } }, "No returns found."))
               : returns.map((r) =>
                   h("tr", { key: r.returnId, style: { cursor: "pointer" }, onClick: () => openDetail(r.returnId) },
                     h("td", null, h("strong", null, r.returnNumber)),

@@ -351,7 +351,7 @@ export function DashboardView({ api, onView, user }) {
     const value = Number(part.salePrice || 0) * Math.max(1, Number(part.availableQuantity || 0));
     categoryTotals.set(name, (categoryTotals.get(name) || 0) + value);
   });
-  const catColors = ["#ff8a3d", "#4d8dff", "#b768ff", "#2bdb8f", "#ffc257", "#8c8c9c"];
+  const catColors = ["#f4b90b", "#c9ccd1", "#9aa7b6", "#46d08a", "#f4b90b", "#9a9da4"];
   const catIcons = ["cog", "car", "tag", "link", "bolt", "box"];
   const topCategories = [...categoryTotals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   const catMax = topCategories.length ? topCategories[0][1] : 1;
@@ -367,7 +367,7 @@ export function DashboardView({ api, onView, user }) {
       key: message.id || `msg-${index}`,
       icon: "cart",
       tone: "rgba(77,140,255,.14)",
-      color: "#4d8dff",
+      color: "#c9ccd1",
       title: message.subject || message.title || "Communication",
       sub: message.customerName || message.recipient || message.channel || "Customer",
       time: message.status || ""
@@ -376,7 +376,7 @@ export function DashboardView({ api, onView, user }) {
       key: request.id || `req-${index}`,
       icon: "clipboard",
       tone: "rgba(183,104,255,.14)",
-      color: "#b768ff",
+      color: "#9aa7b6",
       title: "Part request",
       sub: request.requestedPartName || request.partName || "Requested part",
       time: request.status || ""
@@ -386,11 +386,11 @@ export function DashboardView({ api, onView, user }) {
   const invTotal = Math.max(1, inv.total);
   const otherCount = Math.max(0, inv.total - inv.available - inv.lowStock - inv.reserved - inv.donorParts);
   const donutSegments = [
-    { key: "available", label: "Available", value: inv.available, color: "#2bdb8f" },
-    { key: "lowStock", label: "Low Stock", value: inv.lowStock, color: "#ff5b5b" },
-    { key: "reserved", label: "Reserved", value: inv.reserved, color: "#4d8dff" },
-    { key: "donor", label: "Donor Parts", value: inv.donorParts, color: "#b768ff" },
-    { key: "other", label: "Other", value: otherCount, color: "#5d5d6d" }
+    { key: "available", label: "Available", value: inv.available, color: "#46d08a" },
+    { key: "lowStock", label: "Low Stock", value: inv.lowStock, color: "#ff5a3c" },
+    { key: "reserved", label: "Reserved", value: inv.reserved, color: "#c9ccd1" },
+    { key: "donor", label: "Donor Parts", value: inv.donorParts, color: "#9aa7b6" },
+    { key: "other", label: "Other", value: otherCount, color: "#70737b" }
   ];
   let donutOffset = 25;
   const donutCircles = donutSegments.map((segment) => {
@@ -406,26 +406,26 @@ export function DashboardView({ api, onView, user }) {
   });
 
   const kpis = [
-    { label: "Sales Today", value: formatDashboardMoney(dashboard?.todaySalesAmount), bg: "rgba(255,60,60,.15)", color: "#ff5b5b", icon: "dollar", spark: "#ff5b5b", delta: ckPct(dashboard?.salesChangePercent), view: "invoices" },
-    { label: "Profit Today", value: formatDashboardMoney(dashboard?.todaySalesProfit), bg: "rgba(255,160,60,.15)", color: "#ffa23c", icon: "trend", spark: "#2bdb8f", delta: ckPct(dashboard?.profitChangePercent), view: "invoices" },
-    { label: "Cash Balance", value: formatDashboardMoney(dashboard?.cashBalance), bg: "rgba(77,140,255,.15)", color: "#4d8dff", icon: "wallet", spark: "#4d8dff", delta: ckPct(dashboard?.cashChangePercent), view: "accounting" },
-    { label: "Active Requests", value: ckNum(activePartRequests.length), bg: "rgba(183,104,255,.15)", color: "#b768ff", icon: "inbox", spark: "#b768ff", delta: ckDelta(dashboard?.activeRequestsChange), view: "part-requests" },
-    { label: "Available Parts", value: ckNum(inv.available), bg: "rgba(52,217,212,.15)", color: "#34d9d4", icon: "pkg", spark: "#34d9d4", delta: ckDelta(dashboard?.availablePartsChange), view: "inventory" },
-    { label: "Low Stock Items", value: ckNum(inv.lowStock), bg: "rgba(255,60,60,.15)", color: "#ff5b5b", icon: "warn", spark: "#ff5b5b", delta: ckDelta(dashboard?.lowStockChange), view: "reorder" },
-    { label: "Donor Cars", value: ckNum(inv.donorParts), bg: "rgba(255,194,87,.15)", color: "#ffc257", icon: "car", spark: "#ffc257", delta: ckDelta(dashboard?.donorCarsChange), view: "used-cars" },
-    { label: "Reserved Items", value: ckNum(inv.reserved), bg: "rgba(183,104,255,.15)", color: "#b768ff", icon: "bookmark", spark: "#b768ff", delta: ckDelta(dashboard?.reservedChange), view: "part-requests" }
+    { label: "Sales Today", value: formatDashboardMoney(dashboard?.todaySalesAmount), bg: "rgba(255,60,60,.15)", color: "#ff5a3c", icon: "dollar", spark: "#ff5a3c", delta: ckPct(dashboard?.salesChangePercent), view: "invoices" },
+    { label: "Profit Today", value: formatDashboardMoney(dashboard?.todaySalesProfit), bg: "rgba(255,160,60,.15)", color: "#f4b90b", icon: "trend", spark: "#46d08a", delta: ckPct(dashboard?.profitChangePercent), view: "invoices" },
+    { label: "Cash Balance", value: formatDashboardMoney(dashboard?.cashBalance), bg: "rgba(77,140,255,.15)", color: "#c9ccd1", icon: "wallet", spark: "#c9ccd1", delta: ckPct(dashboard?.cashChangePercent), view: "accounting" },
+    { label: "Active Requests", value: ckNum(activePartRequests.length), bg: "rgba(183,104,255,.15)", color: "#9aa7b6", icon: "inbox", spark: "#9aa7b6", delta: ckDelta(dashboard?.activeRequestsChange), view: "part-requests" },
+    { label: "Available Parts", value: ckNum(inv.available), bg: "rgba(52,217,212,.15)", color: "#c9ccd1", icon: "pkg", spark: "#c9ccd1", delta: ckDelta(dashboard?.availablePartsChange), view: "inventory" },
+    { label: "Low Stock Items", value: ckNum(inv.lowStock), bg: "rgba(255,60,60,.15)", color: "#ff5a3c", icon: "warn", spark: "#ff5a3c", delta: ckDelta(dashboard?.lowStockChange), view: "reorder" },
+    { label: "Donor Cars", value: ckNum(inv.donorParts), bg: "rgba(255,194,87,.15)", color: "#f4b90b", icon: "car", spark: "#f4b90b", delta: ckDelta(dashboard?.donorCarsChange), view: "used-cars" },
+    { label: "Reserved Items", value: ckNum(inv.reserved), bg: "rgba(183,104,255,.15)", color: "#9aa7b6", icon: "bookmark", spark: "#9aa7b6", delta: ckDelta(dashboard?.reservedChange), view: "part-requests" }
   ];
 
   const tabs = ["Parts", "OEM Code", "Barcode", "Vehicle", "Customer", "Supplier", "Invoice", "Donor Car", "Compatibility"];
   const quick = [
-    { label: "New Sale", icon: "cart", grad: "linear-gradient(150deg,#ff7a44,#ff3b3b)", view: "invoices" },
-    { label: "Find Parts", icon: "search", grad: "linear-gradient(150deg,#ffa23c,#ff6a2c)", view: "inventory" },
-    { label: "Part Request", icon: "clipboard", grad: "linear-gradient(150deg,#4d8dff,#2f6ad6)", view: "part-requests" },
-    { label: "Compatibility", icon: "link", grad: "linear-gradient(150deg,#2bdb8f,#1aa86c)", view: "compatibility" },
-    { label: "New Customer", icon: "users", grad: "linear-gradient(150deg,#b768ff,#8a3fe0)", view: "contacts" },
-    { label: "New Supplier", icon: "warehouse", grad: "linear-gradient(150deg,#34d9d4,#1aa8a4)", view: "contacts" },
-    { label: "Reports", icon: "trend", grad: "linear-gradient(150deg,#ffc257,#e89a26)", view: "report-builder" },
-    { label: "Settings", icon: "cog", grad: "linear-gradient(150deg,#8c8c9c,#5d5d6d)", view: "settings" }
+    { label: "New Sale", icon: "cart", grad: "linear-gradient(150deg,#f4b90b,#ff5a3c)", view: "invoices" },
+    { label: "Find Parts", icon: "search", grad: "linear-gradient(150deg,#f4b90b,#f4b90b)", view: "inventory" },
+    { label: "Part Request", icon: "clipboard", grad: "linear-gradient(150deg,#c9ccd1,#c9ccd1)", view: "part-requests" },
+    { label: "Compatibility", icon: "link", grad: "linear-gradient(150deg,#46d08a,#46d08a)", view: "compatibility" },
+    { label: "New Customer", icon: "users", grad: "linear-gradient(150deg,#9aa7b6,#9aa7b6)", view: "contacts" },
+    { label: "New Supplier", icon: "warehouse", grad: "linear-gradient(150deg,#c9ccd1,#c9ccd1)", view: "contacts" },
+    { label: "Reports", icon: "trend", grad: "linear-gradient(150deg,#f4b90b,#f4b90b)", view: "report-builder" },
+    { label: "Settings", icon: "cog", grad: "linear-gradient(150deg,#9a9da4,#70737b)", view: "settings" }
   ];
 
   const openInvoicesTotal = Number(dashboard?.openInvoicesAmount ?? dashboard?.customerDebt ?? 0);
@@ -433,14 +433,14 @@ export function DashboardView({ api, onView, user }) {
   const duePaymentsTotal = Number(dashboard?.duePaymentsAmount ?? (dashboard?.unpaidTransactions || []).reduce((sum, item) => sum + transactionAmount(item), 0));
   const activeUsers = dashboard?.activeUsers ?? dashboard?.onlineUsers;
   const bottomStats = [
-    { label: "Sales Today", value: formatDashboardMoney(dashboard?.todaySalesAmount), color: "#ff5b5b", icon: "dollar" },
-    { label: "Profit Today", value: formatDashboardMoney(dashboard?.todaySalesProfit), color: "#2bdb8f", icon: "trend" },
-    { label: "Open Invoices", value: formatDashboardMoney(openInvoicesTotal), color: "#4d8dff", icon: "doc" },
-    { label: "Open POs", value: formatDashboardMoney(openPosTotal), color: "#b768ff", icon: "clipboard" },
-    { label: "Overdue Invoices", value: overdueTotal !== null ? formatDashboardMoney(overdueTotal) : "--", color: "#ff5b5b", icon: "warn" },
-    { label: "Low Stock Items", value: ckNum(inv.lowStock), color: "#ffc257", icon: "pkg" },
-    { label: "Due Payments", value: formatDashboardMoney(duePaymentsTotal), color: "#34d9d4", icon: "wallet" },
-    { label: "Active Users", value: activeUsers !== undefined && activeUsers !== null ? `${ckNum(activeUsers)} Online` : "--", color: "#2bdb8f", icon: "users" }
+    { label: "Sales Today", value: formatDashboardMoney(dashboard?.todaySalesAmount), color: "#ff5a3c", icon: "dollar" },
+    { label: "Profit Today", value: formatDashboardMoney(dashboard?.todaySalesProfit), color: "#46d08a", icon: "trend" },
+    { label: "Open Invoices", value: formatDashboardMoney(openInvoicesTotal), color: "#c9ccd1", icon: "doc" },
+    { label: "Open POs", value: formatDashboardMoney(openPosTotal), color: "#9aa7b6", icon: "clipboard" },
+    { label: "Overdue Invoices", value: overdueTotal !== null ? formatDashboardMoney(overdueTotal) : "--", color: "#ff5a3c", icon: "warn" },
+    { label: "Low Stock Items", value: ckNum(inv.lowStock), color: "#f4b90b", icon: "pkg" },
+    { label: "Due Payments", value: formatDashboardMoney(duePaymentsTotal), color: "#c9ccd1", icon: "wallet" },
+    { label: "Active Users", value: activeUsers !== undefined && activeUsers !== null ? `${ckNum(activeUsers)} Online` : "--", color: "#46d08a", icon: "users" }
   ];
 
   return h("div", { className: "ck-dash" },
@@ -518,7 +518,7 @@ export function DashboardView({ api, onView, user }) {
             h("circle", { cx: 21, cy: 21, r: 15.9, fill: "transparent", stroke: "#1a1a20", strokeWidth: 6 }),
             donutCircles,
             h("text", { x: 21, y: 19.5, textAnchor: "middle", fill: "#fff", fontSize: 7, fontWeight: 800 }, ckNum(inv.total)),
-            h("text", { x: 21, y: 26, textAnchor: "middle", fill: "#5d5d6d", fontSize: 3.4 }, "Total Parts")
+            h("text", { x: 21, y: 26, textAnchor: "middle", fill: "#70737b", fontSize: 3.4 }, "Total Parts")
           ),
           h("div", { style: { flex: 1, minWidth: "120px" } },
             donutSegments.map((segment) =>
@@ -536,7 +536,7 @@ export function DashboardView({ api, onView, user }) {
           h("div", { className: "ck-cat-row", key: name },
             h("div", { className: "ck-top" },
               h("span", { className: "ck-nm" }, h(Icon, { name: catIcons[index % catIcons.length], size: 12, className: "ck-icn" }), name),
-              h("span", { className: "ck-val" }, formatDashboardMoney(value), h("span", { style: { color: "#5d5d6d", marginLeft: "8px" } }, `${Math.round((value / catTotal) * 100)}%`))),
+              h("span", { className: "ck-val" }, formatDashboardMoney(value), h("span", { style: { color: "#70737b", marginLeft: "8px" } }, `${Math.round((value / catTotal) * 100)}%`))),
             h("div", { className: "ck-bar-track" }, h("div", { className: "ck-bar-fill", style: { width: `${Math.max(6, (value / catMax) * 100)}%`, background: `linear-gradient(90deg,${catColors[index % catColors.length]},#ff8a3d)`, color: catColors[index % catColors.length] } })))
         ) : h("p", { className: "ck-empty" }, "No category data yet.")
       ),
@@ -553,14 +553,14 @@ export function DashboardView({ api, onView, user }) {
               h("svg", { width: "100%", height: 168, viewBox: "0 0 480 168", preserveAspectRatio: "none" },
                 h("defs", null,
                   h("linearGradient", { id: "ckArea", x1: 0, y1: 0, x2: 0, y2: 1 },
-                    h("stop", { offset: "0%", stopColor: "#ff5b5b", stopOpacity: 0.45 }),
-                    h("stop", { offset: "100%", stopColor: "#ff7a44", stopOpacity: 0 })),
+                    h("stop", { offset: "0%", stopColor: "#ff5a3c", stopOpacity: 0.45 }),
+                    h("stop", { offset: "100%", stopColor: "#f4b90b", stopOpacity: 0 })),
                   h("linearGradient", { id: "ckStroke", x1: 0, y1: 0, x2: 1, y2: 0 },
-                    h("stop", { offset: "0%", stopColor: "#ff3b3b" }), h("stop", { offset: "100%", stopColor: "#ff8a3d" }))),
+                    h("stop", { offset: "0%", stopColor: "#ff5a3c" }), h("stop", { offset: "100%", stopColor: "#f4b90b" }))),
                 [0.25, 0.5, 0.75].map((factor) => h("line", { key: factor, x1: 0, y1: 168 * factor, x2: 480, y2: 168 * factor, stroke: "#1b1b21" })),
                 h("path", { d: chart.area, fill: "url(#ckArea)" }),
                 h("path", { d: chart.line, fill: "none", stroke: "url(#ckStroke)", strokeWidth: 3.2, strokeLinecap: "round", strokeLinejoin: "round" }),
-                chart.points.map((point, index) => h("circle", { key: index, cx: point.x, cy: point.y, r: index === peakIndex ? 4.5 : 2.4, fill: "#0c0c0e", stroke: index === peakIndex ? "#ff8a3d" : "#ff6a3d", strokeWidth: index === peakIndex ? 2.4 : 1.6 }))
+                chart.points.map((point, index) => h("circle", { key: index, cx: point.x, cy: point.y, r: index === peakIndex ? 4.5 : 2.4, fill: "#0c0c0e", stroke: index === peakIndex ? "#f4b90b" : "#f4b90b", strokeWidth: index === peakIndex ? 2.4 : 1.6 }))
               ),
               chart.points[peakIndex] && h("div", { className: "ck-tooltip-box", style: { left: `${(chart.points[peakIndex].x / 480) * 100}%`, top: "8px", transform: "translateX(-50%)" } },
                 h("div", { className: "ck-tt-day" }, dayNames[peakIndex]),

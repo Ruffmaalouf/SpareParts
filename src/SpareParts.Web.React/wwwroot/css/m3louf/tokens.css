@@ -1,0 +1,77 @@
+/* ═══════════════════════════════════════════════════════════════
+   M3LOUF — German Auto Parts · "Carbon Cockpit" design system
+   Brand source: the shop card (carbon twill weave, brushed chrome
+   wordmark, black / red / gold German slashes, red swoosh).
+   Tokens only. Fonts are linked from index.html.
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  color-scheme: dark;
+
+  /* ink + lines */
+  --m3-ink: #050506;
+  --m3-ink-2: #0b0b0c;
+  --m3-line: rgba(255, 255, 255, .075);
+  --m3-line-2: rgba(255, 255, 255, .15);
+  --m3-line-3: rgba(255, 255, 255, .26);
+
+  /* text */
+  --m3-text: #eef0f2;
+  --m3-text-2: #d3d6da;
+  --m3-mute: #8f9299;
+  --m3-faint: #5c5f66;
+
+  /* brand accents */
+  --m3-red: #ee3320;
+  --m3-red-2: #ff5a3c;
+  --m3-red-3: #ff6a4e;
+  --m3-red-deep: #b81509;
+  --m3-red-glow: rgba(238, 51, 32, .55);
+  --m3-gold: #f4b90b;
+  --m3-gold-2: #ffd23a;
+  --m3-gold-glow: rgba(244, 185, 11, .45);
+  /* semantic extras, used sparingly */
+  --m3-ok: #46d08a;
+  --m3-ok-glow: rgba(70, 208, 138, .4);
+  --m3-steel: #9aa7b6;
+
+  /* panel materials */
+  --m3-glass-a: rgba(29, 29, 32, .94);
+  --m3-glass-b: rgba(10, 10, 12, .96);
+  --m3-glass-raise-a: rgba(44, 44, 48, .94);
+  --m3-glass-raise-b: rgba(13, 13, 15, .96);
+  --m3-field: rgba(255, 255, 255, .035);
+  --m3-field-hover: rgba(255, 255, 255, .06);
+
+  /* chrome + brushed metal */
+  --m3-chrome: linear-gradient(180deg, #ffffff 0%, #e4e7ea 24%, #a3a9af 47%, #6f757b 51%, #eef0f2 57%, #c2c7cc 76%, #878d93 100%);
+  --m3-chrome-flat: linear-gradient(180deg, #ffffff, #c9cdd1);
+  --m3-brush: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0) 0, rgba(255, 255, 255, 0) 1.1px, rgba(0, 0, 0, .10) 1.1px, rgba(0, 0, 0, .10) 1.6px, rgba(255, 255, 255, .10) 1.6px, rgba(255, 255, 255, .10) 2.1px);
+
+  /* type */
+  --m3-disp: "Saira", "Bahnschrift", "Segoe UI", sans-serif;
+  --m3-num: "Barlow Condensed", "Bahnschrift", "Segoe UI", sans-serif;
+  --m3-ui: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --m3-mono: "JetBrains Mono", Consolas, monospace;
+  --m3-ar: "Cairo", "Segoe UI", Tahoma, sans-serif;
+
+  /* geometry + motion */
+  --m3-skew: -16deg;
+  --m3-unskew: 16deg;
+  --m3-cut: 16px;
+  --m3-ease: cubic-bezier(.3, .7, .2, 1);
+  --m3-t: .16s;
+
+  /* layout */
+  --m3-rail-w: 92px;
+  --m3-top-h: 80px;
+
+  /* 2/2 twill carbon weave: 4x4 cells, every tow has its own sheen */
+  --m3-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='h' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23050506'/%3E%3Cstop offset='.32' stop-color='%23222225'/%3E%3Cstop offset='.5' stop-color='%23333337'/%3E%3Cstop offset='.7' stop-color='%231b1b1e'/%3E%3Cstop offset='1' stop-color='%23040405'/%3E%3C/linearGradient%3E%3ClinearGradient id='v' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23040405'/%3E%3Cstop offset='.4' stop-color='%23151517'/%3E%3Cstop offset='.55' stop-color='%231d1d20'/%3E%3Cstop offset='1' stop-color='%23030304'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' fill='%23030304'/%3E%3Cg fill='url(%23h)'%3E%3Crect x='.35' y='.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='6.35' y='6.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='12.35' y='12.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='18.35' y='18.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='-5.65' y='18.35' width='11.3' height='5.3' rx='1'/%3E%3C/g%3E%3Cg fill='url(%23v)'%3E%3Crect x='.35' y='6.35' width='5.3' height='11.3' rx='1'/%3E%3Crect x='6.35' y='12.35' width='5.3' height='11.3' rx='1'/%3E%3Crect x='12.35' y='18.35' width='5.3' height='11.3' rx='1'/%3E%3Crect x='12.35' y='-5.65' width='5.3' height='11.3' rx='1'/%3E%3Crect x='18.35' y='.35' width='5.3' height='11.3' rx='1'/%3E%3C/g%3E%3C/svg%3E");
+  /* the same weave, ghosted (22%) for showing through smoked-glass panels */
+  --m3-weave-ghost: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='h' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23050506'/%3E%3Cstop offset='.32' stop-color='%23222225'/%3E%3Cstop offset='.5' stop-color='%23333337'/%3E%3Cstop offset='.7' stop-color='%231b1b1e'/%3E%3Cstop offset='1' stop-color='%23040405'/%3E%3C/linearGradient%3E%3ClinearGradient id='v' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23040405'/%3E%3Cstop offset='.4' stop-color='%23151517'/%3E%3Cstop offset='.55' stop-color='%231d1d20'/%3E%3Cstop offset='1' stop-color='%23030304'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg opacity='.22'%3E%3Crect width='24' height='24' fill='%23030304'/%3E%3Cg fill='url(%23h)'%3E%3Crect x='.35' y='.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='6.35' y='6.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='12.35' y='12.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='18.35' y='18.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='-5.65' y='18.35' width='11.3' height='5.3' rx='1'/%3E%3C/g%3E%3Cg fill='url(%23v)'%3E%3Crect x='.35' y='6.35' width='5.3' height='11.3' rx='1'/%3E%3Crect x='6.35' y='12.35' width='5.3' height='11.3' rx='1'/%3E%3Crect x='12.35' y='18.35' width='5.3' height='11.3' rx='1'/%3E%3Crect x='12.35' y='-5.65' width='5.3' height='11.3' rx='1'/%3E%3Crect x='18.35' y='.35' width='5.3' height='11.3' rx='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  /* fine film grain */
+  --m3-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* slanted tile (avatars, icon tiles). Chamfers are written per rule: they read --m3-c from the element. */
+  --m3-slant: polygon(22% 0, 100% 0, 78% 100%, 0 100%);
+}

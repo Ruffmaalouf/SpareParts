@@ -1,34 +1,25 @@
 import { h, useCallback, useEffect, useMemo, useRef, useState } from "../core/react-runtime.js";
 import { facebookAppId, googleClientId } from "../core/config.js";
 import { ApiClient } from "../core/api-client.js";
-import { BrandMark, LanguagePicker } from "./layout.js";
-import { FormSection } from "./ui/FormSection.js";
-import { ActionBar } from "./ui/ActionBar.js";
+import { LanguagePicker } from "./layout.js";
+import { Logo, Slashes } from "./m3/atoms.js";
+import { M3Icon } from "./m3/icons.js";
 
 function useLoginApi(apiBaseUrl) {
   return useMemo(() => new ApiClient(apiBaseUrl, ""), [apiBaseUrl]);
 }
 
+// Standalone staff sign-in page (M3LOUF). The storefront normally hosts
+// LoginPanel in its own sign-in dialog; this page is the full-screen variant.
 export function LoginScreen({ initialApiBaseUrl, languageKey, onLanguage, onLogin, t }) {
-  return h("main", { className: "login-page" },
-    h("div", { className: "login-atmosphere", "aria-hidden": "true" },
-      h("span", { className: "rpm-ring" }),
-      h("span", { className: "headlight left" }),
-      h("span", { className: "headlight right" })
-    ),
-    h("section", { className: "login-panel" },
-      h("div", { className: "brand-lockup" },
-        h(BrandMark, { label: t("login.brand", "Maalouf Auto Parts") }),
-        h("div", null,
-          h("span", { className: "eyebrow" }, t("login.garageAccess", "Garage access")),
-          h("h1", null, t("login.brand", "Maalouf Auto Parts")),
-          h("p", null, t("login.subtitle", "Parts, sales, inventory, and customers from the heart of the workshop."))
-        )
-      ),
-      h("div", { className: "login-gauge" },
-        h("div", null, h("strong", null, "98"), h("span", null, "RON")),
-        h("div", null, h("strong", null, "24"), h("span", null, "V")),
-        h("div", null, h("strong", null, "READY"), h("span", null, "LINE"))
+  return h("main", { className: "m3-login-page" },
+    h("section", { className: "m3-pn m3-login-card", "aria-label": t("login.garageAccess", "Garage access") },
+      h("header", { className: "m3-login-head" },
+        h(Logo, { className: "m3-login-logo", alt: t("login.brand", "M3LOUF German Auto Parts") }),
+        h("div", { className: "m3-login-title" },
+          h(Slashes, null),
+          h("h1", { className: "m3-chrome" }, t("login.garageAccess", "Garage access"))),
+        h("p", null, t("login.subtitle", "Parts, sales, inventory, and customers from the heart of the workshop."))
       ),
       h(LoginPanel, { initialApiBaseUrl, onLogin, t }),
       h(LanguagePicker, { value: languageKey, onChange: onLanguage, t })
@@ -74,38 +65,41 @@ export function LoginPanel({ initialApiBaseUrl, onLogin, t }) {
     }
   }, [api, apiBaseUrl, onLogin, t]);
 
-  return h("div", { className: "login-inline-panel login-inline-panel-v2" },
-    h("form", { className: "login-form login-form-v2", onSubmit: submit },
-      h(FormSection, { title: t("login.connection", "Connection"), columns: 1 },
-        h("label", null, t("login.workshopApi", "Workshop API"),
-          h("input", {
-            value: apiBaseUrl,
-            onChange: (event) => setApiBaseUrl(event.target.value),
-            spellCheck: false
-          })
-        )
+  return h("div", { className: "m3-auth" },
+    h("form", { className: "m3-auth-form", onSubmit: submit },
+      h("label", { className: "m3-field" },
+        h("span", null, t("login.crewId", "Crew ID")),
+        h("input", {
+          value: username,
+          onChange: (event) => setUsername(event.target.value),
+          autoComplete: "username",
+          autoCapitalize: "none",
+          spellCheck: false
+        })
       ),
-      h(FormSection, { title: t("login.credentials", "Credentials"), columns: 1 },
-        h("label", null, t("login.crewId", "Crew ID"),
-          h("input", {
-            value: username,
-            onChange: (event) => setUsername(event.target.value),
-            autoComplete: "username"
-          })
-        ),
-        h("label", null, t("login.ignitionKey", "Ignition key"),
-          h("input", {
-            value: password,
-            onChange: (event) => setPassword(event.target.value),
-            type: "password",
-            autoComplete: "current-password"
-          })
-        )
+      h("label", { className: "m3-field" },
+        h("span", null, t("login.ignitionKey", "Ignition key")),
+        h("input", {
+          value: password,
+          onChange: (event) => setPassword(event.target.value),
+          type: "password",
+          autoComplete: "current-password"
+        })
       ),
-      status && h("p", { className: "form-status" }, status),
-      h(ActionBar, { sticky: false, summary: null },
-        h("button", { className: "primary-button", disabled: isLoading }, isLoading ? t("login.warmingUp", "Warming up") : t("login.startEngine", "Start engine"))
-      )
+      h("label", { className: "m3-field m3-auth-api" },
+        h("span", null, h(M3Icon, { name: "link", size: 12 }), t("login.workshopApi", "Workshop API")),
+        h("input", {
+          value: apiBaseUrl,
+          onChange: (event) => setApiBaseUrl(event.target.value),
+          spellCheck: false,
+          autoCapitalize: "none",
+          inputMode: "url"
+        })
+      ),
+      status && h("p", { className: "m3-auth-status", role: "status", "aria-live": "polite" }, status),
+      h("button", { className: "m3-btn is-red is-lg is-block", disabled: isLoading },
+        isLoading ? t("login.warmingUp", "Warming up") : t("login.startEngine", "Start engine"),
+        h(M3Icon, { name: "chevron-right", size: 13 }))
     ),
     h(ExternalLoginButtons, { disabled: isLoading, onExternalLogin: handleExternalLogin, t })
   );
@@ -185,13 +179,13 @@ export function ExternalLoginButtons({ disabled, onExternalLogin, t }) {
     }, { scope: "public_profile,email" });
   }, [onExternalLogin]);
 
-  return h("div", { className: "external-login" },
-    h("div", { className: "external-divider" }, h("span", null, t("login.customerLane", "Customer lane"))),
+  return h("div", { className: "m3-auth-ext" },
+    h("div", { className: "m3-auth-divider" }, h("span", null, t("login.customerLane", "Customer lane"))),
     googleClientId
-      ? h("div", { className: "google-login-slot", ref: googleButtonRef })
-      : h("button", { className: "social-button", disabled: true }, t("login.configureGoogleLogin", "Configure Google login")),
+      ? h("div", { className: "m3-auth-google", ref: googleButtonRef })
+      : h("button", { className: "m3-btn is-block", type: "button", disabled: true }, t("login.configureGoogleLogin", "Configure Google login")),
     h("button", {
-      className: "social-button facebook",
+      className: "m3-btn is-block",
       type: "button",
       disabled: disabled || !facebookAppId || !facebookReady,
       onClick: loginWithFacebook

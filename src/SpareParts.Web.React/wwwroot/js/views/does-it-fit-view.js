@@ -2,10 +2,10 @@ import { h, useCallback, useState } from "../core/react-runtime.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
 
 const VERDICT_CONFIG = {
-  YES: { icon: "✓", color: "#2e7d32", background: "#e8f5e9", label: "YES — Compatible" },
-  PROBABLY: { icon: "~", color: "#e65100", background: "#fff3e0", label: "PROBABLY Compatible" },
-  NO: { icon: "✗", color: "#c62828", background: "#ffebee", label: "NO — Not Compatible" },
-  UNKNOWN: { icon: "?", color: "#555", background: "#f5f5f5", label: "UNKNOWN" }
+  YES: { icon: "✓", color: "#46d08a", background: "rgba(70,208,138,.12)", label: "YES — Compatible" },
+  PROBABLY: { icon: "~", color: "#f4b90b", background: "rgba(244,185,11,.12)", label: "PROBABLY Compatible" },
+  NO: { icon: "✗", color: "#ff5a3c", background: "rgba(238,51,32,.14)", label: "NO — Not Compatible" },
+  UNKNOWN: { icon: "?", color: "#9a9da4", background: "rgba(255,255,255,.05)", label: "UNKNOWN" }
 };
 
 const emptyCompatForm = {
@@ -203,7 +203,7 @@ export function DoesItFitView({ api }) {
       h("div", { style: { fontSize: "24px", fontWeight: "bold", color: verdictConfig.color, marginTop: "8px" } },
         verdictConfig.label
       ),
-      verdict.reason && h("p", { style: { color: "#555", marginTop: "8px" } }, verdict.reason),
+      verdict.reason && h("p", { style: { color: "#9a9da4", marginTop: "8px" } }, verdict.reason),
 
       (verdict.compatibleMakes || verdict.compatibleModels || verdict.oemNumbers) && h("div", {
         style: { marginTop: "16px", textAlign: "left", maxWidth: "480px", margin: "16px auto 0" }

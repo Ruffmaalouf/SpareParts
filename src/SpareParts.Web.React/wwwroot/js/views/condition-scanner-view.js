@@ -22,7 +22,7 @@ export function ConditionScannerView({ api }) {
     finally { setIsLoading(false); }
   }, [api, partId, photos, notes]);
 
-  const gradeColor = { A: "#388e3c", B: "#1976d2", C: "#ff9800", D: "#d32f2f" };
+  const gradeColor = { A: "#46d08a", B: "#c9ccd1", C: "#f4b90b", D: "#ff5a3c" };
 
   return h("section", { className: "screen" },
     h(PageHeader, { title: "PartDNA Condition Scanner", subtitle: "AI-simulated condition grading from photos." }),
@@ -51,13 +51,13 @@ export function ConditionScannerView({ api }) {
       h("div", { className: "data-card-header" },
         h("strong", null, `Certificate #${result.certificateNumber}`),
         h("span", {
-          style: { marginLeft: "8px", fontWeight: "bold", fontSize: "20px", color: gradeColor[result.gradeLabel] || "#333" }
+          style: { marginLeft: "8px", fontWeight: "bold", fontSize: "20px", color: gradeColor[result.gradeLabel] || "#eef0f2" }
         }, `Grade ${result.gradeLabel}`)
       ),
       h("div", { className: "data-card-body" },
         h("p", null, `Method: ${result.scanMethod}`),
         result.notes && h("p", null, `Notes: ${result.notes}`),
-        result.isExpired && h("p", { style: { color: "#d32f2f" } }, "⚠ Certificate expired (>90 days)")
+        result.isExpired && h("p", { style: { color: "#ff5a3c" } }, "⚠ Certificate expired (>90 days)")
       )
     )
   );

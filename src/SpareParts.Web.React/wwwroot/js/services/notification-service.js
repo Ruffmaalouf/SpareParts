@@ -2,7 +2,7 @@ import { normalizeBaseUrl } from "../core/formatters.js";
 
 const hubPath = "/hubs/notifications";
 
-export function createPartNotificationClient({ apiBaseUrl, token, onPartAdded, onReservationReminder }) {
+export function createPartNotificationClient({ apiBaseUrl, token, onPartAdded, onReservationReminder, onStateChange }) {
   if (!token || !window.signalR?.HubConnectionBuilder) {
     return null;
   }
@@ -23,8 +23,14 @@ export function createPartNotificationClient({ apiBaseUrl, token, onPartAdded, o
     if (notification && onReservationReminder) onReservationReminder(notification);
   });
 
+  // Optional link-state reporting ("live" / "reconnecting" / "offline"), shown in the top bar.
+  const report = (state) => { if (typeof onStateChange === "function") onStateChange(state); };
+  connection.onreconnecting(() => report("reconnecting"));
+  connection.onreconnected(() => report("live"));
+  connection.onclose(() => report("offline"));
+
   return {
-    start: () => connection.start(),
+    start: () => connection.start().then(() => report("live")),
     stop: () => connection.stop()
   };
 }

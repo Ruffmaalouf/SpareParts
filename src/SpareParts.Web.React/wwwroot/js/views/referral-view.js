@@ -15,11 +15,11 @@ function CopyBox({ label, value }) {
   }, [value]);
 
   return h("div", { style: { marginBottom: "16px" } },
-    label && h("div", { style: { fontSize: "12px", color: "#888", marginBottom: "4px" } }, label),
+    label && h("div", { style: { fontSize: "12px", color: "#9a9da4", marginBottom: "4px" } }, label),
     h("div", { style: { display: "flex", gap: "8px", alignItems: "center" } },
       h("div", {
         style: {
-          flex: 1, padding: "10px 14px", background: "#f5f5f5",
+          flex: 1, padding: "10px 14px", background: "rgba(255,255,255,.05)",
           borderRadius: "6px", fontFamily: "monospace", fontSize: "16px",
           fontWeight: "bold", wordBreak: "break-all"
         }
@@ -136,12 +136,12 @@ export function ReferralView({ api }) {
             h("div", { className: "data-card-body" },
               h("div", { style: { display: "flex", gap: "32px", flexWrap: "wrap" } },
                 h("div", null,
-                  h("div", { style: { fontSize: "12px", color: "#888" } }, "Total Referrals"),
+                  h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Total Referrals"),
                   h("div", { style: { fontSize: "28px", fontWeight: "bold" } }, totalReferrals)
                 ),
                 h("div", null,
-                  h("div", { style: { fontSize: "12px", color: "#888" } }, "Total Credits Earned"),
-                  h("div", { style: { fontSize: "28px", fontWeight: "bold", color: "#1976d2" } },
+                  h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Total Credits Earned"),
+                  h("div", { style: { fontSize: "28px", fontWeight: "bold", color: "#c9ccd1" } },
                     money(totalCredits, creditCurrency)
                   )
                 )
@@ -157,10 +157,10 @@ export function ReferralView({ api }) {
               h("table", { style: { width: "100%", borderCollapse: "collapse" } },
                 h("thead", null,
                   h("tr", null,
-                    h("th", { style: { textAlign: "left", padding: "6px 8px", borderBottom: "1px solid #eee" } }, "Email"),
-                    h("th", { style: { textAlign: "left", padding: "6px 8px", borderBottom: "1px solid #eee" } }, "Joined"),
-                    h("th", { style: { textAlign: "right", padding: "6px 8px", borderBottom: "1px solid #eee" } }, "Credit"),
-                    h("th", { style: { textAlign: "center", padding: "6px 8px", borderBottom: "1px solid #eee" } }, "Paid")
+                    h("th", { style: { textAlign: "left", padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,.1)" } }, "Email"),
+                    h("th", { style: { textAlign: "left", padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,.1)" } }, "Joined"),
+                    h("th", { style: { textAlign: "right", padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,.1)" } }, "Credit"),
+                    h("th", { style: { textAlign: "center", padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,.1)" } }, "Paid")
                   )
                 ),
                 h("tbody", null,

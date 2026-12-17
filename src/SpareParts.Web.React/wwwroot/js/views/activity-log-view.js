@@ -60,9 +60,9 @@ export function ActivityLogView({ api }) {
       emptyText: "No activity log entries found."
     }),
     h("div", { className: "pagination-bar" },
-      page > 1 && h("button", { onClick: () => setPage(page - 1) }, "← Prev"),
+      page > 1 && h("button", { className: "btn", onClick: () => setPage(page - 1) }, "← Prev"),
       h("span", null, ` Page ${page} `),
-      logs.length === 100 && h("button", { onClick: () => setPage(page + 1) }, "Next →")
+      logs.length === 100 && h("button", { className: "btn", onClick: () => setPage(page + 1) }, "Next →")
     )
   );
 }

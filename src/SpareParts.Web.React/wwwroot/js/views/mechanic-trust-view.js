@@ -1,7 +1,7 @@
 import { h, useCallback, useEffect, useState } from "../core/react-runtime.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
 
-const badgeColors = { None: "#999", Emerging: "#1976d2", Verified: "#388e3c", Elite: "#ff9800" };
+const badgeColors = { None: "#9a9da4", Emerging: "#c9ccd1", Verified: "#46d08a", Elite: "#f4b90b" };
 
 export function MechanicTrustView({ api }) {
   const [profiles, setProfiles] = useState([]);
@@ -54,7 +54,7 @@ export function MechanicTrustView({ api }) {
         h("tbody", null, profiles.map(p =>
           h("tr", { key: p.id },
             h("td", null, p.userName || `#${p.userId}`),
-            h("td", null, h("span", { style: { color: badgeColors[p.badgeLevelLabel] || "#333", fontWeight: "bold" } }, p.badgeLevelLabel)),
+            h("td", null, h("span", { style: { color: badgeColors[p.badgeLevelLabel] || "#eef0f2", fontWeight: "bold" } }, p.badgeLevelLabel)),
             h("td", null, p.purchaseCount), h("td", null, p.repairOrderCount),
             h("td", null, p.isVerified ? "✅" : "—"),
             h("td", null, !p.isVerified && h("button", { className: "secondary-button", onClick: () => handleVerify(p.userId) }, "Verify"))

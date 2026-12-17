@@ -45,7 +45,7 @@ export function ApiPlatformView({ api }) {
         h("label", null, h("span", null, "Scopes (comma-separated)"), h("input", { value: scopes, onChange: e => setScopes(e.target.value), placeholder: "parts.read, orders.read" }))
       )
     ),
-    createdKey && h("div", { className: "data-card", style: { marginBottom: "16px", border: "2px solid #ff9800" } },
+    createdKey && h("div", { className: "data-card", style: { marginBottom: "16px", border: "2px solid #f4b90b" } },
       h("div", { className: "data-card-header" }, h("strong", null, "New Key — copy now")),
       h("div", { className: "data-card-body", style: { wordBreak: "break-all", fontFamily: "monospace" } }, createdKey.plainKey)
     ),

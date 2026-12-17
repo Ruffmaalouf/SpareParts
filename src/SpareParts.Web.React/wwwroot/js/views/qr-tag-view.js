@@ -36,14 +36,14 @@ export function QrTagView({ api }) {
     result && h("div", { className: "data-card" },
       h("div", { className: "data-card-header" },
         h("strong", null, result.partName),
-        result.internalCode && h("span", { style: { color: "#888", marginLeft: "8px" } }, result.internalCode)
+        result.internalCode && h("span", { style: { color: "#9a9da4", marginLeft: "8px" } }, result.internalCode)
       ),
       h("div", { className: "data-card-body", style: { display: "flex", gap: "24px", flexWrap: "wrap" } },
-        h("img", { src: result.qrCodeDataUrl, alt: "QR Code", style: { width: "150px", height: "150px", border: "1px solid #ddd", borderRadius: "4px" } }),
+        h("img", { src: result.qrCodeDataUrl, alt: "QR Code", style: { width: "150px", height: "150px", border: "1px solid rgba(255,255,255,.1)", borderRadius: "4px" } }),
         h("div", null,
           h("p", { style: { fontWeight: "bold", marginBottom: "8px" } }, "Public URL:"),
-          h("a", { href: result.publicUrl, target: "_blank", style: { color: "#1976d2" } }, result.publicUrl),
-          h("p", { style: { fontSize: "12px", color: "#888", marginTop: "12px", wordBreak: "break-all" } }, result.qrPayload)
+          h("a", { href: result.publicUrl, target: "_blank", style: { color: "#c9ccd1" } }, result.publicUrl),
+          h("p", { style: { fontSize: "12px", color: "#9a9da4", marginTop: "12px", wordBreak: "break-all" } }, result.qrPayload)
         )
       )
     )

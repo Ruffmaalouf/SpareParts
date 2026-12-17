@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="M3LOUF German Auto Parts">
+  <defs>
+    <linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a60"/><stop offset="1" stop-color="#1a1a1c"/></linearGradient>
+    <linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a40"/><stop offset="1" stop-color="#a8120a"/></linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23a"/><stop offset="1" stop-color="#cf9200"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="10" fill="#050506"/>
+  <path d="M20 12h10L20 52H10Z" fill="url(#k)" stroke="#8a8d93" stroke-width=".8"/>
+  <path d="M34 12h10L34 52H24Z" fill="url(#r)"/>
+  <path d="M48 12h10L48 52H38Z" fill="url(#g)"/>
+</svg>

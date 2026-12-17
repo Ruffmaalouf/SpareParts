@@ -2,7 +2,7 @@ import { h, useCallback, useEffect, useState } from "../core/react-runtime.js";
 import { money } from "../core/formatters.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
 
-const statusColors = { Pending: "#1976d2", Accepted: "#388e3c", Rejected: "#d32f2f", Contacted: "#ff9800", Expired: "#999" };
+const statusColors = { Pending: "#c9ccd1", Accepted: "#46d08a", Rejected: "#ff5a3c", Contacted: "#f4b90b", Expired: "#9a9da4" };
 
 export function InstantOfferView({ api }) {
   const [offers, setOffers] = useState([]);
@@ -65,7 +65,7 @@ export function InstantOfferView({ api }) {
       h("div", { className: "data-card-header" }, h("strong", null, "Offer")),
       h("div", { className: "data-card-body" },
         h("div", null, "Estimated Value: ", money(result.estimatedValue, result.currency)),
-        h("div", { style: { fontWeight: "bold", fontSize: "20px", color: "#388e3c" } }, "Offered Price: ", money(result.offeredPrice, result.currency))
+        h("div", { style: { fontWeight: "bold", fontSize: "20px", color: "#46d08a" } }, "Offered Price: ", money(result.offeredPrice, result.currency))
       )
     ),
     h("div", { className: "admin-panel" },
@@ -77,7 +77,7 @@ export function InstantOfferView({ api }) {
           h("tr", { key: o.id },
             h("td", null, o.partName), h("td", null, o.conditionGrade),
             h("td", null, money(o.offeredPrice, o.currency)), h("td", null, o.contactName),
-            h("td", null, h("span", { style: { color: statusColors[o.statusLabel] || "#333", fontWeight: "bold" } }, o.statusLabel)),
+            h("td", null, h("span", { style: { color: statusColors[o.statusLabel] || "#eef0f2", fontWeight: "bold" } }, o.statusLabel)),
             h("td", null,
               h("button", { className: "secondary-button", style: { marginRight: "4px" }, onClick: () => handleStatus(o.id, 2) }, "Accept"),
               h("button", { className: "secondary-button", onClick: () => handleStatus(o.id, 3) }, "Reject")

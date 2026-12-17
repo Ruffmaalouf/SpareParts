@@ -45,7 +45,7 @@ export function ArFinderView({ api }) {
           h("tr", { key: i }, h("td", null, p.partName), h("td", null, p.internalCode || "—"))
         ))
       ),
-      h("p", { style: { fontSize: "12px", color: "#999", marginTop: "8px" } }, result.disclaimer)
+      h("p", { style: { fontSize: "12px", color: "#9a9da4", marginTop: "8px" } }, result.disclaimer)
     )
   );
 }

@@ -1,7 +1,7 @@
 import { h, useCallback, useEffect, useState } from "../core/react-runtime.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
 
-const statusColors = { Scheduled: "#1976d2", Live: "#d32f2f", Completed: "#388e3c", Cancelled: "#999" };
+const statusColors = { Scheduled: "#c9ccd1", Live: "#ff5a3c", Completed: "#46d08a", Cancelled: "#9a9da4" };
 
 export function YardTourView({ api }) {
   const [tours, setTours] = useState([]);
@@ -56,7 +56,7 @@ export function YardTourView({ api }) {
         h("tbody", null, tours.map(t =>
           h("tr", { key: t.id },
             h("td", null, t.title), h("td", null, t.sellerName || "—"),
-            h("td", null, h("span", { style: { color: statusColors[t.statusLabel] || "#333", fontWeight: "bold" } }, t.statusLabel)),
+            h("td", null, h("span", { style: { color: statusColors[t.statusLabel] || "#eef0f2", fontWeight: "bold" } }, t.statusLabel)),
             h("td", null, t.viewerCount), h("td", null, t.interestCount),
             h("td", null,
               h("button", { className: "secondary-button", style: { marginRight: "4px" }, onClick: () => handleStatus(t.id, 2) }, "Go Live"),

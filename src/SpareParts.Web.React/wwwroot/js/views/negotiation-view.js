@@ -2,7 +2,7 @@ import { h, useCallback, useEffect, useState } from "../core/react-runtime.js";
 import { money } from "../core/formatters.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
 
-const statusColors = { Open: "#1976d2", CounterOffered: "#ff9800", Accepted: "#388e3c", Rejected: "#d32f2f", Expired: "#999" };
+const statusColors = { Open: "#c9ccd1", CounterOffered: "#f4b90b", Accepted: "#46d08a", Rejected: "#ff5a3c", Expired: "#9a9da4" };
 
 export function NegotiationView({ api }) {
   const [sessions, setSessions] = useState([]);
@@ -71,7 +71,7 @@ export function NegotiationView({ api }) {
           h("tr", { key: s.id },
             h("td", null, s.partName), h("td", null, s.buyerName),
             h("td", null, money(s.askingPrice, s.currency)), h("td", null, money(s.currentOffer, s.currency)),
-            h("td", null, h("span", { style: { color: statusColors[s.statusLabel] || "#333", fontWeight: "bold" } }, s.statusLabel)),
+            h("td", null, h("span", { style: { color: statusColors[s.statusLabel] || "#eef0f2", fontWeight: "bold" } }, s.statusLabel)),
             h("td", null, h("input", { type: "number", style: { width: "90px" }, placeholder: "Amount", value: offerAmounts[s.id] || "", onChange: e => setOfferAmounts({ ...offerAmounts, [s.id]: e.target.value }) })),
             h("td", null,
               h("button", { className: "secondary-button", style: { marginRight: "4px" }, onClick: () => handleOffer(s.id) }, "Offer"),

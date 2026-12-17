@@ -1,7 +1,7 @@
 import { h, useCallback, useState } from "../core/react-runtime.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
 
-const eventColors = { 1: "#795548", 2: "#1976d2", 3: "#388e3c", 4: "#4caf50", 5: "#9c27b0", 6: "#ff9800", 7: "#d32f2f", 8: "#607d8b" };
+const eventColors = { 1: "#8f9299", 2: "#c9ccd1", 3: "#46d08a", 4: "#46d08a", 5: "#9aa7b6", 6: "#f4b90b", 7: "#ff5a3c", 8: "#c9ccd1" };
 
 export function PartGenealogyView({ api }) {
   const [partId, setPartId] = useState("");
@@ -29,7 +29,7 @@ export function PartGenealogyView({ api }) {
   }, [api, partId, eventType, description, actorName, load]);
 
   return h("section", { className: "screen" },
-    h(PageHeader, { title: "PartGenealogy", subtitle: "Complete life history of a part from dismantling to sale." }),
+    h(PageHeader, { title: "Part Genealogy", subtitle: "Complete life history of a part from dismantling to sale." }),
     h(StatusLine, { status }),
     h("div", { className: "admin-panel", style: { marginBottom: "16px" } },
       h("div", { className: "admin-panel-header" },
@@ -45,12 +45,12 @@ export function PartGenealogyView({ api }) {
       h("div", { style: { position: "relative", paddingLeft: "24px" } },
         genealogy.events.map((ev, i) =>
           h("div", { key: i, style: { display: "flex", gap: "12px", marginBottom: "16px" } },
-            h("div", { style: { width: "12px", height: "12px", borderRadius: "50%", background: eventColors[ev.eventType] || "#666", marginTop: "4px", flexShrink: 0 } }),
+            h("div", { style: { width: "12px", height: "12px", borderRadius: "50%", background: eventColors[ev.eventType] || "#9a9da4", marginTop: "4px", flexShrink: 0 } }),
             h("div", null,
-              h("div", { style: { fontWeight: "bold", color: eventColors[ev.eventType] || "#333" } }, ev.eventTypeLabel),
+              h("div", { style: { fontWeight: "bold", color: eventColors[ev.eventType] || "#eef0f2" } }, ev.eventTypeLabel),
               ev.description && h("p", { style: { margin: "2px 0", fontSize: "14px" } }, ev.description),
-              ev.actorName && h("p", { style: { fontSize: "12px", color: "#888" } }, `By: ${ev.actorName}`),
-              h("p", { style: { fontSize: "12px", color: "#aaa" } }, new Date(ev.occurredAt || ev.createdAt).toLocaleDateString())
+              ev.actorName && h("p", { style: { fontSize: "12px", color: "#9a9da4" } }, `By: ${ev.actorName}`),
+              h("p", { style: { fontSize: "12px", color: "#9a9da4" } }, new Date(ev.occurredAt || ev.createdAt).toLocaleDateString())
             )
           )
         )

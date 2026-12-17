@@ -51,11 +51,11 @@ export function NewVsUsedView({ api }) {
       h("div", { className: "data-card", style: { marginBottom: "16px" } },
         h("div", { className: "data-card-header" }, h("strong", null, result.partName)),
         h("div", { className: "data-card-body", style: { display: "flex", gap: "32px", flexWrap: "wrap" } },
-          h("div", null, h("div", { style: { fontSize: "12px", color: "#888" } }, "Used Price"), h("div", { style: { fontSize: "20px" } }, money(result.usedPrice, result.currency))),
-          h("div", null, h("div", { style: { fontSize: "12px", color: "#888" } }, "OEM New"), h("div", { style: { fontSize: "20px" } }, result.oemNewPrice != null ? money(result.oemNewPrice, result.currency) : "—")),
-          h("div", null, h("div", { style: { fontSize: "12px", color: "#888" } }, "Aftermarket New"), h("div", { style: { fontSize: "20px" } }, result.aftermarketNewPrice != null ? money(result.aftermarketNewPrice, result.currency) : "—")),
-          h("div", null, h("div", { style: { fontSize: "12px", color: "#388e3c" } }, "Savings vs OEM"), h("div", { style: { fontSize: "20px", fontWeight: "bold", color: "#388e3c" } }, result.savingsVsOem != null ? `${money(result.savingsVsOem, result.currency)} (${result.savingsPercentVsOem}%)` : "—")),
-          h("div", null, h("div", { style: { fontSize: "12px", color: "#388e3c" } }, "Savings vs Aftermarket"), h("div", { style: { fontSize: "20px", fontWeight: "bold", color: "#388e3c" } }, result.savingsVsAftermarket != null ? `${money(result.savingsVsAftermarket, result.currency)} (${result.savingsPercentVsAftermarket}%)` : "—"))
+          h("div", null, h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Used Price"), h("div", { style: { fontSize: "20px" } }, money(result.usedPrice, result.currency))),
+          h("div", null, h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "OEM New"), h("div", { style: { fontSize: "20px" } }, result.oemNewPrice != null ? money(result.oemNewPrice, result.currency) : "—")),
+          h("div", null, h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Aftermarket New"), h("div", { style: { fontSize: "20px" } }, result.aftermarketNewPrice != null ? money(result.aftermarketNewPrice, result.currency) : "—")),
+          h("div", null, h("div", { style: { fontSize: "12px", color: "#46d08a" } }, "Savings vs OEM"), h("div", { style: { fontSize: "20px", fontWeight: "bold", color: "#46d08a" } }, result.savingsVsOem != null ? `${money(result.savingsVsOem, result.currency)} (${result.savingsPercentVsOem}%)` : "—")),
+          h("div", null, h("div", { style: { fontSize: "12px", color: "#46d08a" } }, "Savings vs Aftermarket"), h("div", { style: { fontSize: "20px", fontWeight: "bold", color: "#46d08a" } }, result.savingsVsAftermarket != null ? `${money(result.savingsVsAftermarket, result.currency)} (${result.savingsPercentVsAftermarket}%)` : "—"))
         )
       ),
       h("form", { className: "admin-panel", onSubmit: handleUpdate },

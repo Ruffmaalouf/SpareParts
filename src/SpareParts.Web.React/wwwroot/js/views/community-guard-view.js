@@ -70,7 +70,7 @@ export function CommunityGuardView({ api }) {
     h("div", { className: "admin-panel" },
       h("div", { className: "admin-panel-header" }, h("h3", null, `Reports (${reports.length})`)),
       isLoading ? h("p", { style: { padding: "12px" } }, "Loading...") :
-      reports.length === 0 ? h("p", { style: { padding: "12px", color: "#999" } }, "No reports yet.") :
+      reports.length === 0 ? h("p", { style: { padding: "12px", color: "#9a9da4" } }, "No reports yet.") :
       h("table", { className: "data-table" },
         h("thead", null, h("tr", null,
           h("th", null, "ID"), h("th", null, "Target"), h("th", null, "Category"),

@@ -13,9 +13,7 @@ import { CustomerStorefrontView } from "./views/storefront-view.js";
 import { PartPassportView } from "./views/part-passport-view.js";
 import { screenRegistry } from "./views/screen-registry.js";
 import { LazyScreen } from "./components/LazyScreen.js";
-import { AppShell } from "./components/ui/AppShell.js";
-import { Sidebar } from "./components/ui/Sidebar.js";
-import { Topbar } from "./components/ui/Topbar.js";
+import { AppFrame, HOME_SCREEN } from "./components/m3/AppFrame.js";
 
 const sessionStore = new BrowserSessionStore(window.localStorage, storageKeys);
 const themeStore = new BrowserThemeStore(window.localStorage, storageKeys.theme);
@@ -30,11 +28,12 @@ export function App() {
   const [apiBaseUrl, setApiBaseUrl] = useState(() => sessionStore.loadApiBaseUrl() || defaultApiBaseUrl);
   const [token, setToken] = useState(() => sessionStore.loadToken());
   const [user, setUser] = useState(() => sessionStore.loadUser());
-  const [view, setView] = useState("dashboard");
+  const [view, setView] = useState(HOME_SCREEN);
   const [themeKey, setThemeKey] = useState(() => themeStore.load());
   const [languageKey, setLanguageKey] = useState(() => languageStore.load());
   const [notifications, setNotifications] = useState([]);
   const [planLock, setPlanLock] = useState(null);
+  const [liveState, setLiveState] = useState("offline");
   const recentPartNotifications = useRef(new Map());
   const clearSession = useCallback(() => {
     sessionStore.clear();
@@ -112,18 +111,26 @@ export function App() {
   }, [isRtl, languageKey]);
 
   useEffect(() => {
-    if (!token || !user) return undefined;
+    if (!token || !user) {
+      setLiveState("offline");
+      return undefined;
+    }
 
     const client = createPartNotificationClient({
       apiBaseUrl,
       token,
       onPartAdded: pushPartAddedNotification,
-      onReservationReminder: pushReservationReminder
+      onReservationReminder: pushReservationReminder,
+      onStateChange: setLiveState
     });
 
-    if (!client) return undefined;
+    if (!client) {
+      setLiveState("offline");
+      return undefined;
+    }
 
-    client.start().catch(() => {});
+    setLiveState("connecting");
+    client.start().catch(() => setLiveState("offline"));
     return () => {
       client.stop().catch(() => {});
     };
@@ -170,31 +177,22 @@ export function App() {
     );
   }
 
-  const activeScreenMeta = screenRegistry.items.find((screen) => screen.key === view);
-
   return h(React.Fragment, null,
-    h(AppShell, {
-      sidebar: ({ closeNav }) => h(Sidebar, {
-        screens: screenRegistry.items,
-        user,
-        view,
-        onLogout: logout,
-        onView: switchView,
-        closeNav,
+    h(AppFrame, {
+      screens: screenRegistry.items,
+      view,
+      onView: switchView,
+      user,
+      onLogout: logout,
+      liveState,
+      languageKey,
+      onLanguage: setLanguageKey,
+      notificationsCount: notifications.length,
+      t,
+      search: h(SmartSearch, {
+        api,
+        onNavigate: switchView,
         t
-      }),
-      topbar: ({ onMenuToggle }) => h(Topbar, {
-        onMenuToggle,
-        user,
-        onNewSale: () => switchView("invoices"),
-        notificationsCount: notifications.length,
-        languageKey,
-        onLanguage: setLanguageKey,
-        search: h(SmartSearch, {
-          api,
-          onNavigate: switchView,
-          t
-        })
       })
     },
       h(LazyScreen, {

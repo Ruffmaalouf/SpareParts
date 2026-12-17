@@ -69,9 +69,9 @@ export function BrandMark({ label = "Maalouf Auto Parts", size = "", variant = "
 }
 
 // NOTE: the legacy `Sidebar` component that used to live here was dead code -
-// the app only renders js/components/ui/Sidebar.js (wired in app-shell.js).
+// the app renders js/components/m3/AppFrame.js (wired in app-shell.js).
 // Removed as part of the dead-code cleanup pass; navGroups/SUPER_ADMIN_ROLE_ID/
-// superAdminOnlyKeys above are still live (consumed by ui/Sidebar.js).
+// superAdminOnlyKeys above are still live (consumed by m3/Launcher.js and m3/AppFrame.js).
 
 export function ThemePicker({ value, onChange, t }) {
   return h("section", { className: "theme-picker", "aria-label": "WPF theme" },

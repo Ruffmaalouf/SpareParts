@@ -2,7 +2,7 @@ import { h, useCallback, useState } from "../core/react-runtime.js";
 import { money } from "../core/formatters.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
 
-const trendColors = { Rising: "#d32f2f", Falling: "#388e3c", Stable: "#888" };
+const trendColors = { Rising: "#ff5a3c", Falling: "#46d08a", Stable: "#9a9da4" };
 
 export function PriceReportView({ api }) {
   const [partName, setPartName] = useState("");
@@ -42,13 +42,13 @@ export function PriceReportView({ api }) {
     ),
     result && h("div", { className: "data-card" },
       h("div", { className: "data-card-header" }, h("strong", null, result.partName || "Report"),
-        h("span", { style: { marginLeft: "8px", color: trendColors[result.trendDirection] || "#333", fontWeight: "bold" } }, result.trendDirection)
+        h("span", { style: { marginLeft: "8px", color: trendColors[result.trendDirection] || "#eef0f2", fontWeight: "bold" } }, result.trendDirection)
       ),
       h("div", { className: "data-card-body", style: { display: "flex", gap: "32px", flexWrap: "wrap" } },
-        h("div", null, h("div", { style: { fontSize: "12px", color: "#888" } }, "Min"), h("div", { style: { fontSize: "18px" } }, money(result.minPrice, result.currency))),
-        h("div", null, h("div", { style: { fontSize: "12px", color: "#888" } }, "Avg"), h("div", { style: { fontSize: "18px" } }, money(result.avgPrice, result.currency))),
-        h("div", null, h("div", { style: { fontSize: "12px", color: "#888" } }, "Max"), h("div", { style: { fontSize: "18px" } }, money(result.maxPrice, result.currency))),
-        h("div", null, h("div", { style: { fontSize: "12px", color: "#888" } }, "Samples"), h("div", { style: { fontSize: "18px" } }, result.sampleCount))
+        h("div", null, h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Min"), h("div", { style: { fontSize: "18px" } }, money(result.minPrice, result.currency))),
+        h("div", null, h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Avg"), h("div", { style: { fontSize: "18px" } }, money(result.avgPrice, result.currency))),
+        h("div", null, h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Max"), h("div", { style: { fontSize: "18px" } }, money(result.maxPrice, result.currency))),
+        h("div", null, h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Samples"), h("div", { style: { fontSize: "18px" } }, result.sampleCount))
       )
     )
   );

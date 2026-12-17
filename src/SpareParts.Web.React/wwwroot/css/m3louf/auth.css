@@ -1,0 +1,27 @@
+/* ═══════════════════════════════════════════════════════════════
+   M3LOUF — sign-in (LoginPanel inside the storefront dialog, and the
+   standalone LoginScreen page)
+   ═══════════════════════════════════════════════════════════════ */
+.m3-auth { display: grid; gap: 20px; min-width: 0; }
+.m3-auth-form { display: grid; gap: 14px; }
+.m3-auth-form .m3-btn { margin-top: 6px; }
+.m3-auth-api > span { display: inline-flex; align-items: center; gap: 7px; }
+.m3-auth-api input { font-family: var(--m3-mono); font-size: 12.5px; color: var(--m3-text-2); direction: ltr; }
+.m3-auth-status { margin: 0; padding: 9px 12px; border-inline-start: 2px solid var(--m3-red); background: rgba(238, 51, 32, .1); color: var(--m3-text); font: 400 12.5px/1.45 var(--m3-ui); }
+
+.m3-auth-ext { display: grid; gap: 10px; }
+.m3-auth-divider { display: flex; align-items: center; gap: 14px; font: 600 9.5px/1 var(--m3-disp); letter-spacing: .28em; text-transform: uppercase; color: var(--m3-faint); white-space: nowrap; }
+.m3-auth-divider::before, .m3-auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--m3-line-2); }
+html[dir="rtl"] .m3-auth-divider { font-family: var(--m3-ar); letter-spacing: 0; font-size: 12px; }
+.m3-auth-google { min-height: 44px; display: flex; justify-content: center; align-items: center; color-scheme: light; }
+
+/* standalone page */
+.m3-login-page { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 28px 18px; }
+.m3-login-card { --m3-c: 22px; width: min(460px, 100%); padding: 34px 34px 28px; display: grid; gap: 24px; }
+.m3-login-head { display: grid; gap: 14px; justify-items: start; }
+.m3-login-logo { height: 64px; width: auto; max-width: 100%; }
+.m3-login-title { display: flex; align-items: center; gap: 12px; }
+.m3-login-title h1 { margin: 0; font-family: var(--m3-disp); font-stretch: 125%; font-style: italic; font-weight: 800; font-size: 22px; line-height: 1.1; letter-spacing: .06em; text-transform: uppercase; }
+html[dir="rtl"] .m3-login-title h1 { font-family: var(--m3-ar); font-style: normal; letter-spacing: 0; }
+.m3-login-head p { margin: 0; color: var(--m3-mute); font-size: 13.5px; line-height: 1.5; }
+@media (max-width: 480px) { .m3-login-card { padding: 26px 20px 22px; } }

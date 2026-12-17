@@ -29,10 +29,10 @@ export function LiveInspectionView({ api }) {
     } catch (err) { setStatus(err.message || "Failed."); }
   }, [api, partId, buyerName, buyerPhone, notes, load]);
 
-  const statusColors = { 1: "#ff9800", 2: "#1976d2", 3: "#d32f2f", 4: "#388e3c", 5: "#999" };
+  const statusColors = { 1: "#f4b90b", 2: "#c9ccd1", 3: "#ff5a3c", 4: "#46d08a", 5: "#9a9da4" };
 
   return h("section", { className: "screen" },
-    h(PageHeader, { title: "LiveInspection", subtitle: "Schedule and manage remote live video inspections." }),
+    h(PageHeader, { title: "Live Inspection", subtitle: "Schedule and manage remote live video inspections." }),
     h(StatusLine, { status }),
     h("form", { className: "admin-panel", onSubmit: handleCreate, style: { marginBottom: "16px" } },
       h("div", { className: "admin-panel-header" },
@@ -49,7 +49,7 @@ export function LiveInspectionView({ api }) {
     h("div", { className: "admin-panel" },
       h("div", { className: "admin-panel-header" }, h("h3", null, `Inspections (${items.length})`)),
       isLoading ? h("p", { style: { padding: "12px" } }, "Loading...") :
-      items.length === 0 ? h("p", { style: { padding: "12px", color: "#999" } }, "No inspections yet.") :
+      items.length === 0 ? h("p", { style: { padding: "12px", color: "#9a9da4" } }, "No inspections yet.") :
       h("table", { className: "data-table" },
         h("thead", null, h("tr", null,
           h("th", null, "ID"), h("th", null, "Part"), h("th", null, "Buyer"), h("th", null, "Status"), h("th", null, "Date")
@@ -59,7 +59,7 @@ export function LiveInspectionView({ api }) {
             h("td", null, r.id),
             h("td", null, r.partName || `#${r.partId}`),
             h("td", null, r.buyerName),
-            h("td", null, h("span", { style: { color: statusColors[r.status] || "#333" } }, r.statusLabel)),
+            h("td", null, h("span", { style: { color: statusColors[r.status] || "#eef0f2" } }, r.statusLabel)),
             h("td", null, new Date(r.createdAt).toLocaleDateString())
           )
         ))

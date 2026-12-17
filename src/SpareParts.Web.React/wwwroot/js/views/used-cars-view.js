@@ -372,7 +372,7 @@ function DonorCockpit({
     ),
     h("div", { className: "donor-metric-grid" },
       h(DonorMetric, {
-        label: t("usedCars.donorProjects", "Donor projects"),
+        label: t("usedCars.donorProjectsLabel", "Donor projects"),
         value: entries.length.toLocaleString(),
         detail: t("usedCars.readyForTeardown", "{count} ready for teardown", { count: metrics.readyForTeardown.toLocaleString() })
       }),

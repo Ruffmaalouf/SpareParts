@@ -1,0 +1,428 @@
+/* ═══════════════════════════════════════════════════════════════
+   M3LOUF — skin for the existing screens
+   The 70-odd screens that were not rebuilt by hand still render their
+   original markup and classes. This file gives that markup the M3LOUF
+   look: (1) the old variable names now carry brand values, (2) the shared
+   building blocks (panels, buttons, fields, tables, headings, tags,
+   modals) are redrawn. Everything is scoped under #root so it outranks
+   the old stylesheets, which stay loaded underneath.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ---------- 1 · brand values on the old variable names ----------
+   !important: the theme code writes the previous values inline on <html>. */
+:root {
+  --bg: #050506 !important;
+  --surface: #151517 !important;
+  --surface-2: #1e1e21 !important;
+  --surface2: #1e1e21 !important;
+  --sidebar: #08080a !important;
+  --input: #0b0b0d !important;
+  --line: rgba(255, 255, 255, .095) !important;
+  --line-bright: rgba(255, 255, 255, .18) !important;
+  --text: #eef0f2 !important;
+  --muted: #9a9da4 !important;
+  --soft: #70737b !important;
+  --accent: #ee3320 !important;
+  --accent-2: #46d08a !important;
+  --accent2: #46d08a !important;
+  --accent-violet: #f4b90b !important;
+  --whatsapp: #25d366 !important;
+  --danger: #ff5a3c !important;
+  --success: #46d08a !important;
+  --amber: #f4b90b !important;
+  --info: #c9ccd1 !important;
+  --font: "Barlow", "Segoe UI", system-ui, sans-serif !important;
+  --font-display: "Saira", "Bahnschrift", "Segoe UI", sans-serif !important;
+  --font-mono: "JetBrains Mono", Consolas, monospace !important;
+  --r: 0px !important; --r2: 0px !important; --r3: 0px !important;
+  --r-sm: 0px !important; --r-md: 0px !important; --r-lg: 0px !important; --r-xl: 0px !important;
+  --shadow: 0 18px 40px -18px rgba(0, 0, 0, .8) !important;
+  --shadow-sm: none !important;
+  --shadow-lg: 0 40px 90px -20px rgba(0, 0, 0, .9) !important;
+  --glow: inset 0 -2px 0 #ee3320 !important;
+  --accent-glow: 0 10px 26px -12px rgba(238, 51, 32, .6) !important;
+
+  /* old cockpit dashboard family */
+  --ck-bg: #050506; --ck-panel: #151517; --ck-panel2: #1e1e21; --ck-border: rgba(255, 255, 255, .095); --ck-border-soft: rgba(255, 255, 255, .13);
+  --ck-red: #ee3320; --ck-orange: #f4b90b; --ck-grad: linear-gradient(180deg, #ff5a40 0%, #ee3320 45%, #b81509 100%);
+  --ck-text: #eef0f2; --ck-muted: #9a9da4; --ck-muted2: #70737b;
+  --ck-green: #46d08a; --ck-blue: #c9ccd1; --ck-purple: #f4b90b; --ck-cyan: #c9ccd1; --ck-gold: #f4b90b;
+}
+/* old "ignition" family (client workspace, command palette) */
+:root, #root .ignition-root, #root .ignition-root[data-ig-theme] {
+  --ig-bg-canvas: transparent; --ig-bg-surface: #151517; --ig-bg-elevated: #1e1e21; --ig-bg-elevated-2: #28282c;
+  --ig-border: rgba(255, 255, 255, .095); --ig-border-strong: rgba(255, 255, 255, .2);
+  --ig-text-primary: #eef0f2; --ig-text-secondary: #9a9da4; --ig-text-muted: #70737b;
+  --ig-accent: #ee3320; --ig-accent-hover: #ff5a3c; --ig-accent-soft: rgba(238, 51, 32, .15); --ig-on-accent: #fff;
+  --ig-success: #46d08a; --ig-warning: #f4b90b; --ig-danger: #ff5a3c; --ig-info: #c9ccd1;
+  --ig-success-soft: rgba(70, 208, 138, .13); --ig-warning-soft: rgba(244, 185, 11, .13); --ig-danger-soft: rgba(238, 51, 32, .15); --ig-info-soft: rgba(255, 255, 255, .07);
+  --ig-font-display: "Saira", "Bahnschrift", sans-serif; --ig-font-body: "Barlow", "Segoe UI", sans-serif; --ig-font-mono: "JetBrains Mono", Consolas, monospace;
+  --ig-track-display: .02em; --ig-track-heading: .06em; --ig-track-label: .16em;
+  --ig-space-1: 4px; --ig-space-2: 8px; --ig-space-3: 12px; --ig-space-4: 16px; --ig-space-6: 24px; --ig-space-8: 32px; --ig-space-12: 48px; --ig-space-18: 72px;
+  --ig-radius-sm: 0px; --ig-radius-md: 0px; --ig-radius-lg: 0px; --ig-radius-xl: 0px; --ig-radius-pill: 999px;
+  --ig-shadow-0: none; --ig-shadow-1: none; --ig-shadow-2: 0 18px 40px -18px rgba(0, 0, 0, .8); --ig-shadow-3: 0 40px 90px -20px rgba(0, 0, 0, .9);
+  --ig-duration-instant: 80ms; --ig-duration-fast: 140ms; --ig-duration-base: 220ms; --ig-duration-panel: 320ms; --ig-duration-chart: 600ms;
+  --ig-ease-standard: cubic-bezier(.4, 0, .2, 1); --ig-ease-out-back: cubic-bezier(.3, .7, .2, 1);
+  --ig-rail-w: 72px; --ig-client-rail-w: 280px; --ig-content-max: 1800px;
+}
+
+/* ---------- 2 · type ---------- */
+#root .m3-legacy { color: var(--m3-text); font: 400 14px/1.5 var(--m3-ui); letter-spacing: 0; }
+#root .m3-legacy :is(h1, h2) {
+  margin: 0; font-family: var(--m3-disp); font-stretch: 125%; font-style: italic; font-weight: 800; font-size: clamp(20px, 1.75vw, 28px); line-height: 1.12;
+  letter-spacing: .05em; text-transform: uppercase; color: #dfe2e5;
+  background: var(--m3-chrome); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .7)); padding-inline-end: .12em; width: fit-content; max-width: 100%;
+}
+#root .m3-legacy h3 { margin: 0; font-family: var(--m3-disp); font-stretch: 118%; font-style: italic; font-weight: 800; font-size: 13px; line-height: 1.3; letter-spacing: .1em; text-transform: uppercase; color: var(--m3-text); }
+#root .m3-legacy h4 { margin: 0; font-family: var(--m3-disp); font-stretch: 112%; font-style: normal; font-weight: 700; font-size: 10.5px; line-height: 1.3; letter-spacing: .2em; text-transform: uppercase; color: var(--m3-mute); }
+html[dir="rtl"] #root .m3-legacy :is(h1, h2, h3, h4) { font-family: var(--m3-ar); font-style: normal; letter-spacing: 0; }
+#root .m3-legacy :is(p, li, dd) { letter-spacing: 0; }
+#root .m3-legacy a:not([class]) { color: var(--m3-text); text-decoration-color: rgba(255, 255, 255, .3); text-underline-offset: 3px; }
+#root .m3-legacy a:not([class]):hover { color: #fff; text-decoration-color: var(--m3-red); }
+#root .m3-legacy :is(code, kbd, pre, samp) { font-family: var(--m3-mono); }
+#root .m3-legacy small { letter-spacing: 0; }
+#root .m3-legacy hr { border: 0; border-top: 1px solid var(--m3-line); }
+
+/* slashes in front of section titles */
+#root .m3-legacy :is(.admin-panel-header, .panel-heading-row, .ck-panel-head, .ig-panel-head, .modal-v2-header, .invoice-create-header, .passport-admin-panel-heading, .passport-admin-preview-heading) :is(h2, h3):first-child::before,
+#root .m3-legacy :is(.panel, .admin-panel, .settings-panel, .selector-panel, .table-panel, .invoice-create-panel) > h3:first-child::before {
+  content: ""; display: inline-block; width: 21px; height: 11px; margin-inline-end: 10px; vertical-align: -1px; -webkit-text-fill-color: initial;
+  background: linear-gradient(106deg, transparent 0 3px, #9a9da4 3px 7.4px, transparent 7.4px 9.4px, var(--m3-red) 9.4px 13.8px, transparent 13.8px 15.8px, var(--m3-gold) 15.8px 20.2px, transparent 20.2px);
+}
+#root .m3-legacy :is(.eyebrow, .page-eyebrow, .ig-label, .passport-section-label, .admin-control-label) {
+  font: 600 10px/1.2 var(--m3-disp); font-stretch: 112%; letter-spacing: .28em; text-transform: uppercase; color: var(--m3-mute);
+}
+#root .m3-legacy .eyebrow::before { content: ""; display: inline-block; width: 4px; height: 10px; margin-inline-end: 9px; background: var(--m3-red); transform: skewX(-18deg); vertical-align: -1px; }
+#root .m3-legacy :is(.muted, .ig-muted, .ck-sub, .status-text) { color: var(--m3-mute); }
+#root .m3-legacy .danger-text { color: var(--m3-red-2); }
+
+/* big figures read in the condensed numeral face */
+#root .m3-legacy :is(.metric, .module-summary > div, .detail-tile, .stats-card, .ig-kpi-tile, .dead-stock-metric, .arrival-metric, .aging-totals-row > div, .report-summary-card) :is(strong, b, .stats-card-value, .ig-kpi-value),
+#root .m3-legacy :is(.stats-card-value, .ig-kpi-value, .ig-money, .invoice-draft-total strong, .part-card-v2-price) {
+  font-family: var(--m3-num); font-weight: 600; letter-spacing: .01em; font-style: normal; text-transform: none;
+}
+#root .m3-legacy :is(.metric, .module-summary > div, .stats-card, .dead-stock-metric, .arrival-metric) :is(strong, .stats-card-value) { font-size: 30px; line-height: 1.05; color: var(--m3-text); }
+#root .m3-legacy :is(.metric, .module-summary > div, .detail-tile, .stats-card, .dead-stock-metric, .arrival-metric) :is(span, small, label):not([class]) {
+  font: 600 9.5px/1.3 var(--m3-disp); letter-spacing: .2em; text-transform: uppercase; color: var(--m3-mute);
+}
+
+/* ---------- 3 · panels: chamfered smoked glass ----------
+   Drawn with background layers only (no clip-path, no pseudo-elements), so
+   menus can overflow a panel and old ::before/::after decorations survive.
+   A 225deg gradient starts at the top-right corner and ends at the
+   bottom-left one, so the same two stops cut both corners at 45deg. */
+#root :is(.panel, .admin-panel, .settings-panel, .selector-panel, .invoice-create-panel, .admin-action-card, .workspace-card, .module-card,
+  .chat-list, .thread, .form-card, .ck-panel, .ig-panel, .ig-card,
+  .scan-action-panel, .growth-form-panel, .account-settings-panel, .wholesale-sale-panel,
+  .dead-stock-action-card, .growth-action-card, .login-panel, .request-intake-panel, .passport-admin-list-panel,
+  .passport-admin-preview-panel, .resource-editor-panel, .resource-list-panel, .stock-control-panel, .inventory-demand-panel,
+  .inventory-search-panel, .barcode-command-panel, .visual-camera-panel, .visual-match-panel, .ai-placeholder-panel, .report-hero,
+  .quote-draft-panel, .campaign-control-panel, .compat-selector-panel, .compat-inspector, .prep-inspector, .arrival-inspector,
+  .voice-inbox, .voice-quote-panel, .dead-stock-queue, .growth-car-list, .used-car-side, .prep-column, .donor-cockpit, .donor-passport,
+  .break-even-race, .profit-project-map, .pricing-coach-card, .seller-card, .vehicle-card, .part-card, .part-card-v2, .growth-part-card,
+  .growth-money-hero, .growth-car-summary, .growth-simulator-result, .growth-quote-result, .part-label-card, .used-car-gallery) {
+  border: 1px solid transparent; border-radius: 0; box-shadow: none; backdrop-filter: none;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, 0) 62%) left top / 100% 1px no-repeat padding-box,
+    linear-gradient(225deg, transparent 0, transparent 10.6px, rgba(33, 33, 36, .93) 10.6px, rgba(17, 17, 19, .95) 58%, rgba(12, 12, 14, .96) calc(100% - 10.6px), transparent calc(100% - 10.6px)) padding-box,
+    linear-gradient(225deg, transparent 0, transparent 11px, rgba(255, 255, 255, .30) 11px, rgba(255, 255, 255, .09) 26%, rgba(255, 255, 255, .07) 72%, rgba(238, 51, 32, .46) calc(100% - 11px), transparent calc(100% - 11px)) border-box;
+}
+/* smaller tiles: a tighter cut, no red corner */
+#root :is(.metric, .module-summary > div, .stats-card, .ig-kpi-tile, .dead-stock-metric, .arrival-metric, .report-summary-card, .data-card) {
+  border: 1px solid transparent; border-radius: 0; box-shadow: none; backdrop-filter: none;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, 0) 62%) left top / 100% 1px no-repeat padding-box,
+    linear-gradient(225deg, transparent 0, transparent 7px, rgba(33, 33, 36, .93) 7px, rgba(17, 17, 19, .95) 58%, rgba(12, 12, 14, .96) calc(100% - 7px), transparent calc(100% - 7px)) padding-box,
+    linear-gradient(225deg, transparent 0, transparent 7.4px, rgba(255, 255, 255, .30) 7.4px, rgba(255, 255, 255, .09) 30%, rgba(255, 255, 255, .07) 72%, rgba(255, 255, 255, .2) calc(100% - 7.4px), transparent calc(100% - 7.4px)) border-box;
+}
+/* inner wells: a recessed field inside a panel */
+#root :is(.detail-tile, .invoice-draft-line, .resource-list-frame, .used-car-list-frame, .part-list-frame, .checkout-section, .new-chat, .checkbox-field, .wholesale-check-card, .selector-chip, .list-row, .prep-card, .arrival-card, .arrival-feed-row, .growth-ranked-row, .growth-buy-row, .growth-duplicate-card, .compat-model-row, .compat-part-row, .resource-row, .used-car-row, .dead-stock-row, .voice-note-card, .voice-quote-line, .campaign-asset, .conversation) {
+  border: 1px solid var(--m3-line); border-radius: 0; background: rgba(255, 255, 255, .028); box-shadow: none;
+}
+#root :is(.selector-chip, .list-row, .prep-card, .arrival-card, .resource-row, .used-car-row, .dead-stock-row, .compat-part-row, .compat-model-row, .conversation, .voice-note-card, .campaign-asset):hover { border-color: var(--m3-line-3); background: rgba(255, 255, 255, .055); }
+#root :is(.selector-chip, .list-row, .prep-card, .arrival-card, .resource-row, .used-car-row, .dead-stock-row, .compat-part-row, .compat-model-row, .conversation, .voice-note-card, .campaign-asset):is(.active, .is-active, .selected, .is-selected, [aria-selected="true"], [aria-pressed="true"]) {
+  border-color: rgba(238, 51, 32, .6); background: linear-gradient(90deg, rgba(238, 51, 32, .16), rgba(238, 51, 32, .03) 60%, transparent); box-shadow: inset 3px 0 0 var(--m3-red); color: var(--m3-text);
+}
+html[dir="rtl"] #root :is(.selector-chip, .list-row, .prep-card, .arrival-card, .resource-row, .used-car-row, .dead-stock-row, .conversation):is(.active, .is-active, .selected, .is-selected) { box-shadow: inset -3px 0 0 var(--m3-red); }
+
+/* table panels already clip their own overflow, so they can take a true cut */
+#root :is(.table-panel, .compact-table-panel, .report-table-panel, .growth-table-panel) {
+  border: 1px solid transparent; border-radius: 0; box-shadow: none;
+  background:
+    linear-gradient(rgba(17, 17, 19, .95), rgba(12, 12, 14, .96)) padding-box,
+    linear-gradient(225deg, rgba(255, 255, 255, .30), rgba(255, 255, 255, .09) 26%, rgba(255, 255, 255, .07) 72%, rgba(238, 51, 32, .46)) border-box;
+  clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 15px 100%, 0 calc(100% - 15px));
+}
+
+#root .m3-legacy :is(.admin-panel-header, .panel-heading-row, .invoice-create-header) { border-bottom: 1px solid var(--m3-line); padding-bottom: 12px; margin-bottom: 14px; gap: 14px; }
+#root .m3-legacy :is(.admin-panel-header, .panel-heading-row) :is(p, span:not([class]), small) { color: var(--m3-mute); font-size: 12.5px; }
+
+/* page header: title block + the red-to-chrome rule from the top bar */
+#root .m3-legacy :is(.page-header, .page-header-v2, .view-header) { border-bottom: 0; padding-bottom: 16px; margin-bottom: 2px; position: relative; }
+#root .m3-legacy :is(.page-header, .page-header-v2, .view-header)::after {
+  content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, var(--m3-red) 0, var(--m3-red) 120px, rgba(255, 255, 255, .22) 200px, rgba(255, 255, 255, .06) 60%, transparent);
+}
+html[dir="rtl"] #root .m3-legacy :is(.page-header, .page-header-v2, .view-header)::after { transform: scaleX(-1); }
+#root .m3-legacy :is(.page-header, .page-header-v2, .view-header, .page-title) p { color: var(--m3-mute); font-size: 13.5px; margin: 0; }
+
+/* ---------- 4 · buttons: slanted plates ----------
+   Slant = 16deg. --bh is the plate height; the cut follows it.
+   Layers: sheen over everything · fill (cut 1px inside) · edge colour. */
+#root :is(.primary-button, .secondary-button, .ghost-button, .danger-button, .social-button, .btn, .btn-primary, .ig-btn, .ig-btn-primary, .passport-primary, .passport-secondary, .ig-cw-loadmore, .ck-view-all, .ig-dock-btn) {
+  --bh: 40px; --b-fill: #1c1c1f; --b-edge: rgba(255, 255, 255, .26); --b-ink: var(--m3-text);
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; width: auto; min-height: var(--bh); height: auto; margin: 0;
+  padding: 4px calc(var(--bh) * .2867 + 12px); border: 1px solid transparent; border-radius: 0; box-shadow: none; cursor: pointer; text-decoration: none;
+  font: italic 800 11.5px/1.15 var(--m3-disp); font-stretch: 118%; letter-spacing: .09em; text-transform: uppercase; text-align: center; color: var(--b-ink); text-shadow: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, .2) 100%) border-box,
+    linear-gradient(106deg, transparent 0, transparent calc(var(--bh) * .2756 - .24px), var(--b-fill) calc(var(--bh) * .2756 - .24px), var(--b-fill) calc(100% - var(--bh) * .2756 + .24px), transparent calc(100% - var(--bh) * .2756 + .24px)) padding-box,
+    linear-gradient(var(--b-edge), var(--b-edge)) border-box;
+  clip-path: polygon(calc(var(--bh) * .2867) 0, 100% 0, calc(100% - var(--bh) * .2867) 100%, 0 100%);
+  transition: filter var(--m3-t), color var(--m3-t), transform var(--m3-t); transform: none;
+}
+#root :is(.primary-button, .secondary-button, .ghost-button, .danger-button, .social-button, .btn, .btn-primary, .ig-btn, .ig-btn-primary, .passport-primary, .passport-secondary, .ig-cw-loadmore, .ck-view-all, .ig-dock-btn):hover:not(:disabled) { filter: brightness(1.22); color: #fff; transform: none; box-shadow: none; }
+#root :is(.primary-button, .secondary-button, .ghost-button, .danger-button, .social-button, .btn, .btn-primary, .ig-btn, .ig-btn-primary, .passport-primary, .passport-secondary, .ig-cw-loadmore, .ck-view-all, .ig-dock-btn):active:not(:disabled) { transform: translateY(1px); }
+#root :is(.primary-button, .secondary-button, .ghost-button, .danger-button, .social-button, .btn, .btn-primary, .ig-btn, .ig-btn-primary, .passport-primary, .passport-secondary, .ig-cw-loadmore, .ck-view-all, .ig-dock-btn):focus-visible { outline: none; --b-edge: #fff; filter: brightness(1.25); }
+#root :is(.primary-button, .secondary-button, .ghost-button, .danger-button, .social-button, .btn, .btn-primary, .ig-btn, .ig-btn-primary, .passport-primary, .passport-secondary, .ig-cw-loadmore, .ck-view-all, .ig-dock-btn):disabled { opacity: .42; cursor: not-allowed; filter: none; }
+#root :is(.primary-button, .btn-primary, .ig-btn-primary, .passport-primary) { --b-fill: #e22f1c; --b-edge: rgba(255, 160, 140, .8); --b-ink: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+#root :is(.ghost-button, .ig-cw-loadmore, .ck-view-all) { --bh: 36px; --b-fill: #0d0d0f; --b-edge: rgba(255, 255, 255, .15); --b-ink: var(--m3-text-2); }
+#root .danger-button { --b-fill: #2a0f0b; --b-edge: rgba(238, 51, 32, .7); --b-ink: var(--m3-red-3); }
+#root .social-button { --b-fill: #dfe2e5; --b-edge: #fff; --b-ink: #0a0a0b; }
+/* compact rows of actions use the condensed face so three fit side by side */
+#root :is(.row-actions, td) :is(.primary-button, .secondary-button, .ghost-button, .danger-button, .btn, .btn-primary, .ig-btn),
+#root :is(.invoice-draft-line, .list-row, .data-card-header) > :is(.primary-button, .secondary-button, .ghost-button, .danger-button, .btn, .btn-primary, .ig-btn) {
+  --bh: 32px; font: 600 12.5px/1.1 var(--m3-num); font-style: normal; font-stretch: 100%; letter-spacing: .09em;
+}
+html[dir="rtl"] #root :is(.primary-button, .secondary-button, .ghost-button, .danger-button, .social-button, .btn, .btn-primary, .ig-btn, .ig-btn-primary) { font: 700 13px/1.2 var(--m3-ar); letter-spacing: 0; }
+#root .link-button { border: 0; background: none; padding: 0; color: var(--m3-text); font: 600 13.5px/1.3 var(--m3-ui); text-decoration: underline; text-decoration-color: rgba(238, 51, 32, .7); text-underline-offset: 3px; cursor: pointer; }
+#root .link-button:hover { color: #fff; text-decoration-color: var(--m3-red); }
+#root .m3-legacy :is(.row-actions, .ig-cluster) { gap: 4px; align-items: center; }
+/* plain utility buttons that carry no class */
+#root .m3-legacy button:not([class]) { border: 1px solid var(--m3-line-2); border-radius: 0; background: rgba(255, 255, 255, .04); color: var(--m3-text-2); min-height: 34px; padding: 0 12px; font: 600 12.5px/1 var(--m3-num); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; box-shadow: none; }
+#root .m3-legacy button:not([class]):hover:not(:disabled) { border-color: var(--m3-line-3); background: rgba(255, 255, 255, .09); color: #fff; }
+#root .m3-legacy :is(.modal-v2-close, .drawer-v2-close, .ig-queue-dismiss, .gallery-arrow) { border: 1px solid var(--m3-line-2); border-radius: 0; background: rgba(255, 255, 255, .04); color: var(--m3-text-2); box-shadow: none; }
+#root .m3-legacy :is(.modal-v2-close, .drawer-v2-close, .ig-queue-dismiss, .gallery-arrow):hover { border-color: var(--m3-red); color: #fff; background: rgba(238, 51, 32, .18); }
+
+/* ---------- 5 · chips, segments, tabs, tags ---------- */
+#root :is(.chip, .segment, .tab, .tab-btn, .language-button, .ck-filter-pill, .ck-cmd-tab, .ig-tab, .search-bar-v2-scope, .label-part-chip, .growth-tabs > button, .segmented-scroll > button, .chip-scroll > button, .report-buttons > button, .mode-switch > button, .ig-client-rail-filter > button) {
+  --bh: 32px; --b-fill: #0e0e10; --b-edge: rgba(255, 255, 255, .17); --b-ink: var(--m3-text-2);
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: 0 0 auto; width: auto; min-height: var(--bh); height: auto; margin: 0;
+  padding: 3px calc(var(--bh) * .2867 + 9px); border: 1px solid transparent; border-radius: 0; box-shadow: none; cursor: pointer; white-space: nowrap;
+  font: 600 12.5px/1.1 var(--m3-num); letter-spacing: .1em; text-transform: uppercase; color: var(--b-ink);
+  background:
+    linear-gradient(106deg, transparent 0, transparent calc(var(--bh) * .2756 - .24px), var(--b-fill) calc(var(--bh) * .2756 - .24px), var(--b-fill) calc(100% - var(--bh) * .2756 + .24px), transparent calc(100% - var(--bh) * .2756 + .24px)) padding-box,
+    linear-gradient(var(--b-edge), var(--b-edge)) border-box;
+  clip-path: polygon(calc(var(--bh) * .2867) 0, 100% 0, calc(100% - var(--bh) * .2867) 100%, 0 100%);
+  transition: filter var(--m3-t), color var(--m3-t);
+}
+#root :is(.chip, .segment, .tab, .tab-btn, .language-button, .ck-filter-pill, .ck-cmd-tab, .ig-tab, .search-bar-v2-scope, .label-part-chip, .growth-tabs > button, .segmented-scroll > button, .chip-scroll > button, .report-buttons > button, .mode-switch > button, .ig-client-rail-filter > button):hover { --b-ink: #fff; --b-edge: rgba(255, 255, 255, .34); }
+#root :is(.chip, .segment, .tab, .tab-btn, .language-button, .ck-filter-pill, .ck-cmd-tab, .ig-tab, .search-bar-v2-scope, .label-part-chip, .growth-tabs > button, .segmented-scroll > button, .chip-scroll > button, .report-buttons > button, .mode-switch > button, .ig-client-rail-filter > button):is(.active, .is-active, .selected, .is-selected, .on, [aria-pressed="true"], [aria-selected="true"]) {
+  --b-fill: #dfe2e5; --b-edge: #fff; --b-ink: #0a0a0b;
+}
+#root :is(.chip, .segment, .tab, .tab-btn, .language-button, .ck-filter-pill, .ck-cmd-tab, .ig-tab):focus-visible { outline: none; --b-edge: #fff; }
+#root .m3-legacy :is(.chip-scroll, .segmented-scroll, .growth-tabs, .report-buttons, .mode-switch, .ig-client-rail-filter) { gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+html[dir="rtl"] #root :is(.chip, .segment, .tab, .tab-btn, .language-button, .ck-filter-pill, .ig-tab) { font: 700 12.5px/1.2 var(--m3-ar); letter-spacing: 0; }
+
+/* status tags: tinted from their own text colour, so the old colour modifiers keep working */
+#root :is(.badge, .status-badge, .ig-pill, .profit-result-pill, .ck-hot-stock) {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 21px; height: auto; padding: 2px 12px; border: 0; border-radius: 0; white-space: nowrap;
+  font: 600 11.5px/1.2 var(--m3-num); letter-spacing: .12em; text-transform: uppercase; box-shadow: none;
+  background:
+    linear-gradient(color-mix(in srgb, currentColor 13%, #0c0c0e), color-mix(in srgb, currentColor 13%, #0c0c0e)) center / calc(100% - 2px) calc(100% - 2px) no-repeat,
+    color-mix(in srgb, currentColor 55%, transparent);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+#root .m3-legacy .status-line { display: inline-flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 0; padding: 5px 12px 5px 10px; border: 0; border-inline-start: 2px solid var(--m3-red); border-radius: 0; background: rgba(255, 255, 255, .035); font: 400 11px/1.4 var(--m3-mono); letter-spacing: .04em; color: var(--m3-text-2); }
+#root :is(.avatar, .ig-client-avatar, .ck-av) { border-radius: 0; border: 0; box-shadow: none; background: var(--m3-chrome-flat); color: #0a0a0b; font: italic 800 12px/1 var(--m3-disp); letter-spacing: .02em; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); }
+
+/* ---------- 6 · fields ---------- */
+#root .m3-legacy label { font: 600 10px/1.3 var(--m3-disp); font-stretch: 108%; letter-spacing: .16em; text-transform: uppercase; color: var(--m3-mute); gap: 7px; }
+html[dir="rtl"] #root .m3-legacy label { font: 600 12px/1.4 var(--m3-ar); letter-spacing: 0; }
+#root .m3-legacy :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]) {
+  min-height: 42px; height: 42px; padding-block: 0; border: 1px solid var(--m3-line-2); border-radius: 0; background-color: rgba(0, 0, 0, .42); color: var(--m3-text);
+  font: 500 14px/1.3 var(--m3-ui); letter-spacing: 0; text-transform: none; box-shadow: inset 0 1px 0 rgba(0, 0, 0, .5);
+  transition: border-color var(--m3-t), background-color var(--m3-t), box-shadow var(--m3-t);
+}
+#root .m3-legacy textarea { height: auto; min-height: 96px; padding: 11px 14px; line-height: 1.45; resize: vertical; }
+#root .m3-legacy :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]):hover { border-color: var(--m3-line-3); }
+#root .m3-legacy :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]):focus {
+  outline: none; border-color: rgba(255, 255, 255, .55); background-color: rgba(255, 255, 255, .05); box-shadow: inset 0 -2px 0 var(--m3-red), 0 10px 24px -16px var(--m3-red-glow);
+}
+#root .m3-legacy :is(input, textarea)::placeholder { color: var(--m3-faint); }
+#root .m3-legacy :is(input, select, textarea):disabled, #root .m3-legacy :is(input, textarea)[readonly] { opacity: .6; cursor: not-allowed; }
+#root .m3-legacy select:not([multiple]) {
+  appearance: none; -webkit-appearance: none; padding-inline-end: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5l4 4 4-4' fill='none' stroke='%23c9ccd1' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+html[dir="rtl"] #root .m3-legacy select:not([multiple]) { background-position: left 12px center; }
+#root .m3-legacy select option { background: #101012; color: var(--m3-text); }
+#root .m3-legacy input:is([type="checkbox"], [type="radio"]) { accent-color: var(--m3-red); width: 16px; height: 16px; min-height: 0; flex: none; }
+#root .m3-legacy input[type="range"] { accent-color: var(--m3-red); }
+#root .m3-legacy input[type="file"] { border: 1px dashed var(--m3-line-3); border-radius: 0; background: rgba(255, 255, 255, .03); color: var(--m3-text-2); padding: 9px 12px; height: auto; font: 500 13px/1.3 var(--m3-ui); }
+#root .m3-legacy input[type="file"]::file-selector-button { margin-inline-end: 12px; border: 1px solid var(--m3-line-3); border-radius: 0; background: rgba(255, 255, 255, .08); color: var(--m3-text); padding: 6px 12px; font: 600 12px/1 var(--m3-num); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+#root .m3-legacy :is(.checkbox-field, .inline-check, .toggle-row, .wholesale-check-card, .voice-quote-check) { font: 500 13.5px/1.35 var(--m3-ui); letter-spacing: 0; text-transform: none; color: var(--m3-text-2); }
+
+/* ---------- 7 · tables ---------- */
+#root .m3-legacy table { border-collapse: separate; border-spacing: 0; }
+#root .m3-legacy thead { background: #0f0f11; }
+#root .m3-legacy th { padding: 12px 16px; background: #0f0f11; border-bottom: 1px solid var(--m3-line-2); color: var(--m3-mute); font: 600 9.5px/1.3 var(--m3-disp); font-stretch: 108%; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; text-align: start; }
+#root .m3-legacy td { padding: 11px 16px; border-bottom: 1px solid rgba(255, 255, 255, .05); color: var(--m3-text-2); font: 500 13.5px/1.4 var(--m3-ui); text-align: start; }
+#root .m3-legacy tbody tr:last-child td { border-bottom: 0; }
+#root .m3-legacy tbody tr:hover td { background: rgba(255, 255, 255, .035); color: var(--m3-text); }
+#root .m3-legacy tbody tr:is(.active, .is-active, .selected, .is-selected) td { background: linear-gradient(90deg, rgba(238, 51, 32, .14), rgba(238, 51, 32, .03)); color: var(--m3-text); }
+#root .m3-legacy td :is(strong, b) { color: var(--m3-text); font-weight: 600; }
+html[dir="rtl"] #root .m3-legacy th { font: 700 11.5px/1.4 var(--m3-ar); letter-spacing: 0; }
+
+/* ---------- 8 · states ---------- */
+#root .m3-legacy :is(.empty-state, .empty-state-block, .ck-empty, .growth-empty, .dead-stock-empty) {
+  margin: 0; padding: 30px 24px; text-align: center; color: var(--m3-mute); font: 400 13.5px/1.5 var(--m3-ui); border: 1px dashed var(--m3-line-2); border-radius: 0; background: rgba(255, 255, 255, .018);
+}
+#root .m3-legacy :is(.empty-state, .empty-state-block, .ck-empty, .growth-empty, .dead-stock-empty)::before {
+  content: ""; display: block; width: 26px; height: 12px; margin: 0 auto 12px;
+  background: linear-gradient(106deg, transparent 0 3px, #5c5f66 3px 8px, transparent 8px 10.5px, var(--m3-red) 10.5px 15.5px, transparent 15.5px 18px, var(--m3-gold) 18px 23px, transparent 23px); opacity: .8;
+}
+#root :is(.ig-skeleton, .skeleton-v2-block, .skeleton-v2-line) { border-radius: 0; background: linear-gradient(100deg, rgba(255, 255, 255, .05) 30%, rgba(255, 255, 255, .13) 50%, rgba(255, 255, 255, .05) 70%) 0 0 / 220% 100%; animation: m3-sweep 1.5s linear infinite; }
+#root :is(.ig-error-banner, .error-banner) { border: 1px solid rgba(238, 51, 32, .5); border-inline-start: 3px solid var(--m3-red); border-radius: 0; background: linear-gradient(90deg, rgba(238, 51, 32, .16), rgba(238, 51, 32, .04)); color: var(--m3-text); }
+
+/* ---------- 9 · overlays ---------- */
+#root :is(.modal-overlay, .drawer-v2-overlay, .ig-palette-overlay) { background: rgba(3, 3, 4, .78); backdrop-filter: blur(6px) saturate(.8); }
+#root :is(.modal-v2, .gallery-modal, .listing-package-modal, .drawer-v2, .ig-palette) {
+  border: 1px solid transparent; border-radius: 0; box-shadow: 0 50px 120px -20px #000;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 62%) left top / 100% 1px no-repeat padding-box,
+    linear-gradient(180deg, #1b1b1e, #0e0e10) padding-box,
+    linear-gradient(225deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .1) 26%, rgba(255, 255, 255, .08) 72%, rgba(238, 51, 32, .6)) border-box;
+}
+#root :is(.modal-v2-header, .modal-v2-footer) { border-color: var(--m3-line); }
+#root .modal-v2-footer { background: rgba(0, 0, 0, .25); }
+
+@media (prefers-reduced-motion: reduce) {
+  #root :is(.ig-skeleton, .skeleton-v2-block, .skeleton-v2-line) { animation: none; }
+  #root .m3-legacy .screen { animation: none; }
+}
+
+/* ---------- 10 · screen-specific fixes ---------- */
+/* Settings */
+#root .m3-legacy .settings-subtitle { margin: -6px 0 0; color: var(--m3-mute); }
+#root .m3-legacy .settings-panel { padding: 22px 24px; display: grid; gap: 16px; align-content: start; }
+#root .m3-legacy .m3-brand-panel-logo { height: 62px; width: auto; max-width: 100%; justify-self: start; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .7)); }
+#root .m3-legacy .m3-brand-panel p, #root .m3-legacy .account-settings-panel p { margin: 0; color: var(--m3-mute); font-size: 13.5px; }
+
+/* Parts & inventory */
+#root .m3-legacy :is(.inventory-demand-panel, .ai-placeholder-panel) { padding: 18px 20px 20px; }
+
+/* Clients workspace: its own mini navigation repeats the app rail, so it steps aside */
+#root .m3-legacy .ig-rail { display: none; }
+#root .m3-legacy #ig-client-workspace { padding: 0; gap: 18px; }
+#root #ig-client-workspace .ig-cw-body, #root .m3-legacy :is(.ig-client-rail, .ig-cmdbar) {
+  border: 1px solid transparent; border-radius: 0; box-shadow: none;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, 0) 62%) left top / 100% 1px no-repeat padding-box,
+    linear-gradient(225deg, transparent 0, transparent 10.6px, rgba(33, 33, 36, .93) 10.6px, rgba(17, 17, 19, .95) 58%, rgba(12, 12, 14, .96) calc(100% - 10.6px), transparent calc(100% - 10.6px)) padding-box,
+    linear-gradient(225deg, transparent 0, transparent 11px, rgba(255, 255, 255, .30) 11px, rgba(255, 255, 255, .09) 26%, rgba(255, 255, 255, .07) 72%, rgba(238, 51, 32, .46) calc(100% - 11px), transparent calc(100% - 11px)) border-box;
+}
+#root #ig-client-workspace .ig-cw-kpis .ig-cw-kpi { border: 1px solid var(--m3-line); background: rgba(255, 255, 255, .03); }
+#root .m3-legacy .ig-client-row { border-radius: 0; border: 1px solid transparent; }
+#root .m3-legacy .ig-client-row:hover { background: rgba(255, 255, 255, .05); }
+#root .m3-legacy .ig-client-row:is(.is-active, .is-selected, [aria-selected="true"], [aria-current="true"]) { background: linear-gradient(90deg, rgba(238, 51, 32, .18), rgba(238, 51, 32, .03) 70%, transparent); box-shadow: inset 3px 0 0 var(--m3-red); }
+#root .ignition-root :focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 0; }
+
+/* Old dashboard ("Dashboard" in All screens): square it up and bring its accents onto the brand */
+#root .m3-legacy [class^="ck-"], #root .m3-legacy [class*=" ck-"] { border-radius: 0; }
+#root .m3-legacy :is(.ck-legend-dot, .ck-live-dot) { border-radius: 50%; }
+#root .m3-legacy :is(.ck-kpi-card, .ck-cmd-panel, .ck-chart-card, .ck-hot-card, .ck-stat, .ck-bottom-bar, .ck-cmd-help, .ck-tooltip-box) {
+  border: 1px solid transparent; border-radius: 0; box-shadow: none;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, 0) 62%) left top / 100% 1px no-repeat padding-box,
+    linear-gradient(225deg, transparent 0, transparent 7px, rgba(33, 33, 36, .93) 7px, rgba(17, 17, 19, .95) 58%, rgba(12, 12, 14, .96) calc(100% - 7px), transparent calc(100% - 7px)) padding-box,
+    linear-gradient(225deg, transparent 0, transparent 7.4px, rgba(255, 255, 255, .30) 7.4px, rgba(255, 255, 255, .09) 30%, rgba(255, 255, 255, .07) 72%, rgba(255, 255, 255, .2) calc(100% - 7.4px), transparent calc(100% - 7.4px)) border-box;
+}
+#root .m3-legacy .ck-tooltip-box { background: #17171a; border: 1px solid var(--m3-line-3); }
+#root .m3-legacy :is(.ck-kpi-val, .ck-metric-big, .ck-val, .ck-tt-val, .ck-hot-price) { font-family: var(--m3-num); font-weight: 600; letter-spacing: .01em; }
+#root .m3-legacy .ck-kpi-val { font-size: 28px; line-height: 1.1; }
+#root .m3-legacy .ck-metric-big { font-size: 40px; line-height: 1; }
+#root .m3-legacy :is(.ck-kpi-label, .ck-lbl) { font: 600 9.5px/1.3 var(--m3-disp); letter-spacing: .2em; text-transform: uppercase; color: var(--m3-mute); }
+#root .m3-legacy .ck-cmd-title { font: italic 800 13px/1.3 var(--m3-disp); font-stretch: 118%; letter-spacing: .1em; text-transform: uppercase; color: var(--m3-text); }
+#root .m3-legacy .ck-cmd-btn {
+  border: 1px solid rgba(255, 160, 140, .8); border-radius: 0; box-shadow: none; color: #fff; min-height: 46px; padding: 0 26px;
+  background: linear-gradient(180deg, #ff5a40 0%, #ee3320 45%, #b81509 100%);
+  font: italic 800 12px/1 var(--m3-disp); font-stretch: 118%; letter-spacing: .1em; text-transform: uppercase;
+  clip-path: polygon(13px 0, 100% 0, calc(100% - 13px) 100%, 0 100%);
+}
+#root .m3-legacy .ck-cmd-btn:hover { filter: brightness(1.15); }
+#root .m3-legacy .ck-cmd-cta { border: 1px solid var(--m3-line-3); background: rgba(12, 12, 14, .9); box-shadow: none; }
+#root .m3-legacy .ck-cta-ic { background: linear-gradient(180deg, #ff5a40, #b81509); border-radius: 0; clip-path: var(--m3-slant); }
+#root .m3-legacy .ck-chip { border: 1px solid var(--m3-line-2); background: rgba(255, 255, 255, .03); color: var(--m3-text-2); font: 500 12px/1 var(--m3-ui); }
+#root .m3-legacy .ck-chip:hover { border-color: var(--m3-line-3); color: #fff; }
+#root .m3-legacy .ck-qa-btn { border: 1px solid var(--m3-line-2); background: rgba(255, 255, 255, .03); box-shadow: none; }
+#root .m3-legacy .ck-qa-btn:hover { border-color: var(--m3-line-3); background: rgba(255, 255, 255, .07); }
+#root .m3-legacy :is(.ck-kpi-ic, .ck-qa-ic, .ck-act-ic, .ck-icn) { border-radius: 0; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); }
+#root .m3-legacy .ck-live-pill { border: 0; background: none; font: 400 10px/1 var(--m3-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--m3-mute); }
+#root .m3-legacy .ck-bar-track { background: rgba(255, 255, 255, .07); }
+#root .m3-legacy .ck-page-head :is(h1, h2) span { -webkit-text-fill-color: var(--m3-red-2); }
+
+/* Forms beside long tables keep their fields at the top instead of spreading down the panel */
+#root .m3-legacy :is(.two-column, .module-layout) > * { align-content: start; }
+
+/* Developer notes on module screens (source window, API route, capabilities): kept, but quiet */
+#root .m3-legacy .module-summary { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; }
+#root .m3-legacy .module-summary > div { display: flex; align-items: baseline; gap: 10px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+#root .m3-legacy .module-summary.module-summary > div span:not([class]) { font: 600 9px/1.4 var(--m3-disp); letter-spacing: .22em; text-transform: uppercase; color: var(--m3-mute); }
+#root .m3-legacy .module-summary.module-summary > div strong { font: 400 11px/1.4 var(--m3-mono); letter-spacing: .03em; color: var(--m3-mute); }
+#root .m3-legacy .module-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+#root .m3-legacy .module-grid > .module-card { display: flex; align-items: baseline; gap: 10px; min-height: 0; padding: 7px 14px; border: 1px solid var(--m3-line); background: rgba(255, 255, 255, .03); box-shadow: none; }
+#root .m3-legacy .module-grid > .module-card.module-card :is(span, small):not([class]) { font: 600 8.5px/1.4 var(--m3-disp); letter-spacing: .2em; text-transform: uppercase; color: var(--m3-mute); }
+#root .m3-legacy .module-grid > .module-card.module-card strong { font: 500 12.5px/1.3 var(--m3-ui); letter-spacing: 0; color: var(--m3-text-2); }
+
+/* Phone: page title above its actions, both starting at the same edge */
+/* Sales returns, reorder, warranty, loyalty, expiry, shipments and activity log share this
+   markup, which never had layout rules of its own. */
+#root .m3-legacy .view-container { display: grid; gap: 18px; align-content: start; }
+#root .m3-legacy .view-container > * { min-width: 0; margin-block: 0; }
+#root .m3-legacy .view-container > .status-line { justify-self: start; }
+#root .m3-legacy .view-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+#root .m3-legacy .view-header:has(> button:first-child) { justify-content: flex-start; }
+#root .m3-legacy .view-header > h2 { margin: 0; }
+#root .m3-legacy .view-container .search-bar { display: flex; align-items: center; gap: 14px; }
+#root .m3-legacy .view-container .search-bar > input { flex: 0 1 460px; width: auto; min-width: 0; }
+#root .m3-legacy .view-container .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+#root .m3-legacy .view-container .filter-bar > label { margin: 0; }
+#root .m3-legacy .view-container .filter-bar > :is(input, select) { flex: 0 1 260px; width: auto; min-width: 0; }
+#root .m3-legacy .view-container .form-card { display: grid; gap: 14px; padding: 22px 26px 26px; }
+#root .m3-legacy .view-container .form-card > :is(h3, h4) { margin: 0; }
+#root .m3-legacy .view-container .form-card > button { justify-self: start; }
+#root .m3-legacy .view-container .form-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+#root .m3-legacy .view-container .form-row > label { flex: 0 0 200px; margin: 0; }
+#root .m3-legacy .view-container .form-row > :is(input, select) { flex: 1 1 200px; width: auto; min-width: 0; max-width: 460px; }
+#root .m3-legacy .view-container .form-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+#root .m3-legacy .view-container .tab-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+#root .m3-legacy .view-container .split-layout { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
+#root .m3-legacy .view-container .split-layout:has(> .split-right) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+#root .m3-legacy .view-container .split-layout > * { display: grid; gap: 14px; align-content: start; min-width: 0; }
+#root .m3-legacy .view-container .split-layout :is(h3, h4) { margin: 0; }
+#root .m3-legacy .view-container .detail-grid > div > * { display: block; }
+#root .m3-legacy .view-container .detail-grid > div > span { margin-top: 5px; color: var(--m3-text); font-weight: 600; }
+#root .m3-legacy .view-container .pagination-bar { display: flex; align-items: center; justify-content: center; gap: 14px; color: var(--m3-mute); }
+#root .m3-legacy .view-container .error-banner { padding: 12px 16px; border: 1px solid rgba(238, 51, 32, .5); border-inline-start-width: 3px; background: rgba(238, 51, 32, .1); color: var(--m3-text); }
+#root .m3-legacy .view-container .event-row { padding: 9px 0; border-bottom: 1px solid var(--m3-line); color: var(--m3-text-2); }
+
+@media (max-width: 720px) {
+  #root .m3-legacy .view-container .split-layout:has(> .split-right) { grid-template-columns: minmax(0, 1fr); }
+  #root .m3-legacy .view-container .form-row > :is(label, input, select) { flex-basis: 100%; max-width: none; }
+  #root .m3-legacy .passport-admin-readiness { flex-wrap: wrap; }
+  #root .m3-legacy .two-column { grid-template-columns: minmax(0, 1fr); }
+  #root .m3-legacy .page-header { flex-direction: column; align-items: stretch; gap: 12px; }
+  #root .m3-legacy :is(.toolbar, .filters-row) { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 10px; }
+  #root .m3-legacy :is(.toolbar, .filters-row) > :is(input, select) { flex: 1 1 180px; min-width: 180px; max-width: none; }
+  #root .m3-legacy .page-header .toolbar { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; }
+  #root .m3-legacy .page-header .toolbar > :is(input, select) { flex: 1 1 auto; width: auto; min-width: 0; max-width: none; }
+  #root .m3-legacy .page-header > button { align-self: flex-start; }
+  #root .m3-legacy .page-header-v2-top { flex-direction: column; align-items: flex-start; }
+  /* wide tables and previews scroll inside their own box, the page itself never slides sideways */
+  #root .m3-legacy :is(.screen, .passport-admin-layout, .passport-admin-preview) > * { min-width: 0; max-width: 100%; }
+  #root .m3-legacy table { display: block; min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #root .m3-legacy :is(th, td) { min-width: 88px; }
+}

@@ -28,7 +28,7 @@ export function DismantlerForecastView({ api }) {
   }, [api, make, model, year, purchasePrice, currency]);
 
   return h("section", { className: "screen" },
-    h(PageHeader, { title: "DismantlerForecast", subtitle: "Estimate part-out value before buying a vehicle." }),
+    h(PageHeader, { title: "Dismantler Forecast", subtitle: "Estimate part-out value before buying a vehicle." }),
     h(StatusLine, { status }),
     h("form", { className: "admin-panel", onSubmit: handleSubmit, style: { marginBottom: "16px" } },
       h("div", { className: "admin-panel-header" },
@@ -52,10 +52,10 @@ export function DismantlerForecastView({ api }) {
         h("div", { className: "data-card-header" }, h("strong", null, result.vehicleDescription || "Forecast")),
         h("div", { className: "data-card-body" },
           h("div", { style: { display: "flex", gap: "32px", flexWrap: "wrap", marginBottom: "12px" } },
-            h("div", null, h("div", { style: { fontSize: "12px", color: "#888" } }, "Purchase"), h("div", { style: { fontSize: "20px" } }, money(result.purchasePrice, result.currency))),
-            h("div", null, h("div", { style: { fontSize: "12px", color: "#388e3c" } }, "Part-Out Value"), h("div", { style: { fontSize: "24px", fontWeight: "bold", color: "#388e3c" } }, money(result.estimatedPartOutValue, result.currency))),
-            h("div", null, h("div", { style: { fontSize: "12px", color: result.estimatedProfit >= 0 ? "#388e3c" : "#d32f2f" } }, "Profit"), h("div", { style: { fontSize: "24px", fontWeight: "bold", color: result.estimatedProfit >= 0 ? "#388e3c" : "#d32f2f" } }, money(result.estimatedProfit, result.currency))),
-            h("div", null, h("div", { style: { fontSize: "12px", color: "#888" } }, "ROI"), h("div", { style: { fontSize: "20px", fontWeight: "bold" } }, `${result.estimatedRoiPercent}%`))
+            h("div", null, h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Purchase"), h("div", { style: { fontSize: "20px" } }, money(result.purchasePrice, result.currency))),
+            h("div", null, h("div", { style: { fontSize: "12px", color: "#46d08a" } }, "Part-Out Value"), h("div", { style: { fontSize: "24px", fontWeight: "bold", color: "#46d08a" } }, money(result.estimatedPartOutValue, result.currency))),
+            h("div", null, h("div", { style: { fontSize: "12px", color: result.estimatedProfit >= 0 ? "#46d08a" : "#ff5a3c" } }, "Profit"), h("div", { style: { fontSize: "24px", fontWeight: "bold", color: result.estimatedProfit >= 0 ? "#46d08a" : "#ff5a3c" } }, money(result.estimatedProfit, result.currency))),
+            h("div", null, h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "ROI"), h("div", { style: { fontSize: "20px", fontWeight: "bold" } }, `${result.estimatedRoiPercent}%`))
           )
         )
       ),
@@ -77,7 +77,7 @@ export function DismantlerForecastView({ api }) {
           ))
         )
       ),
-      h("p", { style: { fontSize: "12px", color: "#999", marginTop: "8px" } }, result.disclaimer)
+      h("p", { style: { fontSize: "12px", color: "#9a9da4", marginTop: "8px" } }, result.disclaimer)
     )
   );
 }

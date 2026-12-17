@@ -23,10 +23,10 @@ export function RegionalDemandView({ api }) {
 
   useEffect(() => { load(); }, []);
 
-  const insightColor = { "High Demand": "#d32f2f", "Hot": "#d32f2f", "Moderate Demand": "#ff9800", "Warm": "#ff9800", "Balanced": "#388e3c", "Cool": "#888" };
+  const insightColor = { "High Demand": "#ff5a3c", "Hot": "#ff5a3c", "Moderate Demand": "#f4b90b", "Warm": "#f4b90b", "Balanced": "#46d08a", "Cool": "#9a9da4" };
 
   return h("section", { className: "screen" },
-    h(PageHeader, { title: "RegionalDemandMap", subtitle: "See where part demand is highest across regions." }),
+    h(PageHeader, { title: "Regional Demand Map", subtitle: "See where part demand is highest across regions." }),
     h(StatusLine, { status }),
     h("div", { className: "admin-panel", style: { marginBottom: "16px" } },
       h("div", { className: "admin-panel-header" },
@@ -44,7 +44,7 @@ export function RegionalDemandView({ api }) {
         h("tbody", null, topParts.map((p, i) =>
           h("tr", { key: i },
             h("td", null, p.partName), h("td", null, p.totalDemand), h("td", null, p.activeListings),
-            h("td", null, p.gap), h("td", null, h("span", { style: { color: insightColor[p.insightLabel] || "#333" } }, p.insightLabel))
+            h("td", null, p.gap), h("td", null, h("span", { style: { color: insightColor[p.insightLabel] || "#eef0f2" } }, p.insightLabel))
           )
         ))
       )
@@ -57,7 +57,7 @@ export function RegionalDemandView({ api }) {
           h("tr", { key: i },
             h("td", null, d.region || "—"), h("td", null, d.city || "—"), h("td", null, d.partName),
             h("td", null, d.demandCount), h("td", null, d.supplyCount),
-            h("td", null, h("span", { style: { color: insightColor[d.insightLabel] || "#333" } }, d.insightLabel))
+            h("td", null, h("span", { style: { color: insightColor[d.insightLabel] || "#eef0f2" } }, d.insightLabel))
           )
         ))
       )

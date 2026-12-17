@@ -39,25 +39,25 @@ export function PriceGeniusView({ api }) {
     result && h("div", { className: "data-card" },
       h("div", { className: "data-card-header" },
         h("strong", null, result.partName || `Part #${result.partId}`),
-        result.isLocked && h("span", { style: { color: "#ff9800", marginLeft: "8px" } }, "🔒 PRO")
+        result.isLocked && h("span", { style: { color: "#f4b90b", marginLeft: "8px" } }, "🔒 PRO")
       ),
       h("div", { className: "data-card-body" },
         h("div", { style: { display: "flex", gap: "24px", flexWrap: "wrap", marginBottom: "12px" } },
           result.suggestedRegularPrice && h("div", null,
-            h("div", { style: { fontSize: "12px", color: "#888" } }, "Regular"),
+            h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Regular"),
             h("div", { style: { fontSize: "22px", fontWeight: "bold" } }, money(result.suggestedRegularPrice, result.currency))
           ),
           result.suggestedFastSalePrice && h("div", null,
-            h("div", { style: { fontSize: "12px", color: "#4caf50" } }, "Fast Sale"),
-            h("div", { style: { fontSize: "22px", fontWeight: "bold", color: "#4caf50" } }, money(result.suggestedFastSalePrice, result.currency))
+            h("div", { style: { fontSize: "12px", color: "#46d08a" } }, "Fast Sale"),
+            h("div", { style: { fontSize: "22px", fontWeight: "bold", color: "#46d08a" } }, money(result.suggestedFastSalePrice, result.currency))
           ),
           result.suggestedMaxProfitPrice && h("div", null,
-            h("div", { style: { fontSize: "12px", color: "#ff9800" } }, "Max Profit"),
-            h("div", { style: { fontSize: "22px", fontWeight: "bold", color: "#ff9800" } }, money(result.suggestedMaxProfitPrice, result.currency))
+            h("div", { style: { fontSize: "12px", color: "#f4b90b" } }, "Max Profit"),
+            h("div", { style: { fontSize: "22px", fontWeight: "bold", color: "#f4b90b" } }, money(result.suggestedMaxProfitPrice, result.currency))
           )
         ),
-        result.reasoning && h("p", { style: { fontSize: "13px", color: "#666", marginTop: "8px" } }, result.reasoning),
-        result.sampleCount > 0 && h("p", { style: { fontSize: "12px", color: "#999" } }, `Based on ${result.sampleCount} listings`)
+        result.reasoning && h("p", { style: { fontSize: "13px", color: "#9a9da4", marginTop: "8px" } }, result.reasoning),
+        result.sampleCount > 0 && h("p", { style: { fontSize: "12px", color: "#9a9da4" } }, `Based on ${result.sampleCount} listings`)
       )
     )
   );

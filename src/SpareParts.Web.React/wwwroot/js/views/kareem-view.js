@@ -35,12 +35,12 @@ export function KareemView({ api }) {
       h("div", { style: { padding: "12px", maxHeight: "400px", overflowY: "auto" } },
         history.map((m, i) =>
           h("div", { key: i, style: { marginBottom: "10px", textAlign: m.role === "user" ? "right" : "left" } },
-            h("div", { style: { display: "inline-block", padding: "8px 12px", borderRadius: "12px", background: m.role === "user" ? "#1976d2" : "#eee", color: m.role === "user" ? "#fff" : "#333", maxWidth: "70%" } }, m.text)
+            h("div", { style: { display: "inline-block", padding: "8px 12px", borderRadius: "12px", background: m.role === "user" ? "#ee3320" : "rgba(255,255,255,.1)", color: m.role === "user" ? "#fff" : "#eef0f2", maxWidth: "70%" } }, m.text)
           )
         ),
-        isLoading && h("p", { style: { color: "#999" } }, "Kareem is typing...")
+        isLoading && h("p", { style: { color: "#9a9da4" } }, "Kareem is typing...")
       ),
-      h("form", { onSubmit: handleSend, style: { display: "flex", gap: "8px", padding: "12px", borderTop: "1px solid #eee" } },
+      h("form", { onSubmit: handleSend, style: { display: "flex", gap: "8px", padding: "12px", borderTop: "1px solid rgba(255,255,255,.1)" } },
         h("input", { value: message, onChange: e => setMessage(e.target.value), placeholder: "Ask Kareem about a part...", style: { flex: 1 } }),
         h("button", { type: "submit", className: "primary-button", disabled: isLoading }, "Send")
       )

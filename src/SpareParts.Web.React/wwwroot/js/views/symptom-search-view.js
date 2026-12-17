@@ -12,9 +12,9 @@ const emptyForm = {
 
 function ConfidenceBar({ percent }) {
   const pct = Math.max(0, Math.min(100, Number(percent) || 0));
-  const color = pct >= 75 ? "#22c55e" : pct >= 45 ? "#f59e0b" : "#ef4444";
+  const color = pct >= 75 ? "#46d08a" : pct >= 45 ? "#f4b90b" : "#ff5a3c";
   return h("div", { style: { marginTop: "4px" } },
-    h("div", { style: { background: "#e5e7eb", borderRadius: "4px", height: "8px", overflow: "hidden" } },
+    h("div", { style: { background: "rgba(255,255,255,.1)", borderRadius: "4px", height: "8px", overflow: "hidden" } },
       h("div", { style: { width: `${pct}%`, background: color, height: "100%", borderRadius: "4px", transition: "width 0.3s" } })
     ),
     h("small", null, `${pct}% confidence`)

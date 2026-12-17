@@ -46,7 +46,7 @@ function StatusSteps({ currentStatus }) {
       const isPast = currentStatus > step && currentStatus <= 6;
       const tone = isActive ? STATUS_TONES[step] : (isPast ? "neutral" : "muted");
       return h("span", { key: step, style: { display: "flex", alignItems: "center", gap: "4px" } },
-        idx > 0 && h("span", { style: { color: "#aaa" } }, "→"),
+        idx > 0 && h("span", { style: { color: "#9a9da4" } }, "→"),
         h(Badge, { tone }, STATUS_LABELS[step])
       );
     })

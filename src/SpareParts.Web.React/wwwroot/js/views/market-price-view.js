@@ -9,18 +9,18 @@ function PriceBar({ minPrice, avgPrice, maxPrice }) {
   const avgPct = Math.round(((avgPrice - minPrice) / safeRange) * 100);
 
   return h("div", { style: { margin: "12px 0" } },
-    h("div", { style: { position: "relative", height: "12px", borderRadius: "6px", background: "#e0e0e0" } },
+    h("div", { style: { position: "relative", height: "12px", borderRadius: "6px", background: "rgba(255,255,255,.1)" } },
       h("div", {
         style: {
           position: "absolute", left: 0, top: 0, bottom: 0,
           width: "100%", borderRadius: "6px",
-          background: "linear-gradient(90deg, #4caf50, #ff9800, #f44336)"
+          background: "linear-gradient(90deg, #46d08a, #f4b90b, #ff5a3c)"
         }
       }),
       h("div", {
         style: {
           position: "absolute", top: "-4px", bottom: "-4px", width: "3px",
-          background: "#222", borderRadius: "2px", left: `calc(${avgPct}% - 1px)`
+          background: "#eef0f2", borderRadius: "2px", left: `calc(${avgPct}% - 1px)`
         }
       })
     ),
@@ -145,20 +145,20 @@ export function MarketPriceView({ api }) {
       h("div", { className: "data-card-body" },
         h("div", { style: { display: "flex", gap: "32px", alignItems: "center", flexWrap: "wrap", marginBottom: "8px" } },
           h("div", null,
-            h("div", { style: { fontSize: "12px", color: "#888" } }, "Min"),
+            h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Min"),
             h("div", { style: { fontSize: "20px", fontWeight: "bold" } }, money(result.minPrice, result.currency || "USD"))
           ),
           h("div", null,
-            h("div", { style: { fontSize: "12px", color: "#888" } }, "Average"),
-            h("div", { style: { fontSize: "28px", fontWeight: "bold", color: "#1976d2" } }, money(result.averagePrice, result.currency || "USD"))
+            h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Average"),
+            h("div", { style: { fontSize: "28px", fontWeight: "bold", color: "#c9ccd1" } }, money(result.averagePrice, result.currency || "USD"))
           ),
           h("div", null,
-            h("div", { style: { fontSize: "12px", color: "#888" } }, "Max"),
+            h("div", { style: { fontSize: "12px", color: "#9a9da4" } }, "Max"),
             h("div", { style: { fontSize: "20px", fontWeight: "bold" } }, money(result.maxPrice, result.currency || "USD"))
           )
         ),
         h(PriceBar, { minPrice: result.minPrice, avgPrice: result.averagePrice, maxPrice: result.maxPrice }),
-        h("p", { style: { fontSize: "13px", color: "#888", marginTop: "8px" } },
+        h("p", { style: { fontSize: "13px", color: "#9a9da4", marginTop: "8px" } },
           `Based on ${result.sampleCount} active listing${result.sampleCount === 1 ? "" : "s"}`
         )
       )
@@ -186,8 +186,8 @@ export function MarketPriceView({ api }) {
           style: {
             fontSize: "18px",
             fontWeight: "bold",
-            color: priceComparison.tone === "positive" ? "#388e3c"
-              : priceComparison.tone === "danger" ? "#d32f2f" : "#555",
+            color: priceComparison.tone === "positive" ? "#46d08a"
+              : priceComparison.tone === "danger" ? "#ff5a3c" : "#9a9da4",
             marginTop: "8px"
           }
         }, priceComparison.text)

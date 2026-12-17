@@ -400,9 +400,9 @@ export function InvoicesView({ api }) {
       h("h4", { style: { margin: "0 0 0.75rem" } }, "Recent Profit Trend (last 7 days)"),
       profitTrend.map(({ date, amount, width }) =>
         h("div", { key: date, style: { display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.35rem", fontSize: "0.85rem" } },
-          h("span", { style: { minWidth: "7rem", color: "#555" } }, date),
-          h("div", { style: { flex: 1, background: "#eee", borderRadius: "3px", height: "16px", position: "relative" } },
-            h("div", { style: { width: `${width}%`, height: "100%", background: "var(--accent-color, #4caf50)", borderRadius: "3px", transition: "width 0.3s" } })
+          h("span", { style: { minWidth: "7rem", color: "#9a9da4" } }, date),
+          h("div", { style: { flex: 1, background: "rgba(255,255,255,.1)", borderRadius: "3px", height: "16px", position: "relative" } },
+            h("div", { style: { width: `${width}%`, height: "100%", background: "var(--accent-color, #46d08a)", borderRadius: "3px", transition: "width 0.3s" } })
           ),
           h("span", { style: { minWidth: "6rem", textAlign: "right", fontWeight: 600 } }, money(amount, "USD"))
         )
@@ -415,21 +415,21 @@ export function InvoicesView({ api }) {
         profitHistory.map(({ period, profit, marginPercent, revenue, invoiceCount }) => {
           const width = maxProfit > 0 ? Math.round((Math.abs(profit) / maxProfit) * 100) : 0;
           return h("div", { key: period, style: { display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.35rem", fontSize: "0.85rem" } },
-            h("span", { style: { minWidth: "5rem", color: "#555" } }, period),
-            h("div", { style: { flex: 1, background: "#eee", borderRadius: "3px", height: "16px", position: "relative" } },
+            h("span", { style: { minWidth: "5rem", color: "#9a9da4" } }, period),
+            h("div", { style: { flex: 1, background: "rgba(255,255,255,.1)", borderRadius: "3px", height: "16px", position: "relative" } },
               h("div", {
                 style: {
                   width: `${width}%`,
                   height: "100%",
-                  background: profit >= 0 ? "var(--accent-color, #4caf50)" : "#e53935",
+                  background: profit >= 0 ? "var(--accent-color, #46d08a)" : "#ff5a3c",
                   borderRadius: "3px",
                   transition: "width 0.3s"
                 }
               })
             ),
             h("span", { className: profitClass(profit), style: { minWidth: "6rem", textAlign: "right", fontWeight: 600 } }, money(profit, "USD")),
-            h("span", { style: { minWidth: "4rem", textAlign: "right", color: "#777" } }, revenue > 0 ? `${marginPercent}%` : "—"),
-            h("span", { style: { minWidth: "5rem", textAlign: "right", color: "#999" } }, `${invoiceCount} sale${invoiceCount === 1 ? "" : "s"}`)
+            h("span", { style: { minWidth: "4rem", textAlign: "right", color: "#9a9da4" } }, revenue > 0 ? `${marginPercent}%` : "—"),
+            h("span", { style: { minWidth: "5rem", textAlign: "right", color: "#9a9da4" } }, `${invoiceCount} sale${invoiceCount === 1 ? "" : "s"}`)
           );
         })
       );
