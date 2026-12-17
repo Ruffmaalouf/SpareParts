@@ -26,8 +26,8 @@ const screenRegistry = new ScreenRegistry([
   { key: "dashboard", label: "Dashboard", component: DashboardScreen },
   // Ignition (Phase 3) screens — additive per Report 04 §11: the legacy dashboard and
   // contacts screens keep working side-by-side while Ignition rolls out.
-  { key: "ignition-dashboard", label: "Ignition Dashboard", component: IgnitionDashboardScreen },
-  { key: "client-workspace", label: "Client Workspace", component: ClientWorkspaceScreen },
+  { key: "ignition-dashboard", label: "Command Center", component: IgnitionDashboardScreen },
+  { key: "client-workspace", label: "Clients", component: ClientWorkspaceScreen },
   { key: "invoices", label: "POS / Sales", component: InvoicesScreen },
   { key: "sales-returns", label: "Sales Returns", component: createModuleScreen(moduleByKey("sales-returns")) },
   { key: "parts", label: "Parts", component: MechanicModeScreen },
