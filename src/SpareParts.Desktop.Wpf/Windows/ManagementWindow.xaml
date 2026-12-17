@@ -1,6 +1,7 @@
 <Window x:Class="SpareParts.Desktop.Wpf.ManagementWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:m3="clr-namespace:SpareParts.Desktop.Wpf;assembly=SpareParts.Desktop.Controls"
         Title="Management - Maalouf Auto Parts"
         Width="1150" Height="780"
         WindowStartupLocation="CenterScreen"
@@ -25,26 +26,19 @@
                         Content="{Binding}"
                         Margin="16,16,16,0"/>
 
-        <Border Grid.Row="1"
-                Background="{DynamicResource CardBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1"
+        <m3:CutBorder Style="{StaticResource CardStyle}" Grid.Row="1"
                 Padding="20 12"
-                Margin="16 6 16 16"
-                CornerRadius="14">
-            <Border.Effect>
-                <DropShadowEffect Color="Black" BlurRadius="16" ShadowDepth="4" Opacity="0.25"/>
-            </Border.Effect>
+                Margin="16 6 16 16">
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="●"
                                FontSize="10"
                                VerticalAlignment="Center"
-                               Foreground="{Binding StatusBrush}"
+                               Foreground="{Binding StatusBrush, Converter={StaticResource M3Tone}}"
                                Margin="0 0 8 0"/>
                     <TextBlock Text="{Binding Status}"
                                FontSize="13"
-                               Foreground="{Binding StatusBrush}"
+                               Foreground="{Binding StatusBrush, Converter={StaticResource M3Tone}}"
                                VerticalAlignment="Center"/>
                 </StackPanel>
                 <ItemsControl ItemsSource="{Binding StatusMessages}" Margin="0 8 0 0">
@@ -53,7 +47,7 @@
                             <TextBlock Text="{Binding Text}" FontSize="12" Margin="0 2 0 0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="#FFFF4757"/>
+                                        <Setter Property="Foreground" Value="{StaticResource M3Red2}"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsSuccess}" Value="True">
                                                 <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}"/>
@@ -66,6 +60,6 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-        </Border>
+        </m3:CutBorder>
     </Grid>
 </Window>

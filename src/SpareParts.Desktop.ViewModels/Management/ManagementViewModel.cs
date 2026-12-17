@@ -212,6 +212,7 @@ namespace SpareParts.Desktop.Wpf
         public Brush StatusBrush => _statusCenter.StatusBrush;
         private const int CustomersTabIndex = 0;
         private const int SuppliersTabIndex = 1;
+        private const int UsersTabIndex = 14;
         private int _selectedTabIndex;
         private bool _isLoading;
         private AccountingAccountRow? _selectedAccountingAccount;
@@ -356,6 +357,14 @@ namespace SpareParts.Desktop.Wpf
                 _selectedTabIndex = value;
                 OnPropertyChanged(nameof(SelectedTabIndex));
             }
+        }
+
+        /// <summary>Opens the users tab with the users and roles loaded.</summary>
+        public void ShowUsers()
+        {
+            SelectedTabIndex = UsersTabIndex;
+            _ = UsersVm.LoadAsync();
+            _ = RolesVm.LoadAsync();
         }
 
         /// <summary>Opens the clients or suppliers tab with this one selected.</summary>

@@ -1,6 +1,7 @@
 <UserControl x:Class="SpareParts.Desktop.Wpf.WhatsAppChatsControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="clr-namespace:SpareParts.Desktop.Wpf;assembly=SpareParts.Desktop.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:SpareParts.Desktop.Wpf"
@@ -171,7 +172,7 @@
                     <Border BorderBrush="{StaticResource M3Line}" BorderThickness="0 0 0 1">
                         <DockPanel Margin="24 0 28 0" LastChildFill="False">
                             <ContentControl Style="{StaticResource M3Slashes}" Margin="4 0 14 0"/>
-                            <TextBlock Style="{StaticResource M3Title}" Text="CHATS" FontSize="17"/>
+                            <m3:M3Text Style="{StaticResource M3PageTitle}" Text="CHATS" FontSize="14"/>
                             <Button DockPanel.Dock="Right" Style="{StaticResource WaRedButton}" Content="NEW CHAT" Command="{Binding NewChatCommand}" VerticalAlignment="Center"/>
                         </DockPanel>
                     </Border>
@@ -424,7 +425,7 @@
                     <Border BorderBrush="{StaticResource M3Line}" BorderThickness="0 0 0 1" Height="62">
                         <DockPanel Margin="26 0 22 0" LastChildFill="False">
                             <ContentControl Style="{StaticResource M3Slashes}" Margin="4 0 14 0"/>
-                            <TextBlock Style="{StaticResource M3Title}" Text="NEW CHAT" FontSize="17"/>
+                            <m3:M3Text Style="{StaticResource M3PageTitle}" Text="NEW CHAT" FontSize="14"/>
                             <Button DockPanel.Dock="Right" Style="{StaticResource WaIconButton}" Command="{Binding CancelNewChatCommand}" VerticalAlignment="Center" AutomationProperties.Name="Close"><local:LineIcon Kind="close" Width="22" Height="22"/></Button>
                         </DockPanel>
                     </Border>

@@ -1,100 +1,37 @@
 <UserControl x:Class="SpareParts.Desktop.Wpf.ReportBuilderControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="clr-namespace:SpareParts.Desktop.Wpf;assembly=SpareParts.Desktop.Controls"
              MinHeight="520">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-        <Style x:Key="ReportBuilderCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="14"/>
+        <Style x:Key="ReportBuilderCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
             <Setter Property="Padding" Value="16"/>
         </Style>
 
-        <Style x:Key="ReportBuilderLabelStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Style x:Key="ReportBuilderLabelStyle" TargetType="m3:M3Text" BasedOn="{StaticResource M3FieldLabel}">
             <Setter Property="Margin" Value="0 12 0 5"/>
         </Style>
 
-        <Style x:Key="ReportBuilderSmallButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Height" Value="34"/>
-            <Setter Property="Padding" Value="12 4"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonRoot"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonRoot" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.45"/>
-                                <Setter Property="Cursor" Value="Arrow"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+        <Style x:Key="ReportBuilderSmallButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Padding" Value="14 3"/>
+            <Setter Property="FontSize" Value="10.5"/>
         </Style>
 
-        <Style x:Key="ReportBuilderJoinCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="10"/>
+        <Style x:Key="ReportBuilderJoinCardStyle" TargetType="Border" BasedOn="{StaticResource M3Well}">
             <Setter Property="Padding" Value="10"/>
             <Setter Property="Margin" Value="0 0 0 8"/>
         </Style>
 
-        <Style x:Key="ReportBuilderPaletteItemStyle" TargetType="ListBoxItem">
+        <Style x:Key="ReportBuilderPaletteItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource M3WellItem}">
             <Setter Property="Padding" Value="10"/>
             <Setter Property="Margin" Value="0 0 0 6"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="PaletteBorder"
-                                Background="{DynamicResource AppBackgroundBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="10"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="PaletteBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                                <Setter TargetName="PaletteBorder" Property="Background" Value="{DynamicResource CardHighlightBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="PaletteBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                                <Setter TargetName="PaletteBorder" Property="Background" Value="{DynamicResource CardHighlightBrush}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
-        <Style x:Key="ReportBuilderColumnItemStyle" TargetType="ListBoxItem">
+        <Style x:Key="ReportBuilderColumnItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource M3WellItem}">
             <Setter Property="Padding" Value="10 8"/>
             <Setter Property="Margin" Value="0 0 0 6"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -104,31 +41,6 @@
             <EventSetter Event="PreviewMouseMove" Handler="RelationColumnItem_PreviewMouseMove"/>
             <EventSetter Event="DragOver" Handler="RelationColumnItem_DragOver"/>
             <EventSetter Event="Drop" Handler="RelationColumnItem_Drop"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="ColumnItemBorder"
-                                Background="{DynamicResource AppBackgroundBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ColumnItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                                <Setter TargetName="ColumnItemBorder" Property="Background" Value="{DynamicResource CardHighlightBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ColumnItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                                <Setter TargetName="ColumnItemBorder" Property="Background" Value="{DynamicResource CardHighlightBrush}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
     </UserControl.Resources>
 
@@ -139,7 +51,7 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Style="{StaticResource ReportBuilderCardStyle}">
+        <m3:CutBorder Grid.Column="0" Style="{StaticResource ReportBuilderCardStyle}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -147,20 +59,13 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <DockPanel Grid.Row="0" Margin="0 0 0 10">
-                    <StackPanel DockPanel.Dock="Left">
-                        <TextBlock Text="Report Builder" FontSize="20" FontWeight="Bold"/>
-                        <TextBlock Text="Build your own report from live database tables, joins, and custom links."
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   FontSize="12"
-                                   TextWrapping="Wrap"/>
-                    </StackPanel>
+                <m3:PageHead Grid.Row="0" Title="Report Builder"
+                             Subtitle="Build your own report from live database tables, joins, and custom links." Style="{StaticResource M3PanelHead}">
                     <Button Content="Refresh"
-                            DockPanel.Dock="Right"
                             Command="{Binding LoadMetadataCommand}"
                             Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                            Width="92"/>
-                </DockPanel>
+                            MinWidth="92" m3:M3.Icon="refresh"/>
+                </m3:PageHead>
 
                 <TabControl x:Name="ReportBuilderTabs"
                             Grid.Row="1"
@@ -169,7 +74,7 @@
                     <TabItem Header="Build">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <TextBlock Text="Base Table" Style="{StaticResource ReportBuilderLabelStyle}"/>
+                                <m3:M3Text Text="Base Table" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                 <ComboBox ItemsSource="{Binding Tables}"
                                           SelectedItem="{Binding SelectedTable, Mode=TwoWay}"
                                           DisplayMemberPath="DisplayName"
@@ -180,13 +85,6 @@
                                            Foreground="{DynamicResource TextSecondaryBrush}"/>
 
                                 <DockPanel Margin="0 18 0 8">
-                                    <StackPanel DockPanel.Dock="Left">
-                                        <TextBlock Text="Joins" FontSize="14" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Use foreign keys or your custom links to bring related tables into the report."
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   TextWrapping="Wrap"/>
-                                    </StackPanel>
                                     <WrapPanel DockPanel.Dock="Right"
                                                HorizontalAlignment="Right"
                                                VerticalAlignment="Center">
@@ -198,54 +96,49 @@
                                         <Button Content="Saved Links"
                                                 Click="OpenTableDesignerTab_Click"
                                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                Width="104"/>
+                                                MinWidth="104"/>
                                     </WrapPanel>
+                                    <StackPanel>
+                                        <m3:M3Text Text="Joins" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
+                                        <TextBlock Text="Use foreign keys or your custom links to bring related tables into the report."
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap"/>
+                                    </StackPanel>
                                 </DockPanel>
 
-                                <Border Background="{DynamicResource CardHighlightBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="12"
-                                        Padding="14"
+                                <Border Style="{StaticResource M3Well}" Padding="14"
                                         Margin="0 0 0 12">
                                     <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
                                         <StackPanel Grid.Column="0" Margin="0 0 16 0">
-                                            <TextBlock Text="Need to create or fix a relation?"
-                                                       FontSize="13"
-                                                       FontWeight="SemiBold"/>
+                                            <m3:M3Text Text="Need to create or fix a relation?" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                                             <TextBlock Text="Open the saved links list or start a new custom relation. Every custom link opens in the visual drag-and-drop popup designer."
                                                        Margin="0 6 0 0"
                                                        FontSize="11"
                                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                                        TextWrapping="Wrap"/>
                                         </StackPanel>
-                                        <WrapPanel Grid.Column="1"
-                                                   HorizontalAlignment="Right"
-                                                   VerticalAlignment="Center">
+                                        <WrapPanel Grid.Row="1" Margin="0 12 0 0">
                                             <Button Content="Saved Links"
                                                     Click="OpenTableDesignerTab_Click"
                                                     Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                    Width="104"
+                                                    MinWidth="104"
                                                     Margin="0 0 8 8"/>
                                             <Button Content="New Custom Link"
                                                     Command="{Binding StartNewLinkCommand}"
                                                     Style="{DynamicResource PrimaryButtonStyle}"
-                                                    Width="142"
+                                                    MinWidth="130"
                                                     Height="36"
                                                     Margin="0 0 0 8"/>
                                         </WrapPanel>
                                     </Grid>
                                 </Border>
 
-                                <Border Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="12"
-                                        Padding="10"
+                                <Border Style="{StaticResource M3Well}" Padding="10"
                                         Margin="0 0 0 10">
                                     <StackPanel>
                                         <TextBlock Text="Selected Joins"
@@ -281,7 +174,7 @@
                                                                         Command="{Binding DataContext.RemoveJoinCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                         CommandParameter="{Binding}"
                                                                         Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                                        Width="86"/>
+                                                                        MinWidth="86"/>
                                                             </StackPanel>
                                                             <StackPanel>
                                                                 <TextBlock Text="{Binding LinkName}" FontWeight="SemiBold"/>
@@ -318,17 +211,13 @@
                                            FontSize="11"
                                            Foreground="{DynamicResource TextSecondaryBrush}"/>
 
-                                <TextBlock Text="Available Links" Style="{StaticResource ReportBuilderLabelStyle}"/>
+                                <m3:M3Text Text="Available Links" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                 <TextBlock Text="{Binding AvailableLinkCountText}"
                                            Margin="0 0 0 6"
                                            FontSize="11"
                                            Foreground="{DynamicResource TextSecondaryBrush}"/>
 
-                                <Border Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="10"
-                                        Padding="8"
+                                <Border Style="{StaticResource M3Well}" Padding="8"
                                         MaxHeight="200">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                                         <ItemsControl ItemsSource="{Binding AvailableLinks}">
@@ -343,7 +232,7 @@
                                                                         Command="{Binding DataContext.AddJoinCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                         CommandParameter="{Binding}"
                                                                         Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                                        Width="82"
+                                                                        MinWidth="82"
                                                                         Margin="0 0 0 8"/>
                                                                 <Button Command="{Binding DataContext.EditLinkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                         CommandParameter="{Binding}"
@@ -392,13 +281,7 @@
                                 </Border>
 
                                 <DockPanel Margin="0 18 0 8">
-                                    <StackPanel DockPanel.Dock="Left">
-                                        <TextBlock Text="Columns" FontSize="14" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Pick the fields that should appear in the final result."
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                    </StackPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                                         <TextBlock Text="{Binding SelectedColumnCountText}"
                                                    VerticalAlignment="Center"
                                                    Margin="0 0 8 0"
@@ -407,20 +290,22 @@
                                         <Button Content="All"
                                                 Command="{Binding SelectAllColumnsCommand}"
                                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                Width="58"
+                                                MinWidth="58"
                                                 Margin="0 0 6 0"/>
                                         <Button Content="Clear"
                                                 Command="{Binding ClearColumnsCommand}"
                                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                Width="68"/>
+                                                MinWidth="68"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <m3:M3Text Text="Columns" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
+                                        <TextBlock Text="Pick the fields that should appear in the final result."
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </StackPanel>
                                 </DockPanel>
 
-                                <Border Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="10"
-                                        Padding="8"
+                                <Border Style="{StaticResource M3Well}" Padding="8"
                                         Height="210">
                                     <ListBox ItemsSource="{Binding Columns}"
                                              Background="Transparent"
@@ -443,17 +328,17 @@
                                 </Border>
 
                                 <DockPanel Margin="0 18 0 8">
-                                    <StackPanel DockPanel.Dock="Left">
-                                        <TextBlock Text="Filters" FontSize="14" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Optional conditions to narrow the rows."
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                    </StackPanel>
                                     <Button Content="Add"
                                             DockPanel.Dock="Right"
                                             Command="{Binding AddFilterCommand}"
                                             Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                            Width="70"/>
+                                            MinWidth="70" HorizontalAlignment="Right"/>
+                                    <StackPanel>
+                                        <m3:M3Text Text="Filters" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
+                                        <TextBlock Text="Optional conditions to narrow the rows."
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
                                 </DockPanel>
 
                                 <ItemsControl ItemsSource="{Binding Filters}">
@@ -487,11 +372,10 @@
                                                               Style="{DynamicResource ExcelManagerInlineComboBoxStyle}"/>
                                                     <Button Grid.Row="0"
                                                             Grid.Column="3"
-                                                            Content="X"
                                                             Command="{Binding DataContext.RemoveFilterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}"
-                                                            Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                            Width="36"/>
+                                                            Style="{StaticResource M3IconButton}"
+                                                            Width="30" m3:M3.Icon="close"/>
 
                                                     <TextBox Grid.Row="1"
                                                              Grid.Column="0"
@@ -513,18 +397,18 @@
                                 </ItemsControl>
 
                                 <DockPanel Margin="0 18 0 8">
-                                    <StackPanel DockPanel.Dock="Left">
-                                        <TextBlock Text="Calculated Fields" FontSize="14" FontWeight="SemiBold"/>
+                                    <Button Content="Add"
+                                            DockPanel.Dock="Right"
+                                            Command="{Binding AddCalculatedFieldCommand}"
+                                            Style="{StaticResource ReportBuilderSmallButtonStyle}"
+                                            MinWidth="70" HorizontalAlignment="Right"/>
+                                    <StackPanel>
+                                        <m3:M3Text Text="Calculated Fields" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                                         <TextBlock Text="Create numeric formulas with +, -, *, /, and (). Wrap field names that contain spaces in [square brackets]."
                                                    FontSize="11"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    TextWrapping="Wrap"/>
                                     </StackPanel>
-                                    <Button Content="Add"
-                                            DockPanel.Dock="Right"
-                                            Command="{Binding AddCalculatedFieldCommand}"
-                                            Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                            Width="70"/>
                                 </DockPanel>
 
                                 <ItemsControl ItemsSource="{Binding CalculatedFields}">
@@ -549,12 +433,11 @@
                                                              ToolTip="Example: [Used Car / Cost] + [Used Car / Customs]"/>
                                                     <Button Grid.Row="0"
                                                             Grid.Column="2"
-                                                            Content="X"
                                                             Command="{Binding DataContext.RemoveCalculatedFieldCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}"
-                                                            Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                            Width="36"
-                                                            Margin="8 0 0 0"/>
+                                                            Style="{StaticResource M3IconButton}"
+                                                            Width="30"
+                                                            Margin="8 0 0 0" m3:M3.Icon="close"/>
 
                                                     <TextBox Grid.Row="1"
                                                              Grid.Column="0"
@@ -575,31 +458,27 @@
                                 </ItemsControl>
 
                                 <DockPanel Margin="0 18 0 8">
-                                    <StackPanel DockPanel.Dock="Left">
-                                        <TextBlock Text="Group And Totals" FontSize="14" FontWeight="SemiBold"/>
+                                    <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+                                        <Button Content="Add Group"
+                                                Command="{Binding AddGroupByCommand}"
+                                                Style="{StaticResource ReportBuilderSmallButtonStyle}"
+                                                MinWidth="88"
+                                                Margin="0 0 8 0"/>
+                                        <Button Content="Add Total"
+                                                Command="{Binding AddAggregateCommand}"
+                                                Style="{StaticResource ReportBuilderSmallButtonStyle}"
+                                                MinWidth="88"/>
+                                    </WrapPanel>
+                                    <StackPanel>
+                                        <m3:M3Text Text="Group And Totals" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                                         <TextBlock Text="Turn the report into a summary by grouping rows and adding totals like count, sum, average, minimum, or maximum."
                                                    FontSize="11"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    TextWrapping="Wrap"/>
                                     </StackPanel>
-                                    <WrapPanel DockPanel.Dock="Right">
-                                        <Button Content="Add Group"
-                                                Command="{Binding AddGroupByCommand}"
-                                                Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                Width="88"
-                                                Margin="0 0 8 0"/>
-                                        <Button Content="Add Total"
-                                                Command="{Binding AddAggregateCommand}"
-                                                Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                Width="88"/>
-                                    </WrapPanel>
                                 </DockPanel>
 
-                                <Border Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="10"
-                                        Padding="10">
+                                <Border Style="{StaticResource M3Well}" Padding="10">
                                     <StackPanel>
                                         <TextBlock Text="Group Rows"
                                                    FontSize="12"
@@ -622,12 +501,11 @@
                                                                   DisplayMemberPath="DisplayName"
                                                                   Style="{DynamicResource ExcelManagerInlineComboBoxStyle}"/>
                                                         <Button Grid.Column="1"
-                                                                Content="X"
                                                                 Command="{Binding DataContext.RemoveGroupByCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                 CommandParameter="{Binding}"
-                                                                Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                                Width="36"
-                                                                Margin="8 0 0 0"/>
+                                                                Style="{StaticResource M3IconButton}"
+                                                                Width="30"
+                                                                Margin="8 0 0 0" m3:M3.Icon="close"/>
                                                     </Grid>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -635,11 +513,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="10"
-                                        Padding="10"
+                                <Border Style="{StaticResource M3Well}" Padding="10"
                                         Margin="0 10 0 0">
                                     <StackPanel>
                                         <TextBlock Text="Totals And Statistics"
@@ -680,11 +554,10 @@
                                                                       Style="{DynamicResource ExcelManagerInlineComboBoxStyle}"/>
                                                             <Button Grid.Row="0"
                                                                     Grid.Column="3"
-                                                                    Content="X"
                                                                     Command="{Binding DataContext.RemoveAggregateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                     CommandParameter="{Binding}"
-                                                                    Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                                    Width="36"/>
+                                                                    Style="{StaticResource M3IconButton}"
+                                                                    Width="30" m3:M3.Icon="close"/>
 
                                                             <TextBox Grid.Row="1"
                                                                      Grid.Column="0"
@@ -700,7 +573,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="Sort" Style="{StaticResource ReportBuilderLabelStyle}"/>
+                                <m3:M3Text Text="Sort" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                 <ComboBox ItemsSource="{Binding Columns}"
                                           SelectedItem="{Binding SelectedSortColumn, Mode=TwoWay}"
                                           DisplayMemberPath="DisplayName"
@@ -709,14 +582,14 @@
                                           IsChecked="{Binding SortDescending, Mode=TwoWay}"
                                           Margin="0 10 0 0"/>
 
-                                <TextBlock Text="Max Rows" Style="{StaticResource ReportBuilderLabelStyle}"/>
+                                <m3:M3Text Text="Max Rows" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                 <TextBox Text="{Binding MaxRows, UpdateSourceTrigger=PropertyChanged}"
                                          Width="120"
                                          HorizontalAlignment="Left"/>
 
                                 <DockPanel Margin="0 20 0 8">
                                     <StackPanel DockPanel.Dock="Left">
-                                        <TextBlock Text="Currency-Aware Reporting" FontSize="14" FontWeight="SemiBold"/>
+                                        <m3:M3Text Text="Currency-Aware Reporting" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                                         <TextBlock Text="Add transaction currency, base amount, counter amount, and a selected reporting-currency amount to the final result."
                                                    FontSize="11"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
@@ -724,11 +597,7 @@
                                     </StackPanel>
                                 </DockPanel>
 
-                                <Border Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="10"
-                                        Padding="12">
+                                <Border Style="{StaticResource M3Well}" Padding="12">
                                     <StackPanel>
                                         <CheckBox Content="Enable currency-aware columns in the result"
                                                   IsChecked="{Binding CurrencyModeEnabled, Mode=TwoWay}"
@@ -736,42 +605,42 @@
 
                                         <UniformGrid Columns="2" Margin="0 0 0 10">
                                             <StackPanel Margin="0 0 8 8">
-                                                <TextBlock Text="Amount Column" Style="{StaticResource ReportBuilderLabelStyle}" Margin="0 0 0 5"/>
+                                                <m3:M3Text Text="Amount Column" Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                                 <ComboBox ItemsSource="{Binding Columns}"
                                                           SelectedItem="{Binding SelectedCurrencyAmountColumn, Mode=TwoWay}"
                                                           DisplayMemberPath="DisplayName"
                                                           Style="{DynamicResource ManagementComboBoxStyle}"/>
                                             </StackPanel>
                                             <StackPanel Margin="8 0 0 8">
-                                                <TextBlock Text="Transaction Currency Column" Style="{StaticResource ReportBuilderLabelStyle}" Margin="0 0 0 5"/>
+                                                <m3:M3Text Text="Transaction Currency Column" Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                                 <ComboBox ItemsSource="{Binding Columns}"
                                                           SelectedItem="{Binding SelectedCurrencyCodeColumn, Mode=TwoWay}"
                                                           DisplayMemberPath="DisplayName"
                                                           Style="{DynamicResource ManagementComboBoxStyle}"/>
                                             </StackPanel>
                                             <StackPanel Margin="0 0 8 8">
-                                                <TextBlock Text="Rate To Base Column" Style="{StaticResource ReportBuilderLabelStyle}" Margin="0 0 0 5"/>
+                                                <m3:M3Text Text="Rate To Base Column" Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                                 <ComboBox ItemsSource="{Binding Columns}"
                                                           SelectedItem="{Binding SelectedRateToBaseColumn, Mode=TwoWay}"
                                                           DisplayMemberPath="DisplayName"
                                                           Style="{DynamicResource ManagementComboBoxStyle}"/>
                                             </StackPanel>
                                             <StackPanel Margin="8 0 0 8">
-                                                <TextBlock Text="Base Currency Column" Style="{StaticResource ReportBuilderLabelStyle}" Margin="0 0 0 5"/>
+                                                <m3:M3Text Text="Base Currency Column" Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                                 <ComboBox ItemsSource="{Binding Columns}"
                                                           SelectedItem="{Binding SelectedBaseCurrencyColumn, Mode=TwoWay}"
                                                           DisplayMemberPath="DisplayName"
                                                           Style="{DynamicResource ManagementComboBoxStyle}"/>
                                             </StackPanel>
                                             <StackPanel Margin="0 0 8 0">
-                                                <TextBlock Text="Counter Currency Column" Style="{StaticResource ReportBuilderLabelStyle}" Margin="0 0 0 5"/>
+                                                <m3:M3Text Text="Counter Currency Column" Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                                 <ComboBox ItemsSource="{Binding Columns}"
                                                           SelectedItem="{Binding SelectedCounterCurrencyColumn, Mode=TwoWay}"
                                                           DisplayMemberPath="DisplayName"
                                                           Style="{DynamicResource ManagementComboBoxStyle}"/>
                                             </StackPanel>
                                             <StackPanel Margin="8 0 0 0">
-                                                <TextBlock Text="Counter Rate Column" Style="{StaticResource ReportBuilderLabelStyle}" Margin="0 0 0 5"/>
+                                                <m3:M3Text Text="Counter Rate Column" Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                                 <ComboBox ItemsSource="{Binding Columns}"
                                                           SelectedItem="{Binding SelectedCounterRateColumn, Mode=TwoWay}"
                                                           DisplayMemberPath="DisplayName"
@@ -780,7 +649,7 @@
                                         </UniformGrid>
 
                                         <StackPanel MaxWidth="220">
-                                            <TextBlock Text="Reporting Currency" Style="{StaticResource ReportBuilderLabelStyle}" Margin="0 0 0 5"/>
+                                            <m3:M3Text Text="Reporting Currency" Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                             <ComboBox ItemsSource="{Binding AvailableCurrencyCodes}"
                                                       SelectedItem="{Binding SelectedReportingCurrencyCode, Mode=TwoWay}"
                                                       Style="{DynamicResource ManagementComboBoxStyle}"/>
@@ -793,11 +662,7 @@
                     <TabItem Header="Table Designer">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="14"
-                                        Padding="16">
+                                <Border Style="{StaticResource M3Well}" Padding="16">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -805,16 +670,6 @@
                                         </Grid.RowDefinitions>
 
                                         <DockPanel Grid.Row="0">
-                                            <StackPanel DockPanel.Dock="Left" MaxWidth="460">
-                                                <TextBlock Text="Visual Relation Designer"
-                                                           FontSize="16"
-                                                           FontWeight="SemiBold"/>
-                                                <TextBlock Text="Open the popup designer, pick a source table and a target table, then drag one column onto the other to create the relation."
-                                                           Margin="0 6 0 0"
-                                                           FontSize="12"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           TextWrapping="Wrap"/>
-                                            </StackPanel>
                                             <WrapPanel DockPanel.Dock="Right"
                                                        HorizontalAlignment="Right"
                                                        VerticalAlignment="Top">
@@ -822,36 +677,37 @@
                                                         Command="{Binding EditLinkCommand}"
                                                         IsEnabled="{Binding HasSelectedCustomLink, Mode=OneWay}"
                                                         Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                        Width="122"
+                                                        MinWidth="122"
                                                         Margin="0 0 8 8"/>
                                                 <Button Content="New Link"
                                                         Command="{Binding StartNewLinkCommand}"
                                                         Style="{DynamicResource PrimaryButtonStyle}"
-                                                        Width="110"
+                                                        MinWidth="110"
                                                         Height="36"
                                                         Margin="0 0 8 8"/>
                                                 <Button Content="Delete Selected"
                                                         Command="{Binding DeleteLinkCommand}"
                                                         IsEnabled="{Binding HasSelectedCustomLink, Mode=OneWay}"
                                                         Style="{DynamicResource SecondaryButtonStyle}"
-                                                        Width="130"
+                                                        MinWidth="130"
                                                         Height="36"
                                                         Margin="0 0 0 8"/>
                                             </WrapPanel>
+                                            <StackPanel MaxWidth="460">
+                                                <m3:M3Text Text="Visual Relation Designer" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
+                                                <TextBlock Text="Open the popup designer, pick a source table and a target table, then drag one column onto the other to create the relation."
+                                                           Margin="0 6 0 0"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           TextWrapping="Wrap"/>
+                                            </StackPanel>
                                         </DockPanel>
 
-                                        <Border Grid.Row="1"
-                                                Background="{DynamicResource CardHighlightBrush}"
-                                                BorderBrush="{DynamicResource BorderBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="10"
+                                        <Border Style="{StaticResource M3Well}" Grid.Row="1"
                                                 Padding="12"
                                                 Margin="0 14 0 0">
                                             <StackPanel>
-                                                <TextBlock Text="Current Draft"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                <m3:M3Text Text="Current Draft" Style="{StaticResource M3FieldLabel}"/>
                                                 <TextBlock Text="{Binding DesignerRelationPreviewText, Mode=OneWay}"
                                                            Margin="0 6 0 0"
                                                            FontSize="13"
@@ -861,17 +717,12 @@
                                     </Grid>
                                 </Border>
 
-                                <Border Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="10"
-                                        Padding="10"
+                                <Border Style="{StaticResource M3Well}" Padding="10"
                                         Margin="0 14 0 0">
                                     <DockPanel>
-                                        <TextBlock Text="Designer Status"
-                                                   FontWeight="SemiBold"
+                                        <m3:M3Text Text="Designer Status"
                                                    Margin="0 0 12 0"
-                                                   DockPanel.Dock="Left"/>
+                                                   DockPanel.Dock="Left" Style="{StaticResource M3SectionTitle}"/>
                                         <TextBlock Text="{Binding DesignerStatus, Mode=OneWay}"
                                                    Foreground="{Binding DesignerStatusBrush, Mode=OneWay}"
                                                    TextWrapping="Wrap"/>
@@ -879,17 +730,17 @@
                                 </Border>
 
                                 <DockPanel Margin="0 18 0 8">
-                                    <StackPanel DockPanel.Dock="Left">
-                                        <TextBlock Text="Custom Links" FontSize="14" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Select a saved relation, then open the popup designer to adjust it visually."
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                    </StackPanel>
                                     <TextBlock Text="{Binding CustomLinkCountText, Mode=OneWay}"
                                                FontSize="11"
                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                DockPanel.Dock="Right"
-                                               VerticalAlignment="Center"/>
+                                               VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                    <StackPanel>
+                                        <m3:M3Text Text="Custom Links" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
+                                        <TextBlock Text="Select a saved relation, then open the popup designer to adjust it visually."
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
                                 </DockPanel>
 
                                 <DataGrid x:Name="CustomLinksGrid"
@@ -905,12 +756,12 @@
                                           BorderThickness="0"
                                           MouseDoubleClick="CustomLinksGrid_MouseDoubleClick">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Link" Binding="{Binding LinkName, Mode=OneWay}" Width="2*"/>
-                                        <DataGridTextColumn Header="Source" Binding="{Binding SourceTableDisplayName, Mode=OneWay}" Width="*"/>
-                                        <DataGridTextColumn Header="Source Column" Binding="{Binding SourceColumnName, Mode=OneWay}" Width="*"/>
-                                        <DataGridTextColumn Header="Target" Binding="{Binding TargetTableDisplayName, Mode=OneWay}" Width="*"/>
-                                        <DataGridTextColumn Header="Target Column" Binding="{Binding TargetColumnName, Mode=OneWay}" Width="*"/>
-                                        <DataGridTextColumn Header="Join" Binding="{Binding JoinType, Mode=OneWay}" Width="90"/>
+                                        <DataGridTextColumn Header="Link" Binding="{Binding LinkName, Mode=OneWay}" Width="2*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Source" Binding="{Binding SourceTableDisplayName, Mode=OneWay}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Source Column" Binding="{Binding SourceColumnName, Mode=OneWay}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Target" Binding="{Binding TargetTableDisplayName, Mode=OneWay}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Target Column" Binding="{Binding TargetColumnName, Mode=OneWay}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Join" Binding="{Binding JoinType, Mode=OneWay}" Width="90" ElementStyle="{StaticResource M3CellText}"/>
                                         <DataGridTemplateColumn Header="Action" Width="108">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
@@ -918,7 +769,7 @@
                                                             Command="{Binding DataContext.EditLinkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}"
                                                             Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                            Width="76"
+                                                            MinWidth="76"
                                                             Height="30"/>
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
@@ -938,18 +789,18 @@
 
                             <StackPanel Grid.Column="0">
                                 <DockPanel Margin="0 0 0 10">
-                                    <StackPanel DockPanel.Dock="Left">
-                                        <TextBlock Text="Saved Reports" FontSize="15" FontWeight="SemiBold"/>
+                                    <Button Content="Load Selected"
+                                            DockPanel.Dock="Right"
+                                            Command="{Binding LoadSavedReportCommand}"
+                                            Style="{StaticResource ReportBuilderSmallButtonStyle}"
+                                            MinWidth="108" HorizontalAlignment="Right"/>
+                                    <StackPanel>
+                                        <m3:M3Text Text="Saved Reports" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                                         <TextBlock Text="Load favorites, secure sensitive layouts, and reuse the same joins, filters, grouping, exports, charts, and currency settings."
                                                    FontSize="11"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    TextWrapping="Wrap"/>
                                     </StackPanel>
-                                    <Button Content="Load Selected"
-                                            DockPanel.Dock="Right"
-                                            Command="{Binding LoadSavedReportCommand}"
-                                            Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                            Width="108"/>
                                 </DockPanel>
 
                                 <DataGrid ItemsSource="{Binding SavedReports}"
@@ -963,33 +814,29 @@
                                           GridLinesVisibility="Horizontal"
                                           BorderThickness="0">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Name" Binding="{Binding Name, Mode=OneWay}" Width="2*"/>
-                                        <DataGridTextColumn Header="Table" Binding="{Binding TableDisplayName, Mode=OneWay}" Width="*"/>
-                                        <DataGridCheckBoxColumn Header="Fav" Binding="{Binding IsFavorite, Mode=OneWay}" Width="56"/>
-                                        <DataGridCheckBoxColumn Header="Sensitive" Binding="{Binding IsSensitive, Mode=OneWay}" Width="78"/>
+                                        <DataGridTextColumn Header="Name" Binding="{Binding Name, Mode=OneWay}" Width="2*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Table" Binding="{Binding TableDisplayName, Mode=OneWay}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridCheckBoxColumn Header="Fav" Binding="{Binding IsFavorite, Mode=OneWay}" Width="56" ElementStyle="{StaticResource M3CellTick}" EditingElementStyle="{StaticResource M3CellTickEdit}"/>
+                                        <DataGridCheckBoxColumn Header="Sensitive" Binding="{Binding IsSensitive, Mode=OneWay}" Width="78" ElementStyle="{StaticResource M3CellTick}" EditingElementStyle="{StaticResource M3CellTickEdit}"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
 
-                            <Border Grid.Column="2"
-                                    Background="{DynamicResource AppBackgroundBrush}"
-                                    BorderBrush="{DynamicResource BorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="14"
+                            <Border Style="{StaticResource M3Well}" Grid.Column="2"
                                     Padding="14">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                                     <StackPanel>
-                                        <TextBlock Text="Layout Details" FontSize="15" FontWeight="SemiBold"/>
+                                        <m3:M3Text Text="Layout Details" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                                         <TextBlock Text="Save the current designer state as a reusable report, then choose who can view, edit, and export it."
                                                    Margin="0 6 0 0"
                                                    FontSize="11"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    TextWrapping="Wrap"/>
 
-                                        <TextBlock Text="Name" Style="{StaticResource ReportBuilderLabelStyle}"/>
+                                        <m3:M3Text Text="Name" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                         <TextBox Text="{Binding SavedReportName, UpdateSourceTrigger=PropertyChanged}"/>
 
-                                        <TextBlock Text="Description" Style="{StaticResource ReportBuilderLabelStyle}"/>
+                                        <m3:M3Text Text="Description" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                         <TextBox Text="{Binding SavedReportDescription, UpdateSourceTrigger=PropertyChanged}"
                                                  AcceptsReturn="True"
                                                  MinHeight="72"
@@ -999,17 +846,17 @@
                                                   IsChecked="{Binding SavedReportIsSensitive, Mode=TwoWay}"
                                                   Margin="0 12 0 0"/>
 
-                                        <TextBlock Text="Default Export" Style="{StaticResource ReportBuilderLabelStyle}"/>
+                                        <m3:M3Text Text="Default Export" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                         <ComboBox ItemsSource="{Binding AvailableExportFormats}"
                                                   SelectedItem="{Binding SelectedExportFormat, Mode=TwoWay}"
                                                   Style="{DynamicResource ManagementComboBoxStyle}"/>
 
-                                        <TextBlock Text="Default Chart" Style="{StaticResource ReportBuilderLabelStyle}"/>
+                                        <m3:M3Text Text="Default Chart" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                         <ComboBox ItemsSource="{Binding AvailableChartTypes}"
                                                   SelectedItem="{Binding SelectedChartType, Mode=TwoWay}"
                                                   Style="{DynamicResource ManagementComboBoxStyle}"/>
 
-                                        <TextBlock Text="Role Security" Style="{StaticResource ReportBuilderLabelStyle}"/>
+                                        <m3:M3Text Text="Role Security" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                         <DataGrid ItemsSource="{Binding ReportRoleAccess}"
                                                   AutoGenerateColumns="False"
                                                   CanUserAddRows="False"
@@ -1019,10 +866,10 @@
                                                   GridLinesVisibility="Horizontal"
                                                   BorderThickness="0">
                                             <DataGrid.Columns>
-                                                <DataGridTextColumn Header="Role" Binding="{Binding RoleName, Mode=OneWay}" Width="*"/>
-                                                <DataGridCheckBoxColumn Header="View" Binding="{Binding CanView, Mode=TwoWay}" Width="68"/>
-                                                <DataGridCheckBoxColumn Header="Edit" Binding="{Binding CanEdit, Mode=TwoWay}" Width="68"/>
-                                                <DataGridCheckBoxColumn Header="Export" Binding="{Binding CanExport, Mode=TwoWay}" Width="78"/>
+                                                <DataGridTextColumn Header="Role" Binding="{Binding RoleName, Mode=OneWay}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                                <DataGridCheckBoxColumn Header="View" Binding="{Binding CanView, Mode=TwoWay}" Width="68" ElementStyle="{StaticResource M3CellTick}" EditingElementStyle="{StaticResource M3CellTickEdit}"/>
+                                                <DataGridCheckBoxColumn Header="Edit" Binding="{Binding CanEdit, Mode=TwoWay}" Width="68" ElementStyle="{StaticResource M3CellTick}" EditingElementStyle="{StaticResource M3CellTickEdit}"/>
+                                                <DataGridCheckBoxColumn Header="Export" Binding="{Binding CanExport, Mode=TwoWay}" Width="78" ElementStyle="{StaticResource M3CellTick}" EditingElementStyle="{StaticResource M3CellTickEdit}"/>
                                             </DataGrid.Columns>
                                         </DataGrid>
 
@@ -1030,24 +877,24 @@
                                             <Button Content="Save Current"
                                                     Command="{Binding SaveCurrentReportCommand}"
                                                     Style="{DynamicResource PrimaryButtonStyle}"
-                                                    Width="118"
+                                                    MinWidth="118"
                                                     Height="38"
                                                     Margin="0 0 8 8"/>
                                             <Button Content="Load Selected"
                                                     Command="{Binding LoadSavedReportCommand}"
                                                     Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                    Width="112"
+                                                    MinWidth="112"
                                                     Margin="0 0 8 8"/>
                                             <Button Content="Favorite"
                                                     Command="{Binding ToggleFavoriteReportCommand}"
                                                     Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                                    Width="92"
+                                                    MinWidth="92"
                                                     Margin="0 0 8 8"/>
                                             <Button Content="Delete"
                                                     Command="{Binding DeleteSavedReportCommand}"
                                                     IsEnabled="{Binding CanDeleteSelectedSavedReport}"
                                                     Style="{DynamicResource SecondaryButtonStyle}"
-                                                    Width="92"
+                                                    MinWidth="92"
                                                     Height="38"
                                                     Margin="0 0 0 8"/>
                                         </WrapPanel>
@@ -1065,9 +912,9 @@
                         Height="44"
                         Margin="0 16 0 0"/>
             </Grid>
-        </Border>
+        </m3:CutBorder>
 
-        <Border Grid.Column="2" Style="{StaticResource ReportBuilderCardStyle}">
+        <m3:CutBorder Grid.Column="2" Style="{StaticResource ReportBuilderCardStyle}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -1077,104 +924,73 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <DockPanel Grid.Row="0">
-                    <StackPanel DockPanel.Dock="Left">
-                        <TextBlock Text="{Binding ResultViewerTitle}" FontSize="20" FontWeight="Bold"/>
-                        <TextBlock Text="{Binding ResultViewerHint}"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   FontSize="12"
-                                   TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <WrapPanel DockPanel.Dock="Right"
-                               HorizontalAlignment="Right"
+                <m3:PageHead Grid.Row="0" Title="{Binding ResultViewerTitle}"
+                             Subtitle="{Binding ResultViewerHint}"
+                             Status="{Binding Status}" StatusBrush="{Binding StatusBrush}" Style="{StaticResource M3PanelHead}">
+                    <WrapPanel HorizontalAlignment="Right"
                                VerticalAlignment="Top">
                         <Button Content="Excel (.xls)"
                                 Command="{Binding ExportResultsCommand}"
                                 CommandParameter="xls"
                                 IsEnabled="{Binding CanExportCurrentResult}"
                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                Width="96"
+                                MinWidth="96"
                                 Margin="0 0 8 8"/>
                         <Button Content="PDF"
                                 Command="{Binding ExportResultsCommand}"
                                 CommandParameter="pdf"
                                 IsEnabled="{Binding CanExportCurrentResult}"
                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                Width="64"
+                                MinWidth="64"
                                 Margin="0 0 8 8"/>
                         <Button Content="CSV"
                                 Command="{Binding ExportResultsCommand}"
                                 CommandParameter="csv"
                                 IsEnabled="{Binding CanExportCurrentResult}"
                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                Width="64"
+                                MinWidth="64"
                                 Margin="0 0 8 8"/>
                         <Button Content="JSON"
                                 Command="{Binding ExportResultsCommand}"
                                 CommandParameter="json"
                                 IsEnabled="{Binding CanExportCurrentResult}"
                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                Width="68"
+                                MinWidth="68"
                                 Margin="0 0 8 8"/>
                         <Button Content="SQL Preview"
                                 Command="{Binding ToggleSqlPreviewCommand}"
                                 IsEnabled="{Binding HasSqlPreview}"
                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                Width="92"
+                                MinWidth="92"
                                 Margin="0 0 8 8"/>
                         <Button Content="Row Details"
                                 Command="{Binding OpenRowDetailsCommand}"
                                 IsEnabled="{Binding HasResult}"
                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                Width="92"
+                                MinWidth="92"
                                 Margin="0 0 8 8"/>
                         <Button Content="Drill Down"
                                 Command="{Binding DrillDownCommand}"
                                 IsEnabled="{Binding CanDrillDown}"
                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                Width="88"
+                                MinWidth="88"
                                 Margin="0 0 8 8"/>
                         <Button Content="Run Report"
                                 Command="{Binding RunReportCommand}"
                                 Style="{DynamicResource PrimaryButtonStyle}"
-                                Width="130"
+                                MinWidth="130"
                                 Height="38"
                                 Margin="0 0 0 8"/>
                     </WrapPanel>
-                </DockPanel>
-
-                <Border Grid.Row="1"
-                        Background="{DynamicResource AppBackgroundBrush}"
-                        BorderBrush="{DynamicResource BorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="10"
-                        Padding="10"
-                        Margin="0 14 0 14">
-                    <DockPanel>
-                        <TextBlock Text="Status"
-                                   FontWeight="SemiBold"
-                                   Margin="0 0 12 0"
-                                   DockPanel.Dock="Left"/>
-                         <TextBlock Text="{Binding Status}"
-                                    Foreground="{Binding StatusBrush}"
-                                    TextWrapping="Wrap"/>
-                     </DockPanel>
-                 </Border>
+                </m3:PageHead>
 
                 <UniformGrid Grid.Row="2"
                              Columns="3"
                              Margin="0 0 0 14">
-                    <Border Background="{DynamicResource AppBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="10"
-                            Padding="12"
+                    <Border Style="{StaticResource M3Well}" Padding="12"
                             Margin="0 0 10 0">
                         <StackPanel>
-                            <TextBlock Text="Report Source"
-                                       FontSize="11"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <m3:M3Text Text="Report Source" Style="{StaticResource M3FieldLabel}"/>
                             <TextBlock Text="{Binding ResultTableName}"
                                        Margin="0 6 0 0"
                                        FontSize="16"
@@ -1183,17 +999,10 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="{DynamicResource AppBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="10"
-                            Padding="12"
+                    <Border Style="{StaticResource M3Well}" Padding="12"
                             Margin="0 0 10 0">
                         <StackPanel>
-                            <TextBlock Text="Returned Data"
-                                       FontSize="11"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <m3:M3Text Text="Returned Data" Style="{StaticResource M3FieldLabel}"/>
                             <TextBlock Margin="0 6 0 0"
                                        FontSize="16"
                                        FontWeight="Bold">
@@ -1204,16 +1013,9 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="{DynamicResource AppBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="10"
-                            Padding="12">
+                    <Border Style="{StaticResource M3Well}" Padding="12">
                         <StackPanel>
-                            <TextBlock Text="Last Run"
-                                       FontSize="11"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <m3:M3Text Text="Last Run" Style="{StaticResource M3FieldLabel}"/>
                             <TextBlock Text="{Binding LastRunText}"
                                        Margin="0 6 0 0"
                                        FontSize="16"
@@ -1223,28 +1025,22 @@
                     </Border>
                 </UniformGrid>
 
-                <Border Grid.Row="3"
-                        Background="{DynamicResource AppBackgroundBrush}"
-                        BorderBrush="{DynamicResource BorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="10"
+                <Border Style="{StaticResource M3Well}" Grid.Row="3"
                         Padding="10"
                         Margin="0 0 0 14"
                         Visibility="{Binding HasSqlPreview, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <DockPanel Margin="0 0 0 8">
-                            <TextBlock Text="Generated SQL"
-                                       FontWeight="SemiBold"
-                                       DockPanel.Dock="Left"/>
                             <Button Content="Copy SQL"
                                     DockPanel.Dock="Right"
                                     Command="{Binding CopySqlPreviewCommand}"
                                     Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                    Width="82"/>
+                                    MinWidth="82" HorizontalAlignment="Right"/>
+                            <m3:M3Text Text="Generated SQL" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                         </DockPanel>
                         <TextBox Text="{Binding SqlPreviewText, Mode=OneWay}"
                                  IsReadOnly="True"
-                                 FontFamily="Consolas"
+                                 FontFamily="{StaticResource M3FontMono}"
                                  TextWrapping="Wrap"
                                  AcceptsReturn="True"
                                  VerticalScrollBarVisibility="Auto"
@@ -1276,7 +1072,6 @@
                             <Border Background="{DynamicResource AppBackgroundBrush}"
                                     BorderBrush="{DynamicResource BorderBrush}"
                                     BorderThickness="1"
-                                    CornerRadius="12"
                                     Padding="28">
                                 <Border.Style>
                                     <Style TargetType="Border">
@@ -1291,10 +1086,8 @@
                                 <StackPanel HorizontalAlignment="Center"
                                             VerticalAlignment="Center"
                                             MaxWidth="420">
-                                    <TextBlock Text="Report Viewer"
-                                               FontSize="24"
-                                               FontWeight="Bold"
-                                               HorizontalAlignment="Center"/>
+                                    <m3:M3Text Text="Report Viewer"
+                                               HorizontalAlignment="Center" Style="{StaticResource M3SectionTitle}" FontSize="15"/>
                                     <TextBlock Text="Run a report from the builder on the left to preview live rows here. After that you can export the result to Excel, PDF, CSV, or JSON."
                                                Margin="0 10 0 0"
                                                FontSize="13"
@@ -1324,11 +1117,7 @@
                     <TabItem Header="Charts">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel Margin="0 8 0 0">
-                                <Border Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="12"
-                                        Padding="14">
+                                <Border Style="{StaticResource M3Well}" Padding="14">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="180"/>
@@ -1338,19 +1127,19 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="Chart Type" Style="{StaticResource ReportBuilderLabelStyle}" Margin="0 0 0 5"/>
+                                            <m3:M3Text Text="Chart Type" Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                             <ComboBox ItemsSource="{Binding AvailableChartTypes}"
                                                       SelectedItem="{Binding SelectedChartType, Mode=TwoWay}"
                                                       Style="{DynamicResource ManagementComboBoxStyle}"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="Category Column" Style="{StaticResource ReportBuilderLabelStyle}" Margin="0 0 0 5"/>
+                                            <m3:M3Text Text="Category Column" Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                             <ComboBox ItemsSource="{Binding ResultColumnNames}"
                                                       SelectedItem="{Binding SelectedChartCategoryColumnName, Mode=TwoWay}"
                                                       Style="{DynamicResource ManagementComboBoxStyle}"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="4">
-                                            <TextBlock Text="Value Column" Style="{StaticResource ReportBuilderLabelStyle}" Margin="0 0 0 5"/>
+                                            <m3:M3Text Text="Value Column" Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                             <ComboBox ItemsSource="{Binding ResultColumnNames}"
                                                       SelectedItem="{Binding SelectedChartValueColumnName, Mode=TwoWay}"
                                                       Style="{DynamicResource ManagementComboBoxStyle}"/>
@@ -1358,11 +1147,7 @@
                                     </Grid>
                                 </Border>
 
-                                <Border Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="12"
-                                        Padding="12"
+                                <Border Style="{StaticResource M3Well}" Padding="12"
                                         Margin="0 12 0 12">
                                     <TextBlock Text="{Binding ChartStatusText}"
                                                Foreground="{DynamicResource TextSecondaryBrush}"
@@ -1372,7 +1157,6 @@
                                 <Border Background="{DynamicResource AppBackgroundBrush}"
                                         BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1"
-                                        CornerRadius="12"
                                         Padding="14"
                                         Margin="0 0 0 12">
                                     <Border.Style>
@@ -1417,7 +1201,6 @@
                                 <Border Background="{DynamicResource AppBackgroundBrush}"
                                         BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1"
-                                        CornerRadius="12"
                                         Padding="14"
                                         Margin="0 0 0 12">
                                     <Border.Style>
@@ -1438,7 +1221,6 @@
                                 <Border Background="{DynamicResource AppBackgroundBrush}"
                                         BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1"
-                                        CornerRadius="12"
                                         Padding="14"
                                         Margin="0 0 0 12">
                                     <Border.Style>
@@ -1474,28 +1256,21 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Background="{DynamicResource AppBackgroundBrush}"
-                                                    BorderBrush="{DynamicResource BorderBrush}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="12"
-                                                    Padding="16"
+                                            <m3:CutBorder Style="{StaticResource M3Tile}"
                                                     Margin="0 0 12 12">
                                                 <StackPanel>
-                                                    <TextBlock Text="{Binding Label}"
-                                                               FontSize="11"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    <m3:M3Text Text="{Binding Label}" Style="{StaticResource M3FieldLabel}"/>
                                                     <TextBlock Text="{Binding Value}"
                                                                Margin="0 8 0 0"
-                                                               FontSize="24"
-                                                               FontWeight="Bold"/>
+                                                               FontSize="30"
+                                                               FontWeight="SemiBold" FontFamily="{StaticResource M3FontNumber}" FontStretch="Condensed"/>
                                                     <TextBlock Text="{Binding Hint}"
                                                                Margin="0 8 0 0"
                                                                FontSize="11"
                                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                                TextWrapping="Wrap"/>
                                                 </StackPanel>
-                                            </Border>
+                                            </m3:CutBorder>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -1505,15 +1280,11 @@
                     <TabItem Header="Schema Inspector">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel Margin="0 8 0 0">
-                                <Border Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="12"
-                                        Padding="14">
+                                <Border Style="{StaticResource M3Well}" Padding="14">
                                     <StackPanel>
                                         <TextBlock Text="{Binding SchemaInspector.DisplayName, TargetNullValue=Choose a table}"
-                                                   FontSize="18"
-                                                   FontWeight="Bold"/>
+                                                   FontSize="23"
+                                                   FontWeight="SemiBold" FontFamily="{StaticResource M3FontNumber}" FontStretch="Condensed"/>
                                         <TextBlock Text="{Binding SchemaInspectorSummaryText}"
                                                    Margin="0 8 0 0"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
@@ -1525,7 +1296,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="Columns" Style="{StaticResource ReportBuilderLabelStyle}"/>
+                                <m3:M3Text Text="Columns" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                 <DataGrid ItemsSource="{Binding SchemaInspector.Columns}"
                                           AutoGenerateColumns="False"
                                           CanUserAddRows="False"
@@ -1536,16 +1307,16 @@
                                           GridLinesVisibility="Horizontal"
                                           BorderThickness="0">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Column" Binding="{Binding DisplayName, Mode=OneWay}" Width="*"/>
-                                        <DataGridTextColumn Header="SQL Type" Binding="{Binding SqlDataType, Mode=OneWay}" Width="120"/>
-                                        <DataGridCheckBoxColumn Header="PK" Binding="{Binding IsPrimaryKey, Mode=OneWay}" Width="56"/>
-                                        <DataGridCheckBoxColumn Header="FK" Binding="{Binding IsForeignKey, Mode=OneWay}" Width="56"/>
-                                        <DataGridCheckBoxColumn Header="Nullable" Binding="{Binding IsNullable, Mode=OneWay}" Width="74"/>
-                                        <DataGridTextColumn Header="Samples" Binding="{Binding SampleValuesText, Mode=OneWay}" Width="2*"/>
+                                        <DataGridTextColumn Header="Column" Binding="{Binding DisplayName, Mode=OneWay}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="SQL Type" Binding="{Binding SqlDataType, Mode=OneWay}" Width="120" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridCheckBoxColumn Header="PK" Binding="{Binding IsPrimaryKey, Mode=OneWay}" Width="56" ElementStyle="{StaticResource M3CellTick}" EditingElementStyle="{StaticResource M3CellTickEdit}"/>
+                                        <DataGridCheckBoxColumn Header="FK" Binding="{Binding IsForeignKey, Mode=OneWay}" Width="56" ElementStyle="{StaticResource M3CellTick}" EditingElementStyle="{StaticResource M3CellTickEdit}"/>
+                                        <DataGridCheckBoxColumn Header="Nullable" Binding="{Binding IsNullable, Mode=OneWay}" Width="74" ElementStyle="{StaticResource M3CellTick}" EditingElementStyle="{StaticResource M3CellTickEdit}"/>
+                                        <DataGridTextColumn Header="Samples" Binding="{Binding SampleValuesText, Mode=OneWay}" Width="2*" ElementStyle="{StaticResource M3CellText}"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
 
-                                <TextBlock Text="Relations" Style="{StaticResource ReportBuilderLabelStyle}"/>
+                                <m3:M3Text Text="Relations" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                 <DataGrid ItemsSource="{Binding SchemaInspector.Relations}"
                                           AutoGenerateColumns="False"
                                           CanUserAddRows="False"
@@ -1556,11 +1327,11 @@
                                           GridLinesVisibility="Horizontal"
                                           BorderThickness="0">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Direction" Binding="{Binding Direction, Mode=OneWay}" Width="96"/>
-                                        <DataGridTextColumn Header="Column" Binding="{Binding ColumnName, Mode=OneWay}" Width="*"/>
-                                        <DataGridTextColumn Header="Related Table" Binding="{Binding RelatedTableDisplayName, Mode=OneWay}" Width="*"/>
-                                        <DataGridTextColumn Header="Related Column" Binding="{Binding RelatedColumnName, Mode=OneWay}" Width="*"/>
-                                        <DataGridTextColumn Header="Cardinality" Binding="{Binding CardinalityLabel, Mode=OneWay}" Width="96"/>
+                                        <DataGridTextColumn Header="Direction" Binding="{Binding Direction, Mode=OneWay}" Width="96" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Column" Binding="{Binding ColumnName, Mode=OneWay}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Related Table" Binding="{Binding RelatedTableDisplayName, Mode=OneWay}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Related Column" Binding="{Binding RelatedColumnName, Mode=OneWay}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Cardinality" Binding="{Binding CardinalityLabel, Mode=OneWay}" Width="96" ElementStyle="{StaticResource M3CellText}"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
@@ -1574,25 +1345,25 @@
                     <TabItem Header="Background Runs">
                         <StackPanel Margin="0 8 0 0">
                             <DockPanel Margin="0 0 0 10">
-                                <StackPanel DockPanel.Dock="Left">
-                                    <TextBlock Text="Background Execution" FontSize="16" FontWeight="SemiBold"/>
+                                <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+                                    <Button Content="Refresh"
+                                            Command="{Binding RefreshBackgroundRunsCommand}"
+                                            Style="{StaticResource ReportBuilderSmallButtonStyle}"
+                                            MinWidth="88"
+                                            Margin="0 0 8 0" m3:M3.Icon="refresh"/>
+                                    <Button Content="Queue Current"
+                                            Command="{Binding QueueBackgroundRunCommand}"
+                                            Style="{DynamicResource PrimaryButtonStyle}"
+                                            MinWidth="118"
+                                            Height="38"/>
+                                </WrapPanel>
+                                <StackPanel>
+                                    <m3:M3Text Text="Background Execution" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                                     <TextBlock Text="Queue heavier reports in the background, track progress, and open the result when it is ready."
                                                FontSize="11"
                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                TextWrapping="Wrap"/>
                                 </StackPanel>
-                                <WrapPanel DockPanel.Dock="Right">
-                                    <Button Content="Refresh"
-                                            Command="{Binding RefreshBackgroundRunsCommand}"
-                                            Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                            Width="88"
-                                            Margin="0 0 8 0"/>
-                                    <Button Content="Queue Current"
-                                            Command="{Binding QueueBackgroundRunCommand}"
-                                            Style="{DynamicResource PrimaryButtonStyle}"
-                                            Width="118"
-                                            Height="38"/>
-                                </WrapPanel>
                             </DockPanel>
 
                             <DataGrid ItemsSource="{Binding BackgroundRuns}"
@@ -1606,11 +1377,11 @@
                                       GridLinesVisibility="Horizontal"
                                       BorderThickness="0">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Report" Binding="{Binding ReportName, Mode=OneWay}" Width="2*"/>
-                                    <DataGridTextColumn Header="Status" Binding="{Binding Status, Mode=OneWay}" Width="96"/>
-                                    <DataGridTextColumn Header="Progress" Binding="{Binding ProgressPercent, Mode=OneWay}" Width="86"/>
-                                    <DataGridTextColumn Header="Rows" Binding="{Binding RowCount, Mode=OneWay}" Width="72"/>
-                                    <DataGridTextColumn Header="Summary" Binding="{Binding Summary, Mode=OneWay}" Width="2*"/>
+                                    <DataGridTextColumn Header="Report" Binding="{Binding ReportName, Mode=OneWay}" Width="2*" ElementStyle="{StaticResource M3CellText}"/>
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Status, Mode=OneWay}" Width="96" ElementStyle="{StaticResource M3CellText}"/>
+                                    <DataGridTextColumn Header="Progress" Binding="{Binding ProgressPercent, Mode=OneWay}" Width="86" ElementStyle="{StaticResource M3CellText}"/>
+                                    <DataGridTextColumn Header="Rows" Binding="{Binding RowCount, Mode=OneWay}" Width="72" ElementStyle="{StaticResource M3CellText}"/>
+                                    <DataGridTextColumn Header="Summary" Binding="{Binding Summary, Mode=OneWay}" Width="2*" ElementStyle="{StaticResource M3CellText}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
 
@@ -1619,7 +1390,7 @@
                                         Command="{Binding OpenBackgroundRunResultCommand}"
                                         IsEnabled="{Binding CanOpenSelectedBackgroundRun}"
                                         Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                        Width="104"
+                                        MinWidth="104"
                                         Margin="0 0 8 0"/>
                                 <TextBlock Text="{Binding SelectedBackgroundRun.ErrorMessage}"
                                            VerticalAlignment="Center"
@@ -1630,17 +1401,13 @@
                     </TabItem>
                 </TabControl>
             </Grid>
-        </Border>
+        </m3:CutBorder>
 
         <Grid Grid.ColumnSpan="3"
               Panel.ZIndex="24"
-              Background="#700E0E0E"
+              Background="{StaticResource M3FieldFill}"
               Visibility="{Binding IsRowDetailsOpen, Converter={StaticResource BoolToVis}}">
-            <Border Background="{DynamicResource CardBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="18"
-                    Padding="20"
+            <m3:CutBorder Style="{StaticResource CardStyle}" Padding="20"
                     Margin="48"
                     MaxWidth="820"
                     MaxHeight="760"
@@ -1653,24 +1420,14 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <DockPanel Grid.Row="0">
-                        <StackPanel DockPanel.Dock="Left">
-                            <TextBlock Text="{Binding RowDetailsTitle}"
-                                       FontSize="20"
-                                       FontWeight="Bold"/>
-                            <TextBlock Text="Review the selected row values, then drill into the raw rows if this is a grouped summary."
-                                       Margin="0 6 0 0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap"/>
-                        </StackPanel>
+                    <m3:PageHead Grid.Row="0" Title="{Binding RowDetailsTitle}"
+                                 Subtitle="Review the selected row values, then drill into the raw rows if this is a grouped summary." Style="{StaticResource M3PanelHead}">
                         <Button Content="Close"
-                                DockPanel.Dock="Right"
                                 Command="{Binding CloseRowDetailsCommand}"
                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                Width="82"
+                                MinWidth="82"
                                 Height="36"/>
-                    </DockPanel>
+                    </m3:PageHead>
 
                     <DataGrid Grid.Row="1"
                               ItemsSource="{Binding RowDetails}"
@@ -1683,8 +1440,8 @@
                               GridLinesVisibility="Horizontal"
                               BorderThickness="0">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Field" Binding="{Binding Label, Mode=OneWay}" Width="2*"/>
-                            <DataGridTextColumn Header="Value" Binding="{Binding Value, Mode=OneWay}" Width="3*"/>
+                            <DataGridTextColumn Header="Field" Binding="{Binding Label, Mode=OneWay}" Width="2*" ElementStyle="{StaticResource M3CellText}"/>
+                            <DataGridTextColumn Header="Value" Binding="{Binding Value, Mode=OneWay}" Width="3*" ElementStyle="{StaticResource M3CellText}"/>
                         </DataGrid.Columns>
                     </DataGrid>
 
@@ -1694,28 +1451,24 @@
                                 Command="{Binding DrillDownCommand}"
                                 IsEnabled="{Binding CanDrillDown}"
                                 Style="{DynamicResource PrimaryButtonStyle}"
-                                Width="110"
+                                MinWidth="110"
                                 Height="38"
                                 Margin="0 0 8 0"/>
                         <Button Content="Close"
                                 Command="{Binding CloseRowDetailsCommand}"
                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                Width="82"
+                                MinWidth="82"
                                 Height="38"/>
                     </WrapPanel>
                 </Grid>
-            </Border>
+            </m3:CutBorder>
         </Grid>
 
         <Grid Grid.ColumnSpan="3"
               Panel.ZIndex="30"
-              Background="#800E0E0E"
+              Background="{StaticResource M3FieldFill}"
               Visibility="{Binding IsDesignerPopupOpen, Converter={StaticResource BoolToVis}}">
-            <Border Background="{DynamicResource CardBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="20"
-                    Padding="22"
+            <m3:CutBorder Style="{StaticResource CardStyle}" Padding="22"
                     Margin="28"
                     MaxWidth="1380"
                     MaxHeight="900"
@@ -1729,24 +1482,14 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <DockPanel Grid.Row="0">
-                        <StackPanel DockPanel.Dock="Left" MaxWidth="760">
-                            <TextBlock Text="Relation Designer"
-                                       FontSize="22"
-                                       FontWeight="Bold"/>
-                            <TextBlock Text="Pick a source table and a target table, drag one column onto the other, then save the relation."
-                                       Margin="0 6 0 0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap"/>
-                        </StackPanel>
+                    <m3:PageHead Grid.Row="0" Title="Relation Designer"
+                                 Subtitle="Pick a source table and a target table, drag one column onto the other, then save the relation." Style="{StaticResource M3PanelHead}">
                         <Button Content="Close"
-                                DockPanel.Dock="Right"
                                 Command="{Binding CloseDesignerPopupCommand}"
                                 Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                Width="82"
+                                MinWidth="82"
                                 Height="36"/>
-                    </DockPanel>
+                    </m3:PageHead>
 
                     <Grid Grid.Row="1" Margin="0 16 0 0">
                         <Grid.ColumnDefinitions>
@@ -1755,17 +1498,10 @@
                             <ColumnDefinition Width="280"/>
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0"
-                                Background="{DynamicResource CardHighlightBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="12"
+                        <Border Style="{StaticResource M3Well}" Grid.Column="0"
                                 Padding="14">
                             <StackPanel>
-                                <TextBlock Text="Live Draft"
-                                           FontSize="11"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                <m3:M3Text Text="Live Draft" Style="{StaticResource M3FieldLabel}"/>
                                 <TextBlock Text="{Binding DesignerRelationPreviewText, Mode=OneWay}"
                                            Margin="0 6 0 0"
                                            FontSize="14"
@@ -1773,11 +1509,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Column="2"
-                                Background="{DynamicResource AppBackgroundBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="12"
+                        <Border Style="{StaticResource M3Well}" Grid.Column="2"
                                 Padding="14">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -1786,15 +1518,13 @@
                                     <ColumnDefinition Width="180"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Link Name"
-                                               Style="{StaticResource ReportBuilderLabelStyle}"
-                                               Margin="0 0 0 5"/>
+                                    <m3:M3Text Text="Link Name"
+                                               Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                     <TextBox Text="{Binding DesignerLinkName, UpdateSourceTrigger=PropertyChanged}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Join Type"
-                                               Style="{StaticResource ReportBuilderLabelStyle}"
-                                               Margin="0 0 0 5"/>
+                                    <m3:M3Text Text="Join Type"
+                                               Margin="0 0 0 5" Style="{StaticResource ReportBuilderLabelStyle}"/>
                                     <ComboBox ItemsSource="{Binding JoinTypeOptions}"
                                               SelectedItem="{Binding SelectedJoinType, Mode=TwoWay}"
                                               DisplayMemberPath="DisplayName"
@@ -1813,16 +1543,11 @@
                             <ColumnDefinition Width="220"/>
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0"
-                                Background="{DynamicResource AppBackgroundBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="14"
+                        <Border Style="{StaticResource M3Well}" Grid.Column="0"
                                 Padding="12">
                             <StackPanel>
-                                <TextBlock Text="Source Tables"
-                                           FontWeight="SemiBold"
-                                           Margin="0 0 0 10"/>
+                                <m3:M3Text Text="Source Tables"
+                                           Margin="0 0 0 10" Style="{StaticResource M3SectionTitle}"/>
                                 <TextBlock Text="Choose the table you are linking from."
                                            Margin="0 0 0 10"
                                            FontSize="11"
@@ -1847,11 +1572,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Column="2"
-                                Background="{DynamicResource AppBackgroundBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="16"
+                        <Border Style="{StaticResource M3Well}" Grid.Column="2"
                                 Padding="12">
                             <Canvas x:Name="RelationCanvas"
                                     MinHeight="520"
@@ -1878,25 +1599,20 @@
                                          Visibility="Collapsed"
                                          IsHitTestVisible="False"/>
 
-                                <Border x:Name="SourceTableCard"
+                                <Border Style="{StaticResource M3Well}" x:Name="SourceTableCard"
                                         Width="300"
                                         Canvas.Left="36"
                                         Canvas.Top="32"
-                                        Background="{DynamicResource CardBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="16"
                                         Loaded="RelationVisual_Loaded"
-                                        SizeChanged="RelationVisual_SizeChanged">
+                                        SizeChanged="RelationVisual_SizeChanged" Padding="0">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="*"/>
                                         </Grid.RowDefinitions>
                                         <Border Grid.Row="0"
-                                                Background="{DynamicResource CardHighlightBrush}"
+                                                Background="{StaticResource M3WellFill}"
                                                 Padding="12"
-                                                CornerRadius="16 16 0 0"
                                                 Cursor="SizeAll"
                                                 MouseLeftButtonDown="RelationCardHeader_MouseLeftButtonDown"
                                                 MouseMove="RelationCardHeader_MouseMove"
@@ -1907,8 +1623,8 @@
                                                            FontSize="10"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"/>
                                                 <TextBlock Text="{Binding SelectedDesignerSourceTable.DisplayName, Mode=OneWay, TargetNullValue=Choose a source table}"
-                                                           FontSize="15"
-                                                           FontWeight="SemiBold"/>
+                                                           FontSize="19"
+                                                           FontWeight="SemiBold" FontFamily="{StaticResource M3FontNumber}" FontStretch="Condensed"/>
                                                 <TextBlock Text="{Binding SelectedDesignerSourceTable.Key, Mode=OneWay, TargetNullValue=No table selected}"
                                                            FontSize="10"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"/>
@@ -1948,25 +1664,20 @@
                                     </Grid>
                                 </Border>
 
-                                <Border x:Name="TargetTableCard"
+                                <Border Style="{StaticResource M3Well}" x:Name="TargetTableCard"
                                         Width="300"
                                         Canvas.Left="470"
                                         Canvas.Top="132"
-                                        Background="{DynamicResource CardBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="16"
                                         Loaded="RelationVisual_Loaded"
-                                        SizeChanged="RelationVisual_SizeChanged">
+                                        SizeChanged="RelationVisual_SizeChanged" Padding="0">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="*"/>
                                         </Grid.RowDefinitions>
                                         <Border Grid.Row="0"
-                                                Background="{DynamicResource CardHighlightBrush}"
+                                                Background="{StaticResource M3WellFill}"
                                                 Padding="12"
-                                                CornerRadius="16 16 0 0"
                                                 Cursor="SizeAll"
                                                 MouseLeftButtonDown="RelationCardHeader_MouseLeftButtonDown"
                                                 MouseMove="RelationCardHeader_MouseMove"
@@ -1977,8 +1688,8 @@
                                                            FontSize="10"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"/>
                                                 <TextBlock Text="{Binding SelectedDesignerTargetTable.DisplayName, Mode=OneWay, TargetNullValue=Choose a target table}"
-                                                           FontSize="15"
-                                                           FontWeight="SemiBold"/>
+                                                           FontSize="19"
+                                                           FontWeight="SemiBold" FontFamily="{StaticResource M3FontNumber}" FontStretch="Condensed"/>
                                                 <TextBlock Text="{Binding SelectedDesignerTargetTable.Key, Mode=OneWay, TargetNullValue=No table selected}"
                                                            FontSize="10"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"/>
@@ -2020,16 +1731,11 @@
                             </Canvas>
                         </Border>
 
-                        <Border Grid.Column="4"
-                                Background="{DynamicResource AppBackgroundBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="14"
+                        <Border Style="{StaticResource M3Well}" Grid.Column="4"
                                 Padding="12">
                             <StackPanel>
-                                <TextBlock Text="Target Tables"
-                                           FontWeight="SemiBold"
-                                           Margin="0 0 0 10"/>
+                                <m3:M3Text Text="Target Tables"
+                                           Margin="0 0 0 10" Style="{StaticResource M3SectionTitle}"/>
                                 <TextBlock Text="Choose the table you are linking to."
                                            Margin="0 0 0 10"
                                            FontSize="11"
@@ -2061,18 +1767,13 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0"
-                                Background="{DynamicResource AppBackgroundBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="12"
+                        <Border Style="{StaticResource M3Well}" Grid.Column="0"
                                 Padding="12"
                                 Margin="0 0 16 0">
                             <DockPanel>
-                                <TextBlock Text="Designer Status"
-                                           FontWeight="SemiBold"
+                                <m3:M3Text Text="Designer Status"
                                            Margin="0 0 12 0"
-                                           DockPanel.Dock="Left"/>
+                                           DockPanel.Dock="Left" Style="{StaticResource M3SectionTitle}"/>
                                 <TextBlock Text="{Binding DesignerStatus, Mode=OneWay}"
                                            Foreground="{Binding DesignerStatusBrush, Mode=OneWay}"
                                            TextWrapping="Wrap"/>
@@ -2084,24 +1785,24 @@
                             <Button Content="New Link"
                                     Command="{Binding StartNewLinkCommand}"
                                     Style="{StaticResource ReportBuilderSmallButtonStyle}"
-                                    Width="110"
+                                    MinWidth="110"
                                     Margin="0 0 8 0"/>
                             <Button Content="Save Link"
                                     Command="{Binding SaveLinkCommand}"
                                     Style="{DynamicResource PrimaryButtonStyle}"
-                                    Width="120"
+                                    MinWidth="120"
                                     Height="38"
                                     Margin="0 0 8 0"/>
                             <Button Content="Delete Selected"
                                     Command="{Binding DeleteLinkCommand}"
                                     IsEnabled="{Binding HasSelectedCustomLink, Mode=OneWay}"
                                     Style="{DynamicResource SecondaryButtonStyle}"
-                                    Width="132"
+                                    MinWidth="130"
                                     Height="38"/>
                         </WrapPanel>
                     </Grid>
                 </Grid>
-            </Border>
+            </m3:CutBorder>
         </Grid>
     </Grid>
 </UserControl>

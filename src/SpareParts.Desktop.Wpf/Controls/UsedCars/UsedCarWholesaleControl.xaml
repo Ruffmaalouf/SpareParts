@@ -1,6 +1,7 @@
 <UserControl x:Class="SpareParts.Desktop.Wpf.UsedCarWholesaleControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="clr-namespace:SpareParts.Desktop.Wpf;assembly=SpareParts.Desktop.Controls"
              xmlns:primitives="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -8,19 +9,12 @@
     <UserControl.Resources>
         <Style TargetType="ComboBox" BasedOn="{StaticResource AccountingComboBoxStyle}"/>
 
-        <Style x:Key="WholesaleShellPanelStyle" TargetType="Border">
+        <Style x:Key="WholesaleShellPanelStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
             <Setter Property="Padding" Value="12"/>
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="4"/>
         </Style>
 
-        <Style x:Key="WholesaleLabelStyle" TargetType="TextBlock">
+        <Style x:Key="WholesaleLabelStyle" TargetType="m3:M3Text" BasedOn="{StaticResource M3FieldLabel}">
             <Setter Property="Margin" Value="0 0 0 4"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         </Style>
 
         <Style x:Key="WholesaleSectionLabelStyle" TargetType="TextBlock">
@@ -45,99 +39,22 @@
             <Setter Property="Padding" Value="2"/>
         </Style>
 
-        <Style x:Key="WholesaleListBoxItemStyle" TargetType="ListBoxItem">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Style x:Key="WholesaleListBoxItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource M3WellItem}">
             <Setter Property="Padding" Value="4"/>
             <Setter Property="Margin" Value="0 0 0 2"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="ItemBorder"
-                                Background="Transparent"
-                                BorderBrush="Transparent"
-                                BorderThickness="1"
-                                CornerRadius="3"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource CardHighlightBrush}"/>
-                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource CardHighlightBrush}"/>
-                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
-        <Style x:Key="WholesaleDataGridStyle" TargetType="DataGrid">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="RowBackground" Value="{DynamicResource CardBackgroundBrush}"/>
-            <Setter Property="AlternatingRowBackground" Value="{DynamicResource CardHighlightBrush}"/>
-            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource CardBorderBrush}"/>
-            <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource CardBorderBrush}"/>
-            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
-            <Setter Property="ColumnHeaderHeight" Value="34"/>
+        <Style x:Key="WholesaleDataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
             <Setter Property="RowHeight" Value="34"/>
         </Style>
 
-        <Style x:Key="WholesaleDataGridCellStyle" TargetType="DataGridCell">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="10 6"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="DataGridCell">
-                        <Border Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}">
-                            <ContentPresenter Margin="{TemplateBinding Padding}"
-                                              VerticalAlignment="Center"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource CardHighlightBrush}"/>
-                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-                </Trigger>
-            </Style.Triggers>
+        <Style x:Key="WholesaleDataGridCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
         </Style>
 
-        <Style x:Key="WholesaleDataGridRowStyle" TargetType="DataGridRow">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource CardHighlightBrush}"/>
-                </Trigger>
-                <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource CardHighlightBrush}"/>
-                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-                </Trigger>
-            </Style.Triggers>
+        <Style x:Key="WholesaleDataGridRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
         </Style>
 
-        <Style x:Key="WholesaleDataGridHeaderStyle" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="{DynamicResource CardHighlightBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
-            <Setter Property="BorderThickness" Value="0 0 0 1"/>
-            <Setter Property="Padding" Value="10 8"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+        <Style x:Key="WholesaleDataGridHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
         </Style>
 
         <Style x:Key="WholesaleGridTextStyle" TargetType="TextBlock">
@@ -159,8 +76,7 @@
                         <Border x:Name="DateTextBorder"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="3">
+                                BorderThickness="{TemplateBinding BorderThickness}">
                             <ScrollViewer x:Name="PART_ContentHost"
                                           Margin="{TemplateBinding Padding}"/>
                         </Border>
@@ -192,7 +108,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0"
+        <m3:CutBorder Grid.Row="0"
                 Margin="0 0 0 10"
                 Style="{StaticResource SectionPanelStyle}">
             <DockPanel LastChildFill="True">
@@ -200,44 +116,42 @@
                     <Button Content="Refresh"
                             Command="{Binding LoadCommand}"
                             Style="{StaticResource SecondaryButtonStyle}"
-                            Width="96"
-                            Margin="0 0 8 0"/>
+                            MinWidth="96"
+                            Margin="0 0 8 0" m3:M3.Icon="refresh"/>
                     <Button Content="Reset"
                             Command="{Binding ResetCommand}"
                             Style="{StaticResource SecondaryButtonStyle}"
-                            Width="86"
+                            MinWidth="86"
                             Margin="0 0 8 0"/>
                     <Button Content="Record Sale"
                             Command="{Binding SubmitCommand}"
                             Style="{StaticResource PrimaryButtonStyle}"
-                            Width="124"/>
+                            MinWidth="124"/>
                 </StackPanel>
 
                 <StackPanel>
-                    <TextBlock Text="Used Car Wholesale"
-                               FontSize="18"
-                               FontWeight="SemiBold"/>
+                    <m3:M3Text Text="Used Car Wholesale" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                     <StackPanel Orientation="Horizontal" Margin="0 3 0 0">
                         <TextBlock Text="{Binding ScreenSummary}"
                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
                         <TextBlock Text="  |  "
                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
                         <TextBlock Text="{Binding Status}"
-                                   Foreground="{Binding StatusBrush}"
+                                   Foreground="{Binding StatusBrush, Converter={StaticResource M3Tone}}"
                                    FontWeight="SemiBold"/>
                     </StackPanel>
                 </StackPanel>
             </DockPanel>
-        </Border>
+        </m3:CutBorder>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="300"/>
-                <ColumnDefinition Width="1.15*"/>
-                <ColumnDefinition Width="1.35*"/>
+                <ColumnDefinition Width="262"/>
+                <ColumnDefinition Width="1.2*"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0"
+            <m3:CutBorder Grid.Column="0"
                     Style="{StaticResource CardStyle}"
                     Margin="0 0 10 0">
                 <Grid>
@@ -247,9 +161,8 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Margin="0 0 0 10">
-                        <TextBlock Text="AVAILABLE CARS"
-                                   Style="{StaticResource SectionHeaderTextStyle}"
-                                   Margin="0 0 0 4"/>
+                        <m3:M3Text Text="AVAILABLE CARS"
+                                   Margin="0 0 0 4" Style="{StaticResource M3SectionTitle}"/>
                         <TextBlock Text="Sold cars are removed from this list after posting."
                                    Margin="0 3 0 0"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
@@ -286,24 +199,22 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </Grid>
-            </Border>
+            </m3:CutBorder>
 
-            <Border Grid.Column="1"
+            <m3:CutBorder Grid.Column="1"
                     Style="{StaticResource CardStyle}"
                     Margin="0 0 10 0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="Wholesale Ticket"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+                        <m3:M3Text Text="Wholesale Ticket" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                         <TextBlock Text="{Binding SelectedCarSummary}"
                                    Margin="0 4 0 12"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
 
-                        <Border Style="{StaticResource SectionPanelStyle}" Margin="0 0 0 14">
+                        <m3:CutBorder Style="{StaticResource SectionPanelStyle}" Margin="0 0 0 14">
                             <StackPanel>
-                                <TextBlock Text="DEAL SUMMARY" Style="{StaticResource SectionHeaderTextStyle}"/>
+                                <m3:M3Text Text="DEAL SUMMARY" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 12"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -311,20 +222,20 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Margin="0 0 8 0">
-                                        <TextBlock Text="Loaded Cost" Style="{StaticResource WholesaleLabelStyle}"/>
+                                        <m3:M3Text Text="Loaded Cost" Style="{StaticResource WholesaleLabelStyle}"/>
                                         <TextBlock Text="{Binding LoadedCostLabel}" Style="{StaticResource WholesaleMetricTextStyle}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Margin="8 0 8 0">
-                                        <TextBlock Text="Repair Total" Style="{StaticResource WholesaleLabelStyle}"/>
+                                        <m3:M3Text Text="Repair Total" Style="{StaticResource WholesaleLabelStyle}"/>
                                         <TextBlock Text="{Binding RepairTotalLabel}" Style="{StaticResource WholesaleMetricTextStyle}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Margin="8 0 0 0">
-                                        <TextBlock Text="Result" Style="{StaticResource WholesaleLabelStyle}"/>
+                                        <m3:M3Text Text="Result" Style="{StaticResource WholesaleLabelStyle}"/>
                                         <TextBlock Text="{Binding ProjectedProfitLossLabel}" Style="{StaticResource WholesaleMetricTextStyle}"/>
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>
-                        </Border>
+                        </m3:CutBorder>
 
                         <!-- Two-column grouped layout: Buyer/Money on the left, Condition/Repairs/Notes on the right -->
                         <Grid>
@@ -335,27 +246,24 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0">
-                                <Border Style="{StaticResource SectionPanelStyle}" Margin="0 0 0 14">
+                                <m3:CutBorder Style="{StaticResource SectionPanelStyle}" Margin="0 0 0 14">
                                     <StackPanel>
-                                        <TextBlock Text="BUYER" Style="{StaticResource SectionHeaderTextStyle}"/>
+                                        <m3:M3Text Text="BUYER" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 12"/>
                                         <Grid Margin="0 0 0 12">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="1.1*"/>
-                                                <ColumnDefinition Width="0.8*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Margin="0 0 8 0">
-                                                <TextBlock Text="Customer" Style="{StaticResource WholesaleLabelStyle}"/>
+                                                <m3:M3Text Text="Customer" Style="{StaticResource WholesaleLabelStyle}"/>
                                                 <ComboBox ItemsSource="{Binding Customers}"
                                                           SelectedValuePath="Id"
                                                           DisplayMemberPath="Name"
                                                           SelectedValue="{Binding SelectedCustomerId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Margin="8 0 0 0">
-                                                <TextBlock Text="Sale Date" Style="{StaticResource WholesaleLabelStyle}"/>
-                                                <DatePicker SelectedDate="{Binding SaleDate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                            SelectedDateFormat="Short"
-                                                            Style="{StaticResource WholesaleDatePickerStyle}"
-                                                            Height="38"/>
+                                                <m3:SaleDatePickerControl Label="Sale date" DisplayFormat="d MMM yyyy"
+                                                                               SelectedDate="{Binding SaleDate, Mode=TwoWay}"/>
                                             </StackPanel>
                                         </Grid>
 
@@ -365,52 +273,52 @@
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Margin="0 0 8 0">
-                                                <TextBlock Text="Buyer Name" Style="{StaticResource WholesaleLabelStyle}"/>
+                                                <m3:M3Text Text="Buyer Name" Style="{StaticResource WholesaleLabelStyle}"/>
                                                 <TextBox Text="{Binding BuyerName, UpdateSourceTrigger=PropertyChanged}"
                                                          Height="38"/>
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Margin="8 0 0 0">
-                                                <TextBlock Text="Buyer Phone" Style="{StaticResource WholesaleLabelStyle}"/>
+                                                <m3:M3Text Text="Buyer Phone" Style="{StaticResource WholesaleLabelStyle}"/>
                                                 <TextBox Text="{Binding BuyerPhone, UpdateSourceTrigger=PropertyChanged}"
                                                          Height="38"/>
                                             </StackPanel>
                                         </Grid>
                                     </StackPanel>
-                                </Border>
+                                </m3:CutBorder>
 
-                                <Border Style="{StaticResource SectionPanelStyle}">
+                                <m3:CutBorder Style="{StaticResource SectionPanelStyle}">
                                     <StackPanel>
-                                        <TextBlock Text="MONEY" Style="{StaticResource SectionHeaderTextStyle}"/>
+                                        <m3:M3Text Text="MONEY" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 12"/>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="0.75*"/>
+                                                <ColumnDefinition Width="96"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Margin="0 0 8 0">
-                                                <TextBlock Text="Currency" Style="{StaticResource WholesaleLabelStyle}"/>
+                                                <m3:M3Text Text="Currency" Style="{StaticResource WholesaleLabelStyle}"/>
                                                 <ComboBox ItemsSource="{Binding CurrencyOptions}"
                                                           SelectedItem="{Binding CurrencyCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Margin="8 0 8 0">
-                                                <TextBlock Text="Sale Price" Style="{StaticResource WholesaleLabelStyle}"/>
+                                                <m3:M3Text Text="Sale Price" Style="{StaticResource WholesaleLabelStyle}"/>
                                                 <TextBox Text="{Binding SalePriceText, UpdateSourceTrigger=PropertyChanged}"
                                                          Height="38"/>
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" Margin="8 0 0 0">
-                                                <TextBlock Text="Paid Amount" Style="{StaticResource WholesaleLabelStyle}"/>
+                                                <m3:M3Text Text="Paid Amount" Style="{StaticResource WholesaleLabelStyle}"/>
                                                 <TextBox Text="{Binding PaidAmountText, UpdateSourceTrigger=PropertyChanged}"
                                                          Height="38"/>
                                             </StackPanel>
                                         </Grid>
                                     </StackPanel>
-                                </Border>
+                                </m3:CutBorder>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
-                                <Border Style="{StaticResource SectionPanelStyle}" Margin="0 0 0 14">
+                                <m3:CutBorder Style="{StaticResource SectionPanelStyle}" Margin="0 0 0 14">
                                     <StackPanel>
-                                        <TextBlock Text="CONDITION" Style="{StaticResource SectionHeaderTextStyle}"/>
+                                        <m3:M3Text Text="CONDITION" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 12"/>
                                         <Grid Margin="0 0 0 8">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
@@ -430,35 +338,38 @@
                                         <TextBlock Text="{Binding SaleConditionLabel}"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </StackPanel>
-                                </Border>
+                                </m3:CutBorder>
 
-                                <Border Style="{StaticResource SectionPanelStyle}" Margin="0 0 0 14">
+                                <m3:CutBorder Style="{StaticResource SectionPanelStyle}" Margin="0 0 0 14">
                                     <StackPanel IsEnabled="{Binding IsRepairListEnabled}">
-                                        <TextBlock Text="REPAIR ITEMS" Style="{StaticResource SectionHeaderTextStyle}"/>
+                                        <m3:M3Text Text="REPAIR ITEMS" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 12"/>
                                         <Grid Margin="0 0 0 8">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="110"/>
-                                                <ColumnDefinition Width="72"/>
-                                                <ColumnDefinition Width="72"/>
+                                                                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBox Grid.Column="0"
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+                                            <TextBox Grid.ColumnSpan="3"
                                                      Text="{Binding RepairDescription, UpdateSourceTrigger=PropertyChanged}"
                                                      Height="36"
-                                                     Margin="0 0 6 0"
+                                                     Margin="0 0 0 8" m3:M3.Hint="What was repaired"
                                                      ToolTip="Repair description"/>
-                                            <TextBox Grid.Column="1"
+                                            <TextBox Grid.Row="1" Grid.Column="0"
                                                      Text="{Binding RepairPriceText, UpdateSourceTrigger=PropertyChanged}"
                                                      Height="36"
-                                                     Margin="6 0"
+                                                     Margin="0 0 6 0"
                                                      ToolTip="Repair price"/>
-                                            <Button Grid.Column="2"
+                                            <Button Grid.Row="1" Grid.Column="1"
                                                     Content="Add"
                                                     Command="{Binding AddRepairItemCommand}"
                                                     Style="{StaticResource SecondaryButtonStyle}"
                                                     Height="36"
                                                     Margin="6 0"/>
-                                            <Button Grid.Column="3"
+                                            <Button Grid.Row="1" Grid.Column="2"
                                                     Content="Clear"
                                                     Command="{Binding ClearRepairItemsCommand}"
                                                     Style="{StaticResource SecondaryButtonStyle}"
@@ -500,23 +411,23 @@
                                             </DataGrid.Columns>
                                         </DataGrid>
                                     </StackPanel>
-                                </Border>
+                                </m3:CutBorder>
 
-                                <Border Style="{StaticResource SectionPanelStyle}">
+                                <m3:CutBorder Style="{StaticResource SectionPanelStyle}">
                                     <StackPanel>
-                                        <TextBlock Text="PAYMENT NOTES" Style="{StaticResource SectionHeaderTextStyle}"/>
+                                        <m3:M3Text Text="PAYMENT NOTES" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 12"/>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="0.8*"/>
                                                 <ColumnDefinition Width="1.2*"/>
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Margin="0 0 8 0">
-                                                <TextBlock Text="Payment Method" Style="{StaticResource WholesaleLabelStyle}"/>
+                                                <m3:M3Text Text="Payment Method" Style="{StaticResource WholesaleLabelStyle}"/>
                                                 <TextBox Text="{Binding PaymentMethod, UpdateSourceTrigger=PropertyChanged}"
                                                          Height="38"/>
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Margin="8 0 0 0">
-                                                <TextBlock Text="Notes" Style="{StaticResource WholesaleLabelStyle}"/>
+                                                <m3:M3Text Text="Notes" Style="{StaticResource WholesaleLabelStyle}"/>
                                                 <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
                                                          MinHeight="68"
                                                          AcceptsReturn="True"
@@ -525,14 +436,14 @@
                                             </StackPanel>
                                         </Grid>
                                     </StackPanel>
-                                </Border>
+                                </m3:CutBorder>
                             </StackPanel>
                         </Grid>
                     </StackPanel>
                 </ScrollViewer>
-            </Border>
+            </m3:CutBorder>
 
-            <Border Grid.Column="2"
+            <m3:CutBorder Grid.Column="2"
                     Style="{StaticResource CardStyle}">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -541,9 +452,8 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Margin="0 0 0 10">
-                        <TextBlock Text="RECENT WHOLESALE SALES"
-                                   Style="{StaticResource SectionHeaderTextStyle}"
-                                   Margin="0 0 0 4"/>
+                        <m3:M3Text Text="RECENT WHOLESALE SALES"
+                                   Margin="0 0 0 4" Style="{StaticResource M3SectionTitle}"/>
                         <TextBlock Text="Posted sales, parts-only flags, payment status, and repair exposure."
                                    Margin="0 3 0 0"
                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
@@ -588,7 +498,7 @@
                                                 Width="84"/>
                             <DataGridCheckBoxColumn Header="Parts"
                                                     Binding="{Binding IsForParts, Mode=OneWay}"
-                                                    Width="62"/>
+                                                    Width="62" ElementStyle="{StaticResource M3CellTick}" EditingElementStyle="{StaticResource M3CellTickEdit}"/>
                             <DataGridTextColumn Header="Repairs"
                                                 Binding="{Binding RepairTotalAmount, Mode=OneWay, StringFormat={}{0:N2}}"
                                                 ElementStyle="{StaticResource WholesaleGridTextStyle}"
@@ -600,7 +510,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
-            </Border>
+            </m3:CutBorder>
         </Grid>
     </Grid>
 </UserControl>

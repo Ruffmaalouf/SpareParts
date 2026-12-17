@@ -1,6 +1,7 @@
 <UserControl x:Class="SpareParts.Desktop.Wpf.DeadStockResurrectionControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="clr-namespace:SpareParts.Desktop.Wpf;assembly=SpareParts.Desktop.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -9,33 +10,10 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-        <Style x:Key="DeadStockListBoxItemStyle" TargetType="ListBoxItem">
+        <Style x:Key="DeadStockListBoxItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource M3WellItem}">
             <Setter Property="Margin" Value="0 0 0 8"/>
-            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Padding" Value="12"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Root"
-                                Padding="12"
-                                Background="{DynamicResource AppBackgroundBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="8">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource CardHighlightBrush}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
     </UserControl.Resources>
 
@@ -45,17 +23,13 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0"
+        <m3:CutBorder Style="{StaticResource CardStyle}" Grid.Row="0"
                 Margin="0 0 0 14"
-                Padding="14"
-                Background="{DynamicResource CardBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1"
-                CornerRadius="10">
+                Padding="14">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left">
                     <TextBlock Text="{Binding Status}"
-                               Foreground="{Binding StatusBrush}"
+                               Foreground="{Binding StatusBrush, Converter={StaticResource M3Tone}}"
                                FontWeight="SemiBold"/>
                     <TextBlock Text="{Binding ThresholdSummary}"
                                Margin="0 4 0 0"
@@ -67,20 +41,18 @@
                             Orientation="Horizontal"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center">
-                    <TextBlock Text="Days"
+                    <m3:M3Text Text="Days"
                                VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Margin="0 0 8 0"/>
+                               Margin="0 0 8 0" Style="{StaticResource M3FieldLabel}"/>
                     <TextBox Text="{Binding MinDormantDays, UpdateSourceTrigger=PropertyChanged}"
                              Width="70"
                              Height="34"
                              Padding="8 0"
                              VerticalContentAlignment="Center"
                              Margin="0 0 12 0"/>
-                    <TextBlock Text="Rows"
+                    <m3:M3Text Text="Rows"
                                VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Margin="0 0 8 0"/>
+                               Margin="0 0 8 0" Style="{StaticResource M3FieldLabel}"/>
                     <TextBox Text="{Binding Take, UpdateSourceTrigger=PropertyChanged}"
                              Width="58"
                              Height="34"
@@ -90,11 +62,11 @@
                     <Button Content="Refresh"
                             Command="{Binding RefreshCommand}"
                             Style="{StaticResource PrimaryButtonStyle}"
-                            Width="110"
-                            Height="36"/>
+                            MinWidth="110"
+                            Height="36" m3:M3.Icon="refresh"/>
                 </StackPanel>
             </DockPanel>
-        </Border>
+        </m3:CutBorder>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
@@ -103,12 +75,8 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0"
-                    Padding="16"
-                    Background="{DynamicResource CardBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12">
+            <m3:CutBorder Style="{StaticResource CardStyle}" Grid.Column="0"
+                    Padding="16">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -117,9 +85,7 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Margin="0 0 0 14">
-                        <TextBlock Text="Aged Stock Queue"
-                                   FontSize="18"
-                                   FontWeight="Bold"/>
+                        <m3:M3Text Text="Aged Stock Queue" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                         <TextBlock Text="Parts with on-hand inventory and no recent movement."
                                    Margin="0 4 0 0"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
@@ -131,7 +97,7 @@
                              Padding="12 0"
                              Margin="0 0 0 12"
                              VerticalContentAlignment="Center"
-                             Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"/>
+                             Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" m3:M3.Hint="Search…"/>
 
                     <ListBox Grid.Row="2"
                              ItemsSource="{Binding FilteredItems}"
@@ -149,16 +115,15 @@
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
                                     <DockPanel Grid.Row="0">
-                                        <TextBlock DockPanel.Dock="Left"
-                                                   Text="{Binding PartName}"
-                                                   FontWeight="SemiBold"
-                                                   TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
                                         <TextBlock DockPanel.Dock="Right"
                                                    Text="{Binding DormancyLabel}"
                                                    Foreground="{DynamicResource AccentBrush}"
                                                    FontWeight="SemiBold"
-                                                   Margin="10 0 0 0"/>
+                                                   Margin="10 0 0 0" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="{Binding PartName}"
+                                                   FontWeight="SemiBold"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
                                     </DockPanel>
                                     <TextBlock Grid.Row="1"
                                                Text="{Binding DisplayCode, StringFormat=Code {0}}"
@@ -166,23 +131,22 @@
                                                FontSize="12"
                                                Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     <DockPanel Grid.Row="2" Margin="0 8 0 0">
-                                        <TextBlock DockPanel.Dock="Left"
-                                                   Text="{Binding StockValueLabel}"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                                   FontWeight="SemiBold"/>
                                         <TextBlock DockPanel.Dock="Right"
                                                    Text="{Binding PrimaryAction}"
                                                    Foreground="{DynamicResource AccentBrush}"
                                                    FontSize="12"
                                                    FontWeight="SemiBold"
-                                                   TextAlignment="Right"/>
+                                                   TextAlignment="Right" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="{Binding StockValueLabel}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   FontWeight="SemiBold"/>
                                     </DockPanel>
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </Grid>
-            </Border>
+            </m3:CutBorder>
 
             <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
@@ -196,7 +160,7 @@
                              IsIndeterminate="True"
                              Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"
                              Foreground="{DynamicResource AccentBrush}"
-                             Background="#22000000"
+                             Background="{StaticResource M3FieldFill}"
                              Margin="0 0 0 12"/>
 
                 <ItemsControl Grid.Row="1"
@@ -209,28 +173,21 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Margin="0 0 10 0"
-                                    Padding="14"
-                                    Background="{DynamicResource CardBackgroundBrush}"
-                                    BorderBrush="{Binding AccentBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8">
+                            <m3:CutBorder Style="{StaticResource M3Tile}" Margin="0 0 10 0">
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Label}"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               FontSize="12"/>
+                                    <m3:M3Text Text="{Binding Label}" Style="{StaticResource M3FieldLabel}"/>
                                     <TextBlock Text="{Binding Value}"
                                                Margin="0 4 0 0"
-                                               FontSize="24"
-                                               FontWeight="Bold"
-                                               Foreground="{Binding AccentBrush}"/>
+                                               FontSize="30"
+                                               FontWeight="SemiBold"
+                                               Foreground="{Binding AccentBrush, Converter={StaticResource M3Tone}}" FontFamily="{StaticResource M3FontNumber}" FontStretch="Condensed"/>
                                     <TextBlock Text="{Binding Detail}"
                                                Margin="0 4 0 0"
                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                FontSize="12"
                                                TextWrapping="Wrap"/>
                                 </StackPanel>
-                            </Border>
+                            </m3:CutBorder>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -242,16 +199,10 @@
                         <ColumnDefinition Width="1.1*"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0"
-                            Padding="16"
-                            Background="{DynamicResource CardBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="12">
+                    <m3:CutBorder Style="{StaticResource CardStyle}" Grid.Column="0"
+                            Padding="16">
                         <StackPanel>
-                            <TextBlock Text="Selected Candidate"
-                                       FontSize="18"
-                                       FontWeight="Bold"/>
+                            <m3:M3Text Text="Selected Candidate" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                             <TextBlock Text="{Binding SelectedPartTitle}"
                                        Margin="0 12 0 0"
                                        FontSize="24"
@@ -266,12 +217,8 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        TextWrapping="Wrap"/>
 
-                            <Border Margin="0 18 0 0"
-                                    Padding="12"
-                                    Background="{DynamicResource AppBackgroundBrush}"
-                                    BorderBrush="{DynamicResource BorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8">
+                            <Border Style="{StaticResource M3Well}" Margin="0 18 0 0"
+                                    Padding="12">
                                 <Grid DataContext="{Binding SelectedItem}">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
@@ -317,23 +264,17 @@
                                 </Grid>
                             </Border>
                         </StackPanel>
-                    </Border>
+                    </m3:CutBorder>
 
-                    <Border Grid.Column="2"
-                            Padding="16"
-                            Background="{DynamicResource CardBackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="12">
+                    <m3:CutBorder Style="{StaticResource CardStyle}" Grid.Column="2"
+                            Padding="16">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <StackPanel Grid.Row="0" Margin="0 0 0 14">
-                                <TextBlock Text="Recovery Actions"
-                                           FontSize="18"
-                                           FontWeight="Bold"/>
+                                <m3:M3Text Text="Recovery Actions" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                                 <TextBlock Text="Discount, bundle, campaign, supplier return, or marketplace listing."
                                            Margin="0 4 0 0"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
@@ -344,23 +285,18 @@
                                 <ItemsControl ItemsSource="{Binding SelectedItem.SuggestedActions}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Margin="0 0 0 10"
-                                                    Padding="12"
-                                                    Background="{DynamicResource AppBackgroundBrush}"
-                                                    BorderBrush="{Binding ToneBrush}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="8">
+                                            <Border Style="{StaticResource M3Well}" Margin="0 0 0 10"
+                                                    Padding="12">
                                                 <StackPanel>
                                                     <DockPanel>
-                                                        <TextBlock DockPanel.Dock="Left"
-                                                                   Text="{Binding Label}"
-                                                                   FontWeight="Bold"
-                                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
                                                         <TextBlock DockPanel.Dock="Right"
                                                                    Text="{Binding Tone}"
-                                                                   Foreground="{Binding ToneBrush}"
+                                                                   Foreground="{Binding ToneBrush, Converter={StaticResource M3Tone}}"
                                                                    FontSize="11"
-                                                                   FontWeight="SemiBold"/>
+                                                                   FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                                        <TextBlock Text="{Binding Label}"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
                                                     </DockPanel>
                                                     <TextBlock Text="{Binding Detail}"
                                                                Margin="0 7 0 0"
@@ -373,7 +309,7 @@
                                 </ItemsControl>
                             </ScrollViewer>
                         </Grid>
-                    </Border>
+                    </m3:CutBorder>
                 </Grid>
             </Grid>
         </Grid>

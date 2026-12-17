@@ -1,9 +1,11 @@
 using SpareParts.Desktop.Wpf.Interfaces;
+using SpareParts.Domain.BusinessPartners;
 using SpareParts.Domain.Inventory;
 using SpareParts.Domain.Sales;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace SpareParts.Desktop.Wpf
@@ -19,6 +21,20 @@ namespace SpareParts.Desktop.Wpf
             => RetrieveOneAsync<IgnitionClientWorkspaceDto>(
                 $"api/clients/{customerId}/workspace",
                 "Client workspace was empty.");
+
+        public async Task<List<IgnitionClientSearchResultDto>> GetFirstClientsAsync(int take = 100)
+        {
+            var customers = await RetrieveAsync<CustomerDto>($"api/customers?page=1&pageSize={take.ToString(CultureInfo.InvariantCulture)}");
+            return customers
+                .Select(customer => new IgnitionClientSearchResultDto
+                {
+                    CustomerId = customer.Id,
+                    Name = customer.Name,
+                    Phone = customer.Phone,
+                    Balance = customer.OpeningBalance
+                })
+                .ToList();
+        }
 
         public Task<List<IgnitionClientSearchResultDto>> SearchClientsAsync(string query, int take = 10)
             => RetrieveAsync<IgnitionClientSearchResultDto>(

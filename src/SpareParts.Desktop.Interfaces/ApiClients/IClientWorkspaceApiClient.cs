@@ -14,6 +14,9 @@ namespace SpareParts.Desktop.Wpf.Interfaces
     {
         Task<IgnitionClientWorkspaceDto> GetWorkspaceAsync(int customerId);
 
+        /// <summary>The first clients of the shop, for the list that is there before anything is searched.</summary>
+        Task<List<IgnitionClientSearchResultDto>> GetFirstClientsAsync(int take = 100);
+
         Task<List<IgnitionClientSearchResultDto>> SearchClientsAsync(string query, int take = 10);
 
         Task<List<IgnitionClientInvoiceRowDto>> GetInvoicesAsync(int customerId, int page = 1, int pageSize = 25, string? sort = null, string? status = null);

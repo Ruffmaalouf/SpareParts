@@ -21,6 +21,7 @@ namespace SpareParts.Desktop.Wpf
 
             Services = ConfigureServices();
             ServiceLocator.Provider = Services;
+            DarkTitleBar.UseEverywhere();
 
             var loginWindow = Services.GetRequiredService<LoginWindow>();
             loginWindow.Show();
@@ -56,6 +57,8 @@ namespace SpareParts.Desktop.Wpf
             services.AddTransient<IGrowthApiClient, GrowthApiClient>();
             services.AddTransient<IReportBuilderApiClient, ReportBuilderApiClient>();
             services.AddTransient<ICrudApiClient, CrudApiClient>();
+            services.AddTransient<IIgnitionDashboardApiClient, IgnitionDashboardApiClient>();
+            services.AddTransient<IClientWorkspaceApiClient, ClientWorkspaceApiClient>();
 
             services.AddTransient<LoginViewModel>();
             services.AddTransient<UsersViewModel>();

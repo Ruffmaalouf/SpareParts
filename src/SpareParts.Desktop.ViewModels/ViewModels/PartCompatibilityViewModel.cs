@@ -451,8 +451,8 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 X = CanvasWidth / 2,
                 Y = CanvasHeight / 2,
                 Radius = 74,
-                Fill = Accent("#FFFF7043"),
-                Stroke = Accent("#FFFFAB91"),
+                Fill = Accent("#FFE22F1C"),
+                Stroke = Accent("#FFFFA08C"),
                 Foreground = Brushes.White,
                 StrokeThickness = 3,
                 Part = SelectedPart
@@ -473,13 +473,13 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                     X = CanvasWidth / 2 + Math.Cos(angle) * groupRadiusX,
                     Y = CanvasHeight / 2 + Math.Sin(angle) * groupRadiusY,
                     Radius = 48,
-                    Fill = Accent(i % 2 == 0 ? "#FF203A43" : "#FF244B5A"),
-                    Stroke = Accent("#FF4DD0E1"),
+                    Fill = Accent(i % 2 == 0 ? "#FF1C1C1F" : "#FF28282C"),
+                    Stroke = Accent("#FFC9CCD1"),
                     Foreground = Brushes.White,
                     StrokeThickness = 2
                 };
                 GraphNodes.Add(node);
-                GraphEdges.Add(new PartCompatibilityGraphEdge(center.X, center.Y, node.X, node.Y, Accent("#884DD0E1"), 2.2));
+                GraphEdges.Add(new PartCompatibilityGraphEdge(center.X, center.Y, node.X, node.Y, Accent("#88C9CCD1"), 2.2));
             }
 
             var proofNodes = proofParts.Take(8).ToList();
@@ -494,14 +494,14 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                     X = CanvasWidth / 2 + Math.Cos(angle) * 355,
                     Y = CanvasHeight / 2 + Math.Sin(angle) * 225,
                     Radius = 38,
-                    Fill = Accent("#FF2E7D32"),
-                    Stroke = Accent("#FFA5D6A7"),
+                    Fill = Accent("#FF17382A"),
+                    Stroke = Accent("#FF46D08A"),
                     Foreground = Brushes.White,
                     StrokeThickness = 2,
                     Part = proof.Part
                 };
                 GraphNodes.Add(node);
-                GraphEdges.Add(new PartCompatibilityGraphEdge(center.X, center.Y, node.X, node.Y, Accent("#66A5D6A7"), 1.8));
+                GraphEdges.Add(new PartCompatibilityGraphEdge(center.X, center.Y, node.X, node.Y, Accent("#6646D08A"), 1.8));
             }
         }
 

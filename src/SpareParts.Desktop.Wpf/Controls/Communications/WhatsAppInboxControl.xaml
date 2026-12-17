@@ -1,6 +1,7 @@
 <UserControl x:Class="SpareParts.Desktop.Wpf.WhatsAppInboxControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="clr-namespace:SpareParts.Desktop.Wpf;assembly=SpareParts.Desktop.Controls"
              xmlns:local="clr-namespace:SpareParts.Desktop.Wpf"
              MinHeight="460">
     <!-- The WhatsApp screen: chats and campaigns. Bound to WhatsAppInboxViewModel. -->
@@ -21,7 +22,7 @@
             </Grid.RowDefinitions>
             <DockPanel Margin="4 0 4 12">
                 <ContentControl Style="{StaticResource M3Slashes}" Margin="4 0 16 0"/>
-                <TextBlock Style="{StaticResource M3Title}" Text="WHATSAPP" FontSize="20"/>
+                <m3:M3Text Style="{StaticResource M3PageTitle}" Text="WHATSAPP" FontSize="18"/>
                 <RadioButton Style="{StaticResource M3Segment}" GroupName="WhatsAppTab" Content="CHATS" IsChecked="True" Height="34" Padding="22 0" Margin="36 0 0 0" VerticalAlignment="Center"/>
                 <RadioButton Style="{StaticResource M3Segment}" GroupName="WhatsAppTab" Content="CAMPAIGNS" IsChecked="{Binding IsShowingCampaigns, Mode=TwoWay, FallbackValue=False}" Height="34" Padding="22 0" Margin="-1 0 0 0" VerticalAlignment="Center"/>
                 <Button DockPanel.Dock="Right" Style="{StaticResource M3Button}" Command="{Binding DataContext.GoToHomeCommand, RelativeSource={RelativeSource AncestorType=Window}}" Height="34" VerticalAlignment="Center" AutomationProperties.Name="Home">

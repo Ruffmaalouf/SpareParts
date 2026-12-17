@@ -1,46 +1,34 @@
 <UserControl x:Class="SpareParts.Desktop.Wpf.OwnerCockpitDashboardControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="clr-namespace:SpareParts.Desktop.Wpf;assembly=SpareParts.Desktop.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-        <Style x:Key="OwnerSectionStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="14"/>
+        <Style x:Key="OwnerSectionStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
             <Setter Property="Padding" Value="18"/>
-            <Setter Property="Effect">
-                <Setter.Value>
-                    <DropShadowEffect Color="Black" BlurRadius="18" ShadowDepth="4" Opacity="0.28"/>
-                </Setter.Value>
-            </Setter>
         </Style>
 
-        <Style x:Key="HeatmapTileStyle" TargetType="Border">
+        <Style x:Key="HeatmapTileStyle" TargetType="Border" BasedOn="{StaticResource M3Well}">
             <Setter Property="Width" Value="276"/>
             <Setter Property="MinHeight" Value="188"/>
             <Setter Property="Margin" Value="0 12 12 0"/>
             <Setter Property="Padding" Value="16"/>
-            <Setter Property="CornerRadius" Value="14"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding OverallSignal}" Value="Green">
-                    <Setter Property="Background" Value="#1F2F9461"/>
-                    <Setter Property="BorderBrush" Value="#992F9461"/>
+                    <Setter Property="Background" Value="{StaticResource M3OkSoft}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource M3OkLine}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding OverallSignal}" Value="Yellow">
-                    <Setter Property="Background" Value="#24B8893F"/>
-                    <Setter Property="BorderBrush" Value="#99B8893F"/>
+                    <Setter Property="Background" Value="{StaticResource M3GoldSoft}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource M3GoldLine}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding OverallSignal}" Value="Red">
-                    <Setter Property="Background" Value="#24FF4757"/>
-                    <Setter Property="BorderBrush" Value="#99FF4757"/>
+                    <Setter Property="Background" Value="{StaticResource M3RedSoft}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource M3RedLine}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -48,224 +36,89 @@
         <Style x:Key="HeatmapSignalPillStyle" TargetType="Border">
             <Setter Property="Padding" Value="9 5"/>
             <Setter Property="Margin" Value="0 0 6 6"/>
-            <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Background" Value="#33B8893F"/>
-            <Setter Property="BorderBrush" Value="#66B8893F"/>
+            <Setter Property="Background" Value="{StaticResource M3GoldSoft}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource M3GoldLine}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Green">
-                    <Setter Property="Background" Value="#332F9461"/>
-                    <Setter Property="BorderBrush" Value="#882F9461"/>
+                    <Setter Property="Background" Value="{StaticResource M3OkSoft}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource M3OkLine}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Yellow">
-                    <Setter Property="Background" Value="#33B8893F"/>
-                    <Setter Property="BorderBrush" Value="#88B8893F"/>
+                    <Setter Property="Background" Value="{StaticResource M3GoldSoft}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource M3GoldLine}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Red">
-                    <Setter Property="Background" Value="#33FF4757"/>
-                    <Setter Property="BorderBrush" Value="#88FF4757"/>
+                    <Setter Property="Background" Value="{StaticResource M3RedSoft}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource M3RedLine}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
-    <Grid Background="{DynamicResource AppBackgroundBrush}">
+    <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="24">
-                <Border Background="{DynamicResource CardBackgroundBrush}"
-                        BorderBrush="{DynamicResource BorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="16"
-                        ClipToBounds="True">
-                    <Border.Effect>
-                        <DropShadowEffect Color="Black" BlurRadius="22" ShadowDepth="6" Opacity="0.3"/>
-                    </Border.Effect>
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="3"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-
-                        <!-- Top accent stripe -->
-                        <Border Grid.Row="0" Background="{DynamicResource AccentBrush}"/>
-
-                        <Grid Grid.Row="1" Margin="18">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Accent bar + logo plate -->
-                            <Grid Grid.Column="0" Margin="0 0 16 0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="4"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Width="4" CornerRadius="2"
-                                        Background="{DynamicResource AccentBrush}" Margin="0 2 12 2"/>
-                                <Border Grid.Column="1"
-                                        Width="60" Height="60"
-                                        Background="{DynamicResource AppBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="12">
-                                    <Image Source="/Assets/MaaloufLogo.png"
-                                           Stretch="Uniform"
-                                           Margin="8"
-                                           RenderOptions.BitmapScalingMode="HighQuality"/>
-                                </Border>
-                            </Grid>
-
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="COMMAND CENTER"
-                                           FontSize="10"
-                                           FontWeight="Bold"
-                                           Foreground="{DynamicResource AccentBrush}"/>
-                                <TextBlock Text="Owner Cockpit"
-                                           FontSize="24"
-                                           FontWeight="Bold"
-                                           Foreground="{DynamicResource TextPrimaryBrush}"
-                                           Margin="0 1 0 0"/>
-                                <WrapPanel Margin="0 7 0 0">
-                                    <TextBlock Text="{Binding BusinessDateText}"
-                                               FontSize="12"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               Margin="0 0 18 0"/>
-                                    <TextBlock Text="{Binding LastRefreshedText}"
-                                               FontSize="12"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               Margin="0 0 18 0"/>
-                                    <TextBlock Text="{Binding Status}"
-                                               FontSize="12"
-                                               Foreground="{Binding StatusBrush}"
-                                               TextWrapping="Wrap"/>
-                                </WrapPanel>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="2"
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center">
-                                <ProgressBar Width="120"
-                                             Height="6"
-                                             Margin="0 0 12 0"
-                                             IsIndeterminate="True"
-                                             Foreground="{DynamicResource AccentBrush}"
-                                             Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"/>
-                                <Button Content="↻  Refresh"
-                                        Command="{Binding LoadCommand}"
-                                        Width="118"
-                                        Height="38"
-                                        Style="{StaticResource PrimaryButtonStyle}"/>
-                            </StackPanel>
-                        </Grid>
-                    </Grid>
-                </Border>
+            <StackPanel Margin="26 14 30 22">
+                <m3:PageHead Title="Owner Cockpit" Subtitle="{Binding BusinessDateText}" Status="{Binding Status}" StatusBrush="{Binding StatusBrush}">
+                    <StackPanel Orientation="Horizontal">
+                        <ProgressBar Width="120" Height="4" Margin="0 0 16 0" VerticalAlignment="Center" IsIndeterminate="True" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"/>
+                        <TextBlock Text="{Binding LastRefreshedText}" Margin="0 0 16 0" VerticalAlignment="Center" FontFamily="{StaticResource M3FontMono}" FontSize="11" Foreground="{StaticResource M3Mute}"/>
+                        <Button Content="Refresh" Command="{Binding LoadCommand}" Style="{StaticResource SecondaryButtonStyle}" m3:M3.Icon="refresh"/>
+                    </StackPanel>
+                </m3:PageHead>
 
                 <!-- ===== KPI tiles row (cockpit mockup) ===== -->
                 <ItemsControl ItemsSource="{Binding KpiTiles}"
-                              Margin="0 18 0 0">
+                              Margin="0 10 0 0">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel/>
+                            <m3:TileFlowPanel Smallest="205"/>
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Width="194"
-                                    Height="118"
-                                    Margin="0 12 12 0"
-                                    Background="{DynamicResource CardBackgroundBrush}"
-                                    BorderBrush="{DynamicResource BorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="14"
-                                    ClipToBounds="True">
-                                <Border.Effect>
-                                    <DropShadowEffect Color="Black" BlurRadius="14" ShadowDepth="3" Opacity="0.25"/>
-                                </Border.Effect>
-                                <Grid>
-                                    <Border Width="5"
-                                            HorizontalAlignment="Left"
-                                            Background="{Binding AccentBrush}"/>
-                                    <StackPanel Margin="16 12 12 10">
-                                        <TextBlock Text="{Binding Title}"
-                                                   FontSize="11"
-                                                   FontWeight="Bold"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding Value}"
-                                                   Margin="0 7 0 0"
-                                                   FontSize="20"
-                                                   FontWeight="Bold"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                        <StackPanel Orientation="Horizontal" Margin="0 6 0 0">
-                                            <TextBlock Text="{Binding Delta}"
-                                                       FontSize="11"
-                                                       FontWeight="Bold"
-                                                       Foreground="{Binding DeltaBrush}"/>
-                                            <TextBlock Text="{Binding Caption}"
-                                                       Margin="6 0 0 0"
-                                                       FontSize="11"
-                                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
+                            <m3:CutBorder Style="{StaticResource M3Tile}" MinHeight="104" Padding="16 13 12 11">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Rectangle Width="4" Height="11" Margin="0 0 9 0" Fill="{Binding AccentBrush, Converter={StaticResource M3Tone}}" RenderTransformOrigin="0.5,0.5"><Rectangle.RenderTransform><SkewTransform AngleX="-20"/></Rectangle.RenderTransform></Rectangle>
+                                        <m3:M3Text Text="{Binding Title}" Style="{StaticResource M3FieldLabel}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Value}" Style="{StaticResource M3Figure}" Margin="0 8 0 0" TextTrimming="CharacterEllipsis"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0 3 0 0">
+                                        <TextBlock Text="{Binding Delta}" Margin="0 0 6 0" FontSize="12" FontWeight="SemiBold" Foreground="{Binding DeltaBrush, Converter={StaticResource M3Tone}}"/>
+                                        <TextBlock Text="{Binding Caption}" FontSize="12.5" Foreground="{StaticResource M3Mute}" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
-                                </Grid>
-                            </Border>
+                                </StackPanel>
+                            </m3:CutBorder>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
                 <ItemsControl ItemsSource="{Binding Metrics}"
-                              Margin="0 18 0 0">
+                              Margin="0 10 0 0">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel/>
+                            <m3:TileFlowPanel Smallest="238"/>
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Width="224"
-                                    Height="126"
-                                    Margin="0 12 12 0"
-                                    Background="{DynamicResource CardBackgroundBrush}"
-                                    BorderBrush="{DynamicResource BorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="14"
-                                    ClipToBounds="True">
-                                <Border.Effect>
-                                    <DropShadowEffect Color="Black" BlurRadius="14" ShadowDepth="3" Opacity="0.25"/>
-                                </Border.Effect>
-                                <Grid>
-                                    <Border Width="5"
-                                            HorizontalAlignment="Left"
-                                            Background="{Binding AccentBrush}"/>
-                                    <StackPanel Margin="18 14 14 12">
-                                        <TextBlock Text="{Binding Title}"
-                                                   FontSize="11"
-                                                   FontWeight="Bold"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        <TextBlock Text="{Binding Value}"
-                                                   Margin="0 8 0 0"
-                                                   FontSize="24"
-                                                   FontWeight="Bold"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding Caption}"
-                                                   Margin="0 8 0 0"
-                                                   FontSize="12"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
+                            <m3:CutBorder Style="{StaticResource M3Tile}" MinHeight="104" Padding="16 13 12 11">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Rectangle Width="4" Height="11" Margin="0 0 9 0" Fill="{Binding AccentBrush, Converter={StaticResource M3Tone}}" RenderTransformOrigin="0.5,0.5"><Rectangle.RenderTransform><SkewTransform AngleX="-20"/></Rectangle.RenderTransform></Rectangle>
+                                        <m3:M3Text Text="{Binding Title}" Style="{StaticResource M3FieldLabel}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Value}" Style="{StaticResource M3Figure}" Margin="0 8 0 0" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Caption}" Margin="0 3 0 0" FontSize="12.5" Foreground="{StaticResource M3Mute}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </m3:CutBorder>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Border Margin="0 18 0 0"
+                <m3:CutBorder Margin="0 18 0 0"
                         Style="{StaticResource OwnerSectionStyle}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -276,10 +129,7 @@
 
                         <DockPanel Grid.Row="0" Margin="0 0 0 4">
                             <StackPanel DockPanel.Dock="Left">
-                                <TextBlock Text="Live Profit Heatmap"
-                                           FontSize="18"
-                                           FontWeight="Bold"
-                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <m3:M3Text Text="Live Profit Heatmap" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                                 <TextBlock Text="30-day margin | 30-day turnover | 90-day dead stock"
                                            Margin="0 4 0 0"
                                            FontSize="12"
@@ -327,50 +177,44 @@
                                             </Grid>
 
                                             <WrapPanel Grid.Row="1" Margin="0 12 0 2">
-                                                <Border Style="{StaticResource HeatmapSignalPillStyle}"
+                                                <m3:SlantBorder Style="{StaticResource HeatmapSignalPillStyle}"
                                                         Tag="{Binding ProfitSignal}">
                                                     <TextBlock Text="Profit"
                                                                FontSize="11"
                                                                FontWeight="Bold"
-                                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                </Border>
-                                                <Border Style="{StaticResource HeatmapSignalPillStyle}"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="{StaticResource M3FontNumber}" FontStretch="SemiCondensed"/>
+                                                </m3:SlantBorder>
+                                                <m3:SlantBorder Style="{StaticResource HeatmapSignalPillStyle}"
                                                         Tag="{Binding TurnoverSignal}">
                                                     <TextBlock Text="Turnover"
                                                                FontSize="11"
                                                                FontWeight="Bold"
-                                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                </Border>
-                                                <Border Style="{StaticResource HeatmapSignalPillStyle}"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="{StaticResource M3FontNumber}" FontStretch="SemiCondensed"/>
+                                                </m3:SlantBorder>
+                                                <m3:SlantBorder Style="{StaticResource HeatmapSignalPillStyle}"
                                                         Tag="{Binding DeadStockSignal}">
                                                     <TextBlock Text="Dead stock"
                                                                FontSize="11"
                                                                FontWeight="Bold"
-                                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                </Border>
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="{StaticResource M3FontNumber}" FontStretch="SemiCondensed"/>
+                                                </m3:SlantBorder>
                                             </WrapPanel>
 
                                             <UniformGrid Grid.Row="2" Columns="3" Margin="0 8 0 0">
                                                 <StackPanel Margin="0 0 10 0">
-                                                    <TextBlock Text="Profit"
-                                                               FontSize="11"
-                                                               FontWeight="Bold"
-                                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    <m3:M3Text Text="Profit" Style="{StaticResource M3FieldLabel}"/>
                                                     <TextBlock Text="{Binding Profit, StringFormat={}{0:N2}}"
                                                                Margin="0 4 0 0"
-                                                               FontSize="16"
-                                                               FontWeight="Bold"
+                                                               FontSize="20"
+                                                               FontWeight="SemiBold"
                                                                Foreground="{DynamicResource TextPrimaryBrush}"
-                                                               TextTrimming="CharacterEllipsis"/>
+                                                               TextTrimming="CharacterEllipsis" FontFamily="{StaticResource M3FontNumber}" FontStretch="Condensed"/>
                                                     <TextBlock Text="{Binding ProfitMarginPercent, StringFormat={}{0:N1}%}"
                                                                FontSize="11"
                                                                Foreground="{DynamicResource TextSecondaryBrush}"/>
                                                 </StackPanel>
                                                 <StackPanel Margin="0 0 10 0">
-                                                    <TextBlock Text="Turnover"
-                                                               FontSize="11"
-                                                               FontWeight="Bold"
-                                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    <m3:M3Text Text="Turnover" Style="{StaticResource M3FieldLabel}"/>
                                                     <TextBlock Text="{Binding TurnoverUnits, StringFormat={}{0:N0}}"
                                                                Margin="0 4 0 0"
                                                                FontSize="16"
@@ -381,10 +225,7 @@
                                                                Foreground="{DynamicResource TextSecondaryBrush}"/>
                                                 </StackPanel>
                                                 <StackPanel>
-                                                    <TextBlock Text="Dead"
-                                                               FontSize="11"
-                                                               FontWeight="Bold"
-                                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    <m3:M3Text Text="Dead" Style="{StaticResource M3FieldLabel}"/>
                                                     <TextBlock Text="{Binding DeadStockUnits, StringFormat={}{0:N0}}"
                                                                Margin="0 4 0 0"
                                                                FontSize="16"
@@ -425,7 +266,7 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </Grid>
-                </Border>
+                </m3:CutBorder>
 
                 <Grid Margin="0 18 0 0">
                     <Grid.ColumnDefinitions>
@@ -434,7 +275,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0"
+                    <m3:CutBorder Grid.Column="0"
                             Style="{StaticResource OwnerSectionStyle}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -443,10 +284,8 @@
                             </Grid.RowDefinitions>
 
                             <DockPanel Grid.Row="0" Margin="0 0 0 12">
-                                <TextBlock Text="Profit Per Car"
-                                           FontSize="18"
-                                           FontWeight="Bold"
-                                           DockPanel.Dock="Left"/>
+                                <m3:M3Text Text="Profit Per Car"
+                                           DockPanel.Dock="Left" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                             </DockPanel>
 
                             <Grid Grid.Row="1">
@@ -459,10 +298,10 @@
                                           BorderThickness="0"
                                           Visibility="{Binding HasProfitPerCar, Converter={StaticResource BoolToVis}}">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Car" Binding="{Binding Name}" Width="*"/>
-                                        <DataGridTextColumn Header="Revenue" Binding="{Binding Revenue, StringFormat={}{0:N2}}" Width="110"/>
-                                        <DataGridTextColumn Header="Cost" Binding="{Binding Cost, StringFormat={}{0:N2}}" Width="100"/>
-                                        <DataGridTextColumn Header="Profit" Binding="{Binding Profit, StringFormat={}{0:N2}}" Width="110"/>
+                                        <DataGridTextColumn Header="Car" Binding="{Binding Name}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Revenue" Binding="{Binding Revenue, StringFormat={}{0:N2}}" Width="110" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Cost" Binding="{Binding Cost, StringFormat={}{0:N2}}" Width="100" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Profit" Binding="{Binding Profit, StringFormat={}{0:N2}}" Width="110" ElementStyle="{StaticResource M3CellText}"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <TextBlock Text="No linked car profit yet."
@@ -482,9 +321,9 @@
                                 </TextBlock>
                             </Grid>
                         </Grid>
-                    </Border>
+                    </m3:CutBorder>
 
-                    <Border Grid.Column="2"
+                    <m3:CutBorder Grid.Column="2"
                             Style="{StaticResource OwnerSectionStyle}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -493,10 +332,8 @@
                             </Grid.RowDefinitions>
 
                             <DockPanel Grid.Row="0" Margin="0 0 0 12">
-                                <TextBlock Text="Profit Per Part"
-                                           FontSize="18"
-                                           FontWeight="Bold"
-                                           DockPanel.Dock="Left"/>
+                                <m3:M3Text Text="Profit Per Part"
+                                           DockPanel.Dock="Left" Style="{StaticResource M3SectionTitle}" Margin="0 0 0 10"/>
                             </DockPanel>
 
                             <Grid Grid.Row="1">
@@ -510,22 +347,22 @@
                                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                           Visibility="{Binding HasProfitPerPart, Converter={StaticResource BoolToVis}}">
                                     <DataGrid.RowStyle>
-                                        <Style TargetType="DataGridRow">
+                                        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding CurrencyMovementEatsProfit}" Value="True">
-                                                    <Setter Property="Background" Value="#33FF4757"/>
+                                                    <Setter Property="Background" Value="{StaticResource M3RedSoft}"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </DataGrid.RowStyle>
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Part" Binding="{Binding Name}" Width="*"/>
-                                        <DataGridTextColumn Header="Revenue" Binding="{Binding Revenue, StringFormat={}{0:N2}}" Width="95"/>
-                                        <DataGridTextColumn Header="Cost Now" Binding="{Binding Cost, StringFormat={}{0:N2}}" Width="95"/>
-                                        <DataGridTextColumn Header="Margin @ Buy" Binding="{Binding MarginAtPurchaseRate, StringFormat={}{0:N2}}" Width="115"/>
-                                        <DataGridTextColumn Header="Margin Now" Binding="{Binding MarginAtCurrentRate, StringFormat={}{0:N2}}" Width="105"/>
-                                        <DataGridTextColumn Header="FX Impact" Binding="{Binding CurrencyMovementImpact, StringFormat={}{0:N2}}" Width="100"/>
-                                        <DataGridTextColumn Header="Warning" Binding="{Binding CurrencyWarning}" Width="180"/>
+                                        <DataGridTextColumn Header="Part" Binding="{Binding Name}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Revenue" Binding="{Binding Revenue, StringFormat={}{0:N2}}" Width="95" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Cost Now" Binding="{Binding Cost, StringFormat={}{0:N2}}" Width="95" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Margin @ Buy" Binding="{Binding MarginAtPurchaseRate, StringFormat={}{0:N2}}" Width="115" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Margin Now" Binding="{Binding MarginAtCurrentRate, StringFormat={}{0:N2}}" Width="105" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="FX Impact" Binding="{Binding CurrencyMovementImpact, StringFormat={}{0:N2}}" Width="100" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Warning" Binding="{Binding CurrencyWarning}" Width="180" ElementStyle="{StaticResource M3CellText}"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <TextBlock Text="No part profit for today."
@@ -545,7 +382,7 @@
                                 </TextBlock>
                             </Grid>
                         </Grid>
-                    </Border>
+                    </m3:CutBorder>
                 </Grid>
 
                 <Grid Margin="0 18 0 0">
@@ -555,7 +392,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0"
+                    <m3:CutBorder Grid.Column="0"
                             Style="{StaticResource OwnerSectionStyle}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -563,11 +400,9 @@
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0"
+                            <m3:M3Text Grid.Row="0"
                                        Text="Unpaid Transactions"
-                                       FontSize="18"
-                                       FontWeight="Bold"
-                                       Margin="0 0 0 12"/>
+                                       Margin="0 0 0 12" Style="{StaticResource M3SectionTitle}"/>
 
                             <Grid Grid.Row="1">
                                 <DataGrid ItemsSource="{Binding UnpaidTransactions}"
@@ -579,12 +414,12 @@
                                           BorderThickness="0"
                                           Visibility="{Binding HasUnpaidTransactions, Converter={StaticResource BoolToVis}}">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Date" Binding="{Binding TransactionDate, StringFormat={}{0:yyyy-MM-dd}}" Width="110"/>
-                                        <DataGridTextColumn Header="Type" Binding="{Binding TransactionType}" Width="130"/>
-                                        <DataGridTextColumn Header="Number" Binding="{Binding TransactionNumber}" Width="150"/>
-                                        <DataGridTextColumn Header="Counterparty" Binding="{Binding Counterparty}" Width="*"/>
-                                        <DataGridTextColumn Header="Remaining" Binding="{Binding RemainingAmount, StringFormat={}{0:N2}}" Width="120"/>
-                                        <DataGridTextColumn Header="Status" Binding="{Binding PaymentStatus}" Width="120"/>
+                                        <DataGridTextColumn Header="Date" Binding="{Binding TransactionDate, StringFormat={}{0:yyyy-MM-dd}}" Width="110" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Type" Binding="{Binding TransactionType}" Width="130" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Number" Binding="{Binding TransactionNumber}" Width="150" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Counterparty" Binding="{Binding Counterparty}" Width="*" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Remaining" Binding="{Binding RemainingAmount, StringFormat={}{0:N2}}" Width="120" ElementStyle="{StaticResource M3CellText}"/>
+                                        <DataGridTextColumn Header="Status" Binding="{Binding PaymentStatus}" Width="120" ElementStyle="{StaticResource M3CellText}"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <TextBlock Text="No unpaid transactions."
@@ -604,9 +439,9 @@
                                 </TextBlock>
                             </Grid>
                         </Grid>
-                    </Border>
+                    </m3:CutBorder>
 
-                    <Border Grid.Column="2"
+                    <m3:CutBorder Grid.Column="2"
                             Style="{StaticResource OwnerSectionStyle}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -615,23 +450,17 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0"
+                            <m3:M3Text Grid.Row="0"
                                        Text="Smart Alerts"
-                                       FontSize="18"
-                                       FontWeight="Bold"
-                                       Margin="0 0 0 12"/>
+                                       Margin="0 0 0 12" Style="{StaticResource M3SectionTitle}"/>
 
                             <ItemsControl Grid.Row="1"
                                           ItemsSource="{Binding AccountingAlerts}"
                                           Visibility="{Binding HasAccountingAlerts, Converter={StaticResource BoolToVis}}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Margin="0 0 0 10"
-                                                Padding="14"
-                                                Background="{DynamicResource AppBackgroundBrush}"
-                                                BorderBrush="{DynamicResource BorderBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="12">
+                                        <Border Style="{StaticResource M3Well}" Margin="0 0 0 10"
+                                                Padding="14">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Severity}"
                                                            FontSize="11"
@@ -641,7 +470,7 @@
                                                             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding Severity}" Value="Critical">
-                                                                    <Setter Property="Foreground" Value="#FFFF4757"/>
+                                                                    <Setter Property="Foreground" Value="{StaticResource M3Red2}"/>
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Severity}" Value="Warning">
                                                                     <Setter Property="Foreground" Value="{DynamicResource AccentOrangeBrush}"/>
@@ -677,15 +506,11 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        Visibility="{Binding HasNoAccountingAlerts, Converter={StaticResource BoolToVis}}"/>
                         </Grid>
-                    </Border>
+                    </m3:CutBorder>
                 </Grid>
 
                 <!-- ===== Bottom stat bar (cockpit mockup) ===== -->
-                <Border Margin="0 18 0 0"
-                        Background="{DynamicResource CardBackgroundBrush}"
-                        BorderBrush="{DynamicResource BorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="12"
+                <m3:CutBorder Style="{StaticResource CardStyle}" Margin="0 18 0 0"
                         Padding="6">
                     <ItemsControl ItemsSource="{Binding BottomStats}">
                         <ItemsControl.ItemsPanel>
@@ -699,13 +524,13 @@
                                             HorizontalAlignment="Center"
                                             Margin="10 8">
                                     <Border Width="8" Height="8" CornerRadius="4"
-                                            Background="{Binding AccentBrush}"
+                                            Background="{Binding AccentBrush, Converter={StaticResource M3Tone}}"
                                             Margin="0 0 8 0"
                                             VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding Value}"
                                                FontWeight="Bold"
                                                FontSize="13"
-                                               Foreground="{Binding AccentBrush}"
+                                               Foreground="{Binding AccentBrush, Converter={StaticResource M3Tone}}"
                                                VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding Label}"
                                                Margin="6 0 0 0"
@@ -717,7 +542,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </Border>
+                </m3:CutBorder>
             </StackPanel>
         </ScrollViewer>
     </Grid>

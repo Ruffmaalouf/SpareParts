@@ -125,6 +125,8 @@ public class QualityGuardrailTests
         ["BusinessAssistant"] = "business-assistant",
         ["ArExperience"] = "ar",
         ["HomePage"] = "dashboard",
+        ["CommandCenter"] = "ignition-dashboard",
+        ["Clients"] = "client-workspace",
         ["Reorder"] = "reorder",
         ["ExpiryAlerts"] = "expiry-alerts",
         ["Loyalty"] = "loyalty",
@@ -588,15 +590,11 @@ public class QualityGuardrailTests
             "src/SpareParts.Desktop.ViewModels/Management/SupplierManagementViewModel.cs");
         AddDesktopMarker(keys, "management", "src/SpareParts.Desktop.Wpf/Windows/ManagementWindow.xaml");
         AddDesktopMarker(keys, "part-requests", "src/SpareParts.Desktop.ViewModels/Management/PartRequestsManagementViewModel.cs");
-        // Desktop has no standalone "Settings" screen/window; the equivalent of the web/mobile
-        // Settings screen (theme + language + account) is the Theme toggle/popup hosted directly
-        // in the app's root window, backed by the theme preference persistence layer. Point the
-        // marker at those two stable, non-skin files instead of an individual theme XAML file
-        // (theme skins churn/get renamed regularly, as proven by this very change: DefaultTheme.xaml
-        // was removed long ago in favor of ApexTheme.xaml/AMGTheme.xaml/etc.).
+        // Desktop has no standalone "Settings" screen/window: the Settings entry of the side bar
+        // opens the management panel, which the app's root window hosts.
         AddDesktopMarker(keys, "settings",
             "src/SpareParts.Desktop.Wpf/Windows/MainWindow.xaml",
-            "src/SpareParts.Desktop.Helpers/Theming/ThemePreferenceStore.cs");
+            "src/SpareParts.Desktop.Wpf/Controls/Shell/ShellRail.xaml");
         AddDesktopMarker(keys, "used-cars", "src/SpareParts.Desktop.ViewModels/Management/UsedCarsManagementViewModel.cs");
 
         return keys;

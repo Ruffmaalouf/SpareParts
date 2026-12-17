@@ -35,14 +35,23 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         {
             get
             {
-                var name = CurrentUserDisplayName.Trim();
-                return name.Length == 0 ? "AD" : name.Substring(0, Math.Min(2, name.Length)).ToUpperInvariant();
+                var words = CurrentUserDisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                return words.Length switch
+                {
+                    0 => "AD",
+                    1 => words[0].Substring(0, Math.Min(2, words[0].Length)).ToUpperInvariant(),
+                    _ => $"{words[0][0]}{words[^1][0]}".ToUpperInvariant()
+                };
             }
         }
 
         public string CurrentUserRoleLabel => SessionContext.CurrentUser?.RoleId switch
         {
             null => "Operator",
+            1 => "Admin",
+            2 => "Manager",
+            3 => "Cashier",
+            4 => "Web App User",
             5 => "Super Admin",
             var roleId => $"Role {roleId}"
         };
@@ -68,6 +77,9 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public RepairPrepBoardViewModel RepairPrepVm { get; }
         public ReportBuilderViewModel ReportBuilderVm { get; }
         public OwnerCockpitDashboardViewModel OwnerCockpitVm { get; }
+        public CommandCenterViewModel CommandCenterVm { get; }
+        public IgnitionClientWorkspaceViewModel ClientsVm { get; }
+        public ShellViewModel Shell { get; }
         public BusinessAssistantViewModel BusinessAssistantVm { get; }
         public WhatsAppInboxViewModel WhatsAppVm { get; }
         public BarcodeModeViewModel BarcodeModeVm { get; }
@@ -261,7 +273,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             set { _isManagementOpen = value; OnPropertyChanged(nameof(IsManagementOpen)); }
         }
 
-        private bool _isFeedVisible = true;
+        private bool _isFeedVisible;
         public bool IsFeedVisible
         {
             get => _isFeedVisible;
@@ -352,7 +364,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             }
         }
 
-        private AppScreen _activeScreen = AppScreen.HomePage;
+        private AppScreen _activeScreen = AppScreen.CommandCenter;
         public AppScreen ActiveScreen
         {
             get => _activeScreen;
@@ -524,15 +536,6 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             ManagementVm.IsLoading ||
             ManagementVm.AccountingVm.IsLoading;
 
-        public ObservableCollection<ThemeOption> Themes { get; } = new();
-        public ICommand SelectThemeCommand { get; private set; } = null!;
-
-        /// <summary>Dark-mode theme swatches (everything except Workshop Light) for the two-tier Themes popup.</summary>
-        public IEnumerable<ThemeOption> DarkThemes => Themes.Where(t => !t.IsLightMode);
-
-        /// <summary>Light-mode theme swatches, rendered under their own "Light mode" section header.</summary>
-        public IEnumerable<ThemeOption> LightThemes => Themes.Where(t => t.IsLightMode);
-
         public ObservableCollection<InvoiceTabViewModel> Tabs { get; } = new();
         public ObservableCollection<PurchaseDraftItemViewModel> PurchaseDraftItems { get; } = new();
         public ObservableCollection<StockSnapshotViewModel> StockSnapshots { get; } = new();
@@ -563,8 +566,11 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public ICommand GoToPosCommand { get; }
         public ICommand GoToCarSelectionCommand { get; }
         public ICommand GoToHomeCommand { get; }
+        public ICommand GoToDashboardCommand { get; }
+        public ICommand GoToClientsCommand { get; }
         public ICommand CreateInvoiceCommand { get; }
         public ICommand OpenManagementCommand { get; }
+        public ICommand OpenUsersCommand { get; }
         public ICommand OpenInvoiceSearchCommand { get; }
         public ICommand ReloadInvoiceSearchCommand { get; }
         public ICommand GoToPurchasesCommand { get; }
@@ -653,6 +659,9 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             IBusinessAssistantApiClient businessAssistantApi,
             IGrowthApiClient growthApi,
             IReportBuilderApiClient reportBuilderApi,
+            IAuthApiClient authApi,
+            IIgnitionDashboardApiClient dashboardApi,
+            IClientWorkspaceApiClient clientWorkspaceApi,
             IArRenderingService arRenderingService,
             IArDeviceBridge arDeviceBridge,
             ManagementViewModel managementVm,
@@ -667,6 +676,8 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             _arDeviceBridge = arDeviceBridge;
             ManagementVm = managementVm;
             OwnerCockpitVm = new OwnerCockpitDashboardViewModel(ownerCockpitApi);
+            CommandCenterVm = new CommandCenterViewModel(dashboardApi, crudApi, OpenFromCommandCenter);
+            ClientsVm = new IgnitionClientWorkspaceViewModel(clientWorkspaceApi);
             BusinessAssistantVm = new BusinessAssistantViewModel(businessAssistantApi);
             WhatsAppVm = new WhatsAppInboxViewModel(crudApi, OpenChatPerson);
             BarcodeModeVm = new BarcodeModeViewModel(partsApi, salesApi, crudApi, warehouseApi);
@@ -1088,29 +1099,6 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                     OnPropertyChanged(nameof(IsGlobalLoading));
             };
 
-            Themes.Add(new ThemeOption { Key = AppTheme.Default, Name = "Classic Dark", SubTitle = "Apex Cockpit · Racing Red", AccentHex = "#E2231A" });
-            Themes.Add(new ThemeOption { Key = AppTheme.MPower, Name = "M Power", SubTitle = "BMW · Midnight Blue", AccentHex = "#1C69D4" });
-            Themes.Add(new ThemeOption { Key = AppTheme.NeonGlow, Name = "Neon Glow", SubTitle = "Cyberpunk · Electric Cyan", AccentHex = "#00E5FF" });
-            Themes.Add(new ThemeOption { Key = AppTheme.AMG, Name = "AMG", SubTitle = "Mercedes · Titanium Grey", AccentHex = "#C0C0C0" });
-            Themes.Add(new ThemeOption { Key = AppTheme.PorscheRS, Name = "Porsche RS", SubTitle = "Racing · Guards Red", AccentHex = "#E30613" });
-            Themes.Add(new ThemeOption { Key = AppTheme.LamborghiniSC, Name = "Squadra Corse", SubTitle = "Lamborghini · Giallo Orion", AccentHex = "#FFD600" });
-            Themes.Add(new ThemeOption { Key = AppTheme.WorkshopLight, Name = "Workshop Light", SubTitle = "Light workspace · Racing Red", AccentHex = "#E2231A", IsLightMode = true });
-
-            SelectThemeCommand = new RelayCommand(o =>
-            {
-                if (o is not ThemeOption picked) return;
-                foreach (var t in Themes) t.IsSelected = false;
-                picked.IsSelected = true;
-                ThemeManager.ApplyTheme(picked.Key);
-            });
-
-            // Restore the user's last-selected theme (persisted to %LocalAppData%\SpareParts\Preferences\theme.json)
-            // so the choice survives an app restart, matching mobile's changeTheme() persistence behavior.
-            var savedTheme = ThemeManager.LoadPersistedTheme();
-            var savedOption = Themes.FirstOrDefault(t => t.Key == savedTheme) ?? Themes[0];
-            savedOption.IsSelected = true;
-            ThemeManager.ApplyTheme(savedOption.Key, persist: false);
-
             SelectBrandCommand = new RelayCommand(SelectBrand);
             SelectCarCommand = new RelayCommand(SelectCar);
             GoToPosCommand = new RelayCommand(_ =>
@@ -1135,10 +1123,20 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             });
             GoToHomeCommand = new RelayCommand(_ =>
             {
-                ActiveScreen = AppScreen.HomePage;
+                ActiveScreen = AppScreen.CommandCenter;
                 SelectedBrand = null;
                 AvailableCars.Clear();
+                CommandCenterVm.LoadAsync().SafeFireAndForget(HandleBackgroundException);
+            });
+            GoToDashboardCommand = new RelayCommand(_ =>
+            {
+                ActiveScreen = AppScreen.HomePage;
                 OwnerCockpitVm.LoadAsync().SafeFireAndForget(HandleBackgroundException);
+            });
+            GoToClientsCommand = new RelayCommand(_ =>
+            {
+                ActiveScreen = AppScreen.Clients;
+                ClientsVm.OpenAsync().SafeFireAndForget(HandleBackgroundException);
             });
 
             OpenManagementCommand = new RelayCommand(_ =>
@@ -1152,6 +1150,19 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 IsManagementOpen = !IsManagementOpen;
                 if (IsManagementOpen)
                     ManagementVm.LoadAllAsync().SafeFireAndForget(HandleBackgroundException);
+            });
+
+            OpenUsersCommand = new RelayCommand(_ =>
+            {
+                if (!IsManagementOpen)
+                {
+                    OpenManagementCommand.Execute(null);
+                }
+
+                if (IsManagementOpen)
+                {
+                    ManagementVm.ShowUsers();
+                }
             });
 
             OpenInvoiceSearchCommand = new RelayCommand(_ =>
@@ -1609,12 +1620,70 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             CreateInvoiceCommand = new RelayCommand(_ => CreateInvoice());
             AddTabCommand = CreateInvoiceCommand;
             CloseTabCommand = new RelayCommand(o => CloseTab(o as InvoiceTabViewModel));
+            Shell = new ShellViewModel(this, authApi);
+            CommandCenterVm.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(CommandCenterViewModel.UnreadMessages))
+                {
+                    Shell.ShowWhatsAppAlert(CommandCenterVm.UnreadMessages > 0);
+                }
+            };
             AddTab();
             RefreshInvoiceSearch();
-            OwnerCockpitVm.LoadAsync().SafeFireAndForget(HandleBackgroundException);
+            CommandCenterVm.LoadAsync().SafeFireAndForget(HandleBackgroundException);
             LoadBrandsAsync().SafeFireAndForget(HandleBackgroundException);
             LoadDefaultWarehouseAsync().SafeFireAndForget(HandleBackgroundException);
             LoadRolePermissionsAsync().SafeFireAndForget(HandleBackgroundException);
+        }
+
+        private void OpenFromCommandCenter(AppScreen screen)
+        {
+            switch (screen)
+            {
+                case AppScreen.Pos:
+                    GoToPosCommand.Execute(null);
+                    break;
+                case AppScreen.Accounting:
+                    GoToAccountingCommand.Execute(null);
+                    break;
+                case AppScreen.StockManagement:
+                    GoToStockManagementCommand.Execute(null);
+                    break;
+                case AppScreen.DeadStockResurrection:
+                    GoToDeadStockCommand.Execute(null);
+                    break;
+                case AppScreen.Reorder:
+                    GoToReorderCommand.Execute(null);
+                    break;
+                case AppScreen.Quotes:
+                    GoToQuotesCommand.Execute(null);
+                    break;
+                case AppScreen.CustomerAging:
+                    GoToCustomerAgingCommand.Execute(null);
+                    break;
+                case AppScreen.WhatsAppInbox:
+                    GoToWhatsAppCommand.Execute(null);
+                    break;
+                case AppScreen.PartSelection:
+                    FindPartsForAnyCar();
+                    break;
+                default:
+                    ActiveScreen = screen;
+                    break;
+            }
+        }
+
+        private void FindPartsForAnyCar()
+        {
+            if (!CanViewPartSelectionScreen)
+            {
+                AppNotificationCenter.Instance.Publish("✗ You do not have permission to view part selection.", false);
+                return;
+            }
+
+            SelectedCar = null;
+            ActiveScreen = AppScreen.PartSelection;
+            PartFinder.LimitToCarModel(null, string.Empty);
         }
 
         private void NavigateFromStockArrival(AppScreen screen)
