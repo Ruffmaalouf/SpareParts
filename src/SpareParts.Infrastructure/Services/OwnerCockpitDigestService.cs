@@ -90,7 +90,7 @@ public sealed class OwnerCockpitDigestService
             MessageBody = body
         };
 
-        await _communicationsService.SendAsync(request, userId: 0, cancellationToken);
+        await _communicationsService.SendAutomatedAsync(request, userId: 0, cancellationToken);
     }
 
     private static string Money(decimal amount, string currencyCode)

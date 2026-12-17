@@ -150,7 +150,7 @@ public sealed class DemandMatchingService
                 : "Matched from your wanted ad on the need board."
         };
 
-        await _communicationsService.SendAsync(request, userId, cancellationToken);
+        await _communicationsService.SendAutomatedAsync(request, userId, cancellationToken);
     }
 
     /// <summary>

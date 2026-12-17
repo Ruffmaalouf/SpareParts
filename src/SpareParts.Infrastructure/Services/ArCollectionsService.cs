@@ -67,7 +67,7 @@ public sealed class ArCollectionsService
             SalesInvoiceId = invoice.InvoiceId
         };
 
-        await _communicationsService.SendAsync(request, invoice.CreatedByUserId, cancellationToken);
+        await _communicationsService.SendAutomatedAsync(request, invoice.CreatedByUserId, cancellationToken);
     }
 
     public void MarkReminderSent(int transactionId)

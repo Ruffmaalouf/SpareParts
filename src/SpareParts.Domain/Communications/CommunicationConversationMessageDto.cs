@@ -21,5 +21,17 @@ namespace SpareParts.Domain.Communications
         public string? ErrorMessage { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? SentAt { get; set; }
+
+        /// <summary>image, video, audio, document or sticker; null for text messages.</summary>
+        public string? MediaType { get; set; }
+
+        /// <summary>Pending, Stored or Failed. The file can be opened once it is Stored.</summary>
+        public string? MediaStatus { get; set; }
+
+        /// <summary>Length of a voice note; null when it is not known.</summary>
+        public int? MediaDurationSeconds { get; set; }
+
+        /// <summary>Shape of a voice note, one digit per bar from 0 (quiet) to 9 (loud).</summary>
+        public string? MediaWaveform { get; set; }
     }
 }

@@ -129,7 +129,8 @@ public static class SparePartsApiComposition
         nameof(ApiKeysMigration),
         nameof(Phase3FeatureCodesMigration),
         nameof(SalesReturnTypeMigration),
-        nameof(PartImageEnrichmentMigration)
+        nameof(PartImageEnrichmentMigration),
+        nameof(WhatsAppSyncMigration)
     ];
 
     private static readonly Dictionary<ServiceCapability, string[]> ControllerMap = new()
@@ -140,7 +141,7 @@ public static class SparePartsApiComposition
         [ServiceCapability.Accounting] = [nameof(AccountsController), nameof(AccountingController)],
         [ServiceCapability.Identity] = [nameof(AuthController), nameof(UsersController), nameof(RolesController), nameof(TenantsController), nameof(SellerReputationController), nameof(SellerVerificationController), nameof(ReferralController), nameof(MechanicTrustController), nameof(ApiPlatformController)],
         [ServiceCapability.Catalog] = [nameof(BrandsController), nameof(CategoriesController), nameof(CarBrandsController), nameof(CarModelsController), nameof(LocationsController), nameof(UsedCarsController), nameof(CurrenciesController), nameof(AppConstantsController), nameof(ExcelImportController), nameof(VehicleProfileController), nameof(PartReelsController), nameof(CarCrushController), nameof(PartCompatibilityController), nameof(ArPartsFinderController)],
-        [ServiceCapability.Reporting] = [nameof(ReportBuilderController), nameof(OwnerCockpitController), nameof(DashboardController), nameof(ClientWorkspaceController), nameof(BusinessAssistantController), nameof(CommunicationsController), nameof(SearchController), nameof(GrowthController), nameof(ActivityLogController), nameof(MarketPriceController), nameof(VoiceSearchController), nameof(DismantlerForecastController), nameof(RegionalDemandController), nameof(PriceReportController), nameof(KareemController)],
+        [ServiceCapability.Reporting] = [nameof(ReportBuilderController), nameof(OwnerCockpitController), nameof(DashboardController), nameof(ClientWorkspaceController), nameof(BusinessAssistantController), nameof(CommunicationsController), nameof(WhatsAppWebhookController), nameof(SearchController), nameof(GrowthController), nameof(ActivityLogController), nameof(MarketPriceController), nameof(VoiceSearchController), nameof(DismantlerForecastController), nameof(RegionalDemandController), nameof(PriceReportController), nameof(KareemController)],
         [ServiceCapability.Health] = [nameof(HealthController)],
         [ServiceCapability.Billing] = [nameof(PricingController), nameof(SubscriptionController), nameof(PaymentsController), nameof(InvoicesController), nameof(AdminPricingController), nameof(AdminSubscriptionsController), nameof(AdminPaymentsController), nameof(AdminInvoicesController)]
     };
@@ -182,7 +183,16 @@ public static class SparePartsApiComposition
         builder.Services.AddSingleton(jwtSettings);
         builder.Services.AddSingleton<AccountingSettingsProvider>();
 
-        if (communicationOptions.HasWebhook)
+        if (communicationOptions.HasYCloud)
+        {
+            builder.Services
+                .AddHttpClient<ICommunicationDeliveryClient, YCloudCommunicationDeliveryClient>(client =>
+                {
+                    client.Timeout = TimeSpan.FromSeconds(communicationOptions.TimeoutSeconds);
+                })
+                .RedactLoggedHeaders(["X-API-Key"]);
+        }
+        else if (communicationOptions.HasWebhook)
         {
             builder.Services
                 .AddHttpClient<ICommunicationDeliveryClient, WebhookCommunicationDeliveryClient>(client =>
@@ -237,7 +247,8 @@ public static class SparePartsApiComposition
             // attribute. Confirmed safe: every action that is meant to be public (AuthController login/
             // external-login, HealthController, PricingController, WebCatalogController public actions,
             // PaymentsController.Webhook, CarBrandsController/CarModelsController image endpoints,
-            // CommunicationsController inbound webhook) already carries [AllowAnonymous].
+            // CommunicationsController inbound webhook, WhatsAppWebhookController webhook) already carries
+            // [AllowAnonymous].
             options.FallbackPolicy = new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
                 .Build();
@@ -553,6 +564,13 @@ public static class SparePartsApiComposition
             services.AddScoped<BusinessAssistantService>();
             services.AddScoped<CommunicationsService>();
             services.AddScoped<WhatsAppCampaignService>();
+            services.AddScoped<WhatsAppSyncService>();
+            services
+                .AddHttpClient<WhatsAppMediaService>(client => client.Timeout = TimeSpan.FromMinutes(1))
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+                // The addresses are private links to customers' photos, so they stay out of the logs.
+                .RemoveAllLoggers();
+            services.AddHostedService<WhatsAppMediaDownloadHostedService>();
             services.AddScoped<ReportBuilderService>();
             services.AddHostedService<ReportBuilderBackgroundRunHostedService>();
             services.AddScoped<OwnerCockpitService>();
@@ -747,6 +765,7 @@ public static class SparePartsApiComposition
         SchemaMigrationLedger.RunOnce(factory, nameof(Phase3FeatureCodesMigration), Phase3FeatureCodesMigration.EnsureApplied);
         SchemaMigrationLedger.RunOnce(factory, nameof(SalesReturnTypeMigration), SalesReturnTypeMigration.EnsureApplied);
         SchemaMigrationLedger.RunOnce(factory, nameof(PartImageEnrichmentMigration), PartImageEnrichmentMigration.EnsureApplied);
+        SchemaMigrationLedger.RunOnce(factory, nameof(WhatsAppSyncMigration), WhatsAppSyncMigration.EnsureApplied);
 
         // TenantIdIndexMigration (fix #3) intentionally runs unguarded by the ledger too: it is
         // itself fully idempotent (IF NOT EXISTS on sys.indexes) and cheap once indexes exist, and
@@ -869,7 +888,9 @@ public static class SparePartsApiComposition
             Provider = string.IsNullOrWhiteSpace(section["Provider"]) ? "Webhook" : section["Provider"]!.Trim(),
             WebhookUrl = string.IsNullOrWhiteSpace(section["WebhookUrl"]) ? null : section["WebhookUrl"]!.Trim(),
             WebhookSecret = string.IsNullOrWhiteSpace(section["WebhookSecret"]) ? null : section["WebhookSecret"]!.Trim(),
-            TimeoutSeconds = timeoutSeconds
+            TimeoutSeconds = timeoutSeconds,
+            DefaultCountryCode = section["DefaultCountryCode"],
+            YCloud = section.GetSection("YCloud").Get<YCloudOptions>() ?? new YCloudOptions()
         };
     }
 

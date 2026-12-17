@@ -52,6 +52,24 @@ namespace SpareParts.Api.Controllers
             [FromQuery] int take = 200)
             => Ok(_service.GetConversationMessages(phone, take));
 
+        /// <summary>Chat screens ask for this every few seconds and reload only when the version changed.</summary>
+        [HttpGet("whatsapp/state")]
+        public ActionResult<WhatsAppChatStateDto> GetChatState()
+            => Ok(_service.GetChatState());
+
+        [HttpPost("conversations/read")]
+        public IActionResult MarkConversationRead([FromBody] MarkConversationReadRequest request)
+        {
+            _service.MarkConversationRead(request);
+            return NoContent();
+        }
+
+        [HttpPost("messages/{messageId:int}/retry")]
+        public async Task<ActionResult<SendBusinessMessageResponse>> Retry(
+            int messageId,
+            CancellationToken cancellationToken)
+            => Ok(await _service.RetryAsync(messageId, cancellationToken));
+
         [HttpGet("campaign-assets")]
         public ActionResult<IReadOnlyList<WhatsAppCampaignAssetDto>> GetCampaignAssets()
             => Ok(_campaigns.GetAssets());
