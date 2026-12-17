@@ -43,7 +43,11 @@ export function ReferralView({ api }) {
     setIsLoading(true);
     setStatus("Loading referral info...");
     try {
-      const codeData = await api.get("/api/referral/my-code");
+      // 404 here means no code has been generated yet, which the empty state below covers.
+      const codeData = await api.get("/api/referral/my-code").catch((err) => {
+        if (err.status === 404) return null;
+        throw err;
+      });
       setMyCode(codeData || null);
 
       if (codeData && codeData.code) {
