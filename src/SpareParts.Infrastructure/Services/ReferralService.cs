@@ -135,8 +135,7 @@ SELECT
     Currency,
     CreditPaid,
     CreditPaidAt,
-    CreatedAt,
-    ReferredName
+    CreatedAt
 FROM dbo.ReferralSignups
 WHERE ReferralCodeId = @ReferralCodeId
 ORDER BY CreatedAt DESC;
