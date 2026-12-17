@@ -116,7 +116,7 @@ public sealed class CarCrushService
 
         var warehouseId = session.Connection.ExecuteScalar<int?>(
             """
-SELECT TOP 1 Id FROM dbo.Warehouses WHERE IsActive = 1 AND TenantId = @TenantId ORDER BY Id;
+SELECT TOP 1 Id FROM dbo.Warehouses WHERE TenantId = @TenantId ORDER BY Id;
 """,
             new { TenantId = _tenantContext.TenantId },
             session.Transaction);
