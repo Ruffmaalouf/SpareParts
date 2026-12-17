@@ -114,7 +114,13 @@
 
             </DataTemplate.Resources>
             <TabControl Background="Transparent" BorderThickness="0" Margin="0"
+                        SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
                         ItemContainerStyle="{StaticResource ManagementTabItemStyle}">
+                <TabControl.Resources>
+                    <!-- A row selected from elsewhere ("Open client" in a chat) would otherwise be white on white. -->
+                    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#4DEE3320"/>
+                    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="White"/>
+                </TabControl.Resources>
 
                 <!-- TAB 1 — CUSTOMERS -->
                 <TabItem Header="👤  Customers" DataContext="{Binding CustomersFeature}">

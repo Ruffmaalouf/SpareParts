@@ -16,14 +16,11 @@ namespace SpareParts.Desktop.Wpf.ViewModels
     public sealed class WhatsAppInboxViewModel : INotifyPropertyChanged
     {
         private readonly ICrudApiClient _crudApi;
-        private string _searchText = string.Empty;
-        private string _manualName = string.Empty;
-        private string _manualPhone = string.Empty;
-        private string _composeText = string.Empty;
         private string _status = "Ready.";
         private Brush _statusBrush = Brushes.LightGreen;
         private bool _isLoading;
-        private WhatsAppConversationItemViewModel? _selectedConversation;
+        private bool _isShowingCampaigns;
+        private bool _hasLoadedCampaigns;
         private string _campaignSegment = WhatsAppCampaignSegments.AllCustomers;
         private string _campaignLanguage = "ArabicEnglish";
         private bool _campaignIncludeImages = true;
@@ -35,20 +32,16 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         private int _campaignSentCount;
         private int _campaignFailedCount;
 
-        public WhatsAppInboxViewModel(ICrudApiClient crudApi)
+        public WhatsAppInboxViewModel(ICrudApiClient crudApi, Action<string, int> openPerson)
         {
             _crudApi = crudApi;
-            LoadConversationsCommand = new RelayCommand(_ => LoadConversationsAsync().SafeFireAndForget(HandleBackgroundException));
-            RefreshMessagesCommand = new RelayCommand(_ => RefreshSelectedThreadAsync().SafeFireAndForget(HandleBackgroundException));
-            SendMessageCommand = new RelayCommand(_ => SendMessageAsync().SafeFireAndForget(HandleBackgroundException));
-            StartManualConversationCommand = new RelayCommand(_ => StartManualConversation());
+            Chats = new WhatsAppChatsViewModel(crudApi, openPerson);
             LoadCampaignBuilderCommand = new RelayCommand(_ => LoadCampaignBuilderAsync().SafeFireAndForget(HandleBackgroundException));
             PreviewCampaignCommand = new RelayCommand(_ => PreviewCampaignAsync().SafeFireAndForget(HandleBackgroundException));
             SendCampaignCommand = new RelayCommand(_ => SendCampaignAsync().SafeFireAndForget(HandleBackgroundException));
         }
 
-        public ObservableCollection<WhatsAppConversationItemViewModel> Conversations { get; } = new();
-        public ObservableCollection<WhatsAppMessageItemViewModel> Messages { get; } = new();
+        public WhatsAppChatsViewModel Chats { get; }
         public ObservableCollection<CampaignOptionViewModel> CampaignSegments { get; } = new(new[]
         {
             new CampaignOptionViewModel("All customers", WhatsAppCampaignSegments.AllCustomers),
@@ -68,76 +61,9 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public ObservableCollection<WhatsAppCampaignRecipientDto> CampaignRecipients { get; } = new();
         public ObservableCollection<WhatsAppCampaignSummaryDto> RecentCampaigns { get; } = new();
 
-        public ICommand LoadConversationsCommand { get; }
-        public ICommand RefreshMessagesCommand { get; }
-        public ICommand SendMessageCommand { get; }
-        public ICommand StartManualConversationCommand { get; }
         public ICommand LoadCampaignBuilderCommand { get; }
         public ICommand PreviewCampaignCommand { get; }
         public ICommand SendCampaignCommand { get; }
-
-        public string SearchText
-        {
-            get => _searchText;
-            set
-            {
-                if (_searchText == value)
-                {
-                    return;
-                }
-
-                _searchText = value;
-                OnPropertyChanged(nameof(SearchText));
-            }
-        }
-
-        public string ManualName
-        {
-            get => _manualName;
-            set
-            {
-                if (_manualName == value)
-                {
-                    return;
-                }
-
-                _manualName = value;
-                OnPropertyChanged(nameof(ManualName));
-                OnPropertyChanged(nameof(ActiveRecipientTitle));
-                OnPropertyChanged(nameof(ActiveRecipientSubtitle));
-            }
-        }
-
-        public string ManualPhone
-        {
-            get => _manualPhone;
-            set
-            {
-                if (_manualPhone == value)
-                {
-                    return;
-                }
-
-                _manualPhone = value;
-                OnPropertyChanged(nameof(ManualPhone));
-                OnPropertyChanged(nameof(ActiveRecipientSubtitle));
-            }
-        }
-
-        public string ComposeText
-        {
-            get => _composeText;
-            set
-            {
-                if (_composeText == value)
-                {
-                    return;
-                }
-
-                _composeText = value;
-                OnPropertyChanged(nameof(ComposeText));
-            }
-        }
 
         public string CampaignSegment
         {
@@ -289,32 +215,26 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             }
         }
 
-        public WhatsAppConversationItemViewModel? SelectedConversation
+        /// <summary>The campaign lists are only loaded once somebody looks at them.</summary>
+        public bool IsShowingCampaigns
         {
-            get => _selectedConversation;
+            get => _isShowingCampaigns;
             set
             {
-                if (_selectedConversation == value)
+                if (_isShowingCampaigns == value)
                 {
                     return;
                 }
 
-                _selectedConversation = value;
-                if (value != null)
+                _isShowingCampaigns = value;
+                OnPropertyChanged(nameof(IsShowingCampaigns));
+                if (value && !_hasLoadedCampaigns)
                 {
-                    ManualName = value.RecipientName;
-                    ManualPhone = value.RecipientPhone;
-                    LoadMessagesAsync(value).SafeFireAndForget(HandleBackgroundException);
+                    _hasLoadedCampaigns = true;
+                    LoadCampaignBuilderAsync().SafeFireAndForget(HandleBackgroundException);
                 }
-
-                OnPropertyChanged(nameof(SelectedConversation));
-                OnPropertyChanged(nameof(HasSelectedConversation));
-                OnPropertyChanged(nameof(ActiveRecipientTitle));
-                OnPropertyChanged(nameof(ActiveRecipientSubtitle));
             }
         }
-
-        public bool HasSelectedConversation => SelectedConversation != null;
 
         public bool IsLoading
         {
@@ -358,87 +278,6 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
                 _statusBrush = value;
                 OnPropertyChanged(nameof(StatusBrush));
-            }
-        }
-
-        public string ActiveRecipientTitle
-        {
-            get
-            {
-                if (SelectedConversation != null)
-                {
-                    return SelectedConversation.RecipientName;
-                }
-
-                return string.IsNullOrWhiteSpace(ManualName) ? "New WhatsApp conversation" : ManualName.Trim();
-            }
-        }
-
-        public string ActiveRecipientSubtitle
-        {
-            get
-            {
-                if (SelectedConversation != null)
-                {
-                    return $"{SelectedConversation.RecipientPhone} · {SelectedConversation.MessageCount:N0} message(s)";
-                }
-
-                return string.IsNullOrWhiteSpace(ManualPhone) ? "Enter a phone number to start" : ManualPhone.Trim();
-            }
-        }
-
-        public async Task LoadConversationsAsync(string? selectPhone = null)
-        {
-            IsLoading = true;
-            Status = "Loading WhatsApp conversations...";
-            StatusBrush = Brushes.LightGoldenrodYellow;
-
-            try
-            {
-                var route = "api/communications/conversations?take=100";
-                if (!string.IsNullOrWhiteSpace(SearchText))
-                {
-                    route += $"&search={Uri.EscapeDataString(SearchText.Trim())}";
-                }
-
-                var rows = await _crudApi.GetAllAsync<CommunicationConversationDto>(route);
-                var selectedPhone = selectPhone ?? SelectedConversation?.RecipientPhone;
-
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
-                {
-                    Conversations.Clear();
-                    foreach (var item in rows.Select(dto => new WhatsAppConversationItemViewModel(dto)))
-                    {
-                        Conversations.Add(item);
-                    }
-
-                    var nextSelection = !string.IsNullOrWhiteSpace(selectedPhone)
-                        ? Conversations.FirstOrDefault(item => string.Equals(item.RecipientPhone, selectedPhone, StringComparison.Ordinal))
-                        : Conversations.FirstOrDefault();
-
-                    SelectedConversation = nextSelection;
-                    if (nextSelection == null)
-                    {
-                        Messages.Clear();
-                    }
-                });
-
-                Status = Conversations.Count == 0 ? "No WhatsApp conversations yet." : "Conversations loaded.";
-                StatusBrush = Brushes.LightGreen;
-            }
-            catch (ApiClientException ex)
-            {
-                Status = $"API error ({ex.Code}): {ex.Message}";
-                StatusBrush = Brushes.OrangeRed;
-            }
-            catch (Exception ex)
-            {
-                Status = $"Could not load conversations: {ex.Message}";
-                StatusBrush = Brushes.OrangeRed;
-            }
-            finally
-            {
-                IsLoading = false;
             }
         }
 
@@ -557,7 +396,6 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 CampaignMessage = response.MessageBody;
 
                 await LoadCampaignBuilderAsync();
-                await LoadConversationsAsync();
 
                 Status = $"Campaign {response.Status.ToLowerInvariant()}: {CampaignSentCount:N0} prepared/sent, {response.FailedCount:N0} failed.";
                 StatusBrush = response.FailedCount > 0 ? Brushes.LightGoldenrodYellow : Brushes.LightGreen;
@@ -617,146 +455,6 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 PartIds = selectedParts,
                 UsedCarIds = selectedCars
             };
-        }
-
-        private async Task RefreshSelectedThreadAsync()
-        {
-            if (SelectedConversation == null)
-            {
-                await LoadConversationsAsync();
-                return;
-            }
-
-            await LoadMessagesAsync(SelectedConversation);
-        }
-
-        private async Task LoadMessagesAsync(WhatsAppConversationItemViewModel conversation)
-        {
-            IsLoading = true;
-            Status = $"Loading {conversation.RecipientName}...";
-            StatusBrush = Brushes.LightGoldenrodYellow;
-
-            try
-            {
-                var route = $"api/communications/messages?phone={Uri.EscapeDataString(conversation.RecipientPhone)}&take=250";
-                var rows = await _crudApi.GetAllAsync<CommunicationConversationMessageDto>(route);
-
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
-                {
-                    if (SelectedConversation == null
-                        || !string.Equals(SelectedConversation.RecipientPhone, conversation.RecipientPhone, StringComparison.Ordinal))
-                    {
-                        return;
-                    }
-
-                    Messages.Clear();
-                    foreach (var item in rows.Select(dto => new WhatsAppMessageItemViewModel(dto)))
-                    {
-                        Messages.Add(item);
-                    }
-                });
-
-                Status = $"Thread loaded. {Messages.Count:N0} message(s).";
-                StatusBrush = Brushes.LightGreen;
-            }
-            catch (ApiClientException ex)
-            {
-                Status = $"API error ({ex.Code}): {ex.Message}";
-                StatusBrush = Brushes.OrangeRed;
-            }
-            catch (Exception ex)
-            {
-                Status = $"Could not load thread: {ex.Message}";
-                StatusBrush = Brushes.OrangeRed;
-            }
-            finally
-            {
-                IsLoading = false;
-            }
-        }
-
-        private async Task SendMessageAsync()
-        {
-            var body = ComposeText.Trim();
-            if (string.IsNullOrWhiteSpace(body))
-            {
-                Status = "Type a message first.";
-                StatusBrush = Brushes.LightGoldenrodYellow;
-                return;
-            }
-
-            var phone = (SelectedConversation?.RecipientPhone ?? ManualPhone).Trim();
-            if (string.IsNullOrWhiteSpace(phone))
-            {
-                Status = "Enter a WhatsApp phone number.";
-                StatusBrush = Brushes.LightGoldenrodYellow;
-                return;
-            }
-
-            var name = (SelectedConversation?.RecipientName ?? ManualName).Trim();
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                name = "Customer";
-            }
-
-            IsLoading = true;
-            Status = "Sending WhatsApp message...";
-            StatusBrush = Brushes.LightGoldenrodYellow;
-
-            try
-            {
-                var response = await _crudApi.PostAsync<SendBusinessMessageResponse>(
-                    "api/communications/send",
-                    new SendBusinessMessageRequest
-                    {
-                        Channel = CommunicationChannel.WhatsApp,
-                        TemplateKey = CommunicationTemplateKey.FreeText,
-                        RecipientKind = CommunicationRecipientKind.Manual,
-                        RecipientPhoneOverride = phone,
-                        RecipientNameOverride = name,
-                        MessageBody = body
-                    });
-
-                ComposeText = string.Empty;
-                ManualName = response.RecipientName;
-                ManualPhone = response.RecipientPhone;
-                await LoadConversationsAsync(response.RecipientPhone);
-                Status = $"WhatsApp message {response.Status.ToLowerInvariant()}.";
-                StatusBrush = string.Equals(response.Status, "Failed", StringComparison.OrdinalIgnoreCase)
-                    ? Brushes.OrangeRed
-                    : Brushes.LightGreen;
-            }
-            catch (ApiClientException ex)
-            {
-                Status = $"API error ({ex.Code}): {ex.Message}";
-                StatusBrush = Brushes.OrangeRed;
-            }
-            catch (Exception ex)
-            {
-                Status = $"Could not send message: {ex.Message}";
-                StatusBrush = Brushes.OrangeRed;
-            }
-            finally
-            {
-                IsLoading = false;
-            }
-        }
-
-        private void StartManualConversation()
-        {
-            if (string.IsNullOrWhiteSpace(ManualPhone))
-            {
-                Status = "Enter a phone number first.";
-                StatusBrush = Brushes.LightGoldenrodYellow;
-                return;
-            }
-
-            SelectedConversation = null;
-            Messages.Clear();
-            Status = "Ready to send a new WhatsApp message.";
-            StatusBrush = Brushes.LightGreen;
-            OnPropertyChanged(nameof(ActiveRecipientTitle));
-            OnPropertyChanged(nameof(ActiveRecipientSubtitle));
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

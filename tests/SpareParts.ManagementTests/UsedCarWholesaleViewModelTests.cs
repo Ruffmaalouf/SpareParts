@@ -99,5 +99,7 @@ public sealed class UsedCarWholesaleViewModelTests
         public Task PutAsync(string url, object payload) => Task.CompletedTask;
 
         public Task DeleteAsync(string url) => Task.CompletedTask;
+
+        public Task<byte[]> GetBytesAsync(string url) => Task.FromResult(Array.Empty<byte>());
     }
 }

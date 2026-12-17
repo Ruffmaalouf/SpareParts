@@ -1,0 +1,388 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        M3LOUF "carbon" look from the shop card: carbon weave, brushed chrome, German tricolour, red.
+        Merged only by the screens that use it (the sale screen), so the app themes stay as they are.
+        Same values as the website's css/m3louf/parts.css.
+    -->
+
+    <!-- The app theme gives every plain TextBlock a fixed colour; here text takes the colour of the button it sits in. -->
+    <Style TargetType="TextBlock"/>
+
+    <!-- Colours -->
+    <SolidColorBrush x:Key="M3Ink">#050506</SolidColorBrush>
+    <SolidColorBrush x:Key="M3Line">#13FFFFFF</SolidColorBrush>
+    <SolidColorBrush x:Key="M3Line2">#26FFFFFF</SolidColorBrush>
+    <SolidColorBrush x:Key="M3Text">#EEF0F2</SolidColorBrush>
+    <SolidColorBrush x:Key="M3TextSoft">#C3C7CC</SolidColorBrush>
+    <SolidColorBrush x:Key="M3Mute">#9A9DA4</SolidColorBrush>
+    <SolidColorBrush x:Key="M3Faint">#7B7F86</SolidColorBrush>
+    <SolidColorBrush x:Key="M3Red">#EE3320</SolidColorBrush>
+    <SolidColorBrush x:Key="M3Red2">#FF6A4E</SolidColorBrush>
+    <SolidColorBrush x:Key="M3Gold">#F4B90B</SolidColorBrush>
+    <SolidColorBrush x:Key="M3GoldSoft">#14F4B90B</SolidColorBrush>
+    <SolidColorBrush x:Key="M3GoldLine">#8CF4B90B</SolidColorBrush>
+
+    <!-- The search boxes and date pickers reused inside these screens read the app theme keys; give them the carbon values here. -->
+    <SolidColorBrush x:Key="AccentBrush">#EE3320</SolidColorBrush>
+    <SolidColorBrush x:Key="TextPrimaryBrush">#EEF0F2</SolidColorBrush>
+    <SolidColorBrush x:Key="TextSecondaryBrush">#9A9DA4</SolidColorBrush>
+    <SolidColorBrush x:Key="BorderBrush">#26FFFFFF</SolidColorBrush>
+    <SolidColorBrush x:Key="CardBackgroundBrush">#FF141416</SolidColorBrush>
+    <SolidColorBrush x:Key="AppBackgroundBrush">#FF0A0A0C</SolidColorBrush>
+
+    <LinearGradientBrush x:Key="M3Chrome" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFF" Offset="0"/>
+        <GradientStop Color="#E4E7EA" Offset="0.24"/>
+        <GradientStop Color="#A3A9AF" Offset="0.47"/>
+        <GradientStop Color="#787E84" Offset="0.51"/>
+        <GradientStop Color="#EEF0F2" Offset="0.57"/>
+        <GradientStop Color="#C2C7CC" Offset="0.76"/>
+        <GradientStop Color="#878D93" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="M3PanelEdge" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#6BFFFFFF" Offset="0"/>
+        <GradientStop Color="#1AFFFFFF" Offset="0.18"/>
+        <GradientStop Color="#0BFFFFFF" Offset="0.66"/>
+        <GradientStop Color="#9EEE3320" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="M3PanelFill" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#F01D1D20" Offset="0"/>
+        <GradientStop Color="#F50A0A0C" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="M3PanelShine" MappingMode="Absolute" StartPoint="0,0" EndPoint="0,84">
+        <GradientStop Color="#12FFFFFF" Offset="0"/>
+        <GradientStop Color="#00FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="M3RedFill" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF5A40" Offset="0"/>
+        <GradientStop Color="#EE3320" Offset="0.45"/>
+        <GradientStop Color="#B81509" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="M3GlassFill" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#14FFFFFF" Offset="0"/>
+        <GradientStop Color="#05FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="M3WhiteFill" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFF" Offset="0"/>
+        <GradientStop Color="#C9CDD1" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="M3RowOn" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#42EE3320" Offset="0"/>
+        <GradientStop Color="#12EE3320" Offset="0.55"/>
+        <GradientStop Color="#06EE3320" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="M3BoxFill" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#9E000000" Offset="0"/>
+        <GradientStop Color="#8C140807" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- 2/2 twill carbon weave: every tow has its own sheen -->
+    <DrawingBrush x:Key="M3Weave" TileMode="Tile" Viewport="0,0,18,18" ViewportUnits="Absolute" Viewbox="0,0,24,24" ViewboxUnits="Absolute" Stretch="Fill">
+        <DrawingBrush.Drawing>
+            <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
+                <GeometryDrawing Brush="#030304" Geometry="M0,0 H24 V24 H0 Z"/>
+                <GeometryDrawing Brush="#1D1D20"><GeometryDrawing.Geometry><GeometryGroup><RectangleGeometry Rect="0.35,0.35,11.3,5.3" RadiusX="1" RadiusY="1"/><RectangleGeometry Rect="6.35,6.35,11.3,5.3" RadiusX="1" RadiusY="1"/><RectangleGeometry Rect="12.35,12.35,11.3,5.3" RadiusX="1" RadiusY="1"/><RectangleGeometry Rect="18.35,18.35,11.3,5.3" RadiusX="1" RadiusY="1"/><RectangleGeometry Rect="-5.65,18.35,11.3,5.3" RadiusX="1" RadiusY="1"/></GeometryGroup></GeometryDrawing.Geometry></GeometryDrawing>
+                <GeometryDrawing Brush="#101012"><GeometryDrawing.Geometry><GeometryGroup><RectangleGeometry Rect="0.35,6.35,5.3,11.3" RadiusX="1" RadiusY="1"/><RectangleGeometry Rect="6.35,12.35,5.3,11.3" RadiusX="1" RadiusY="1"/><RectangleGeometry Rect="12.35,18.35,5.3,11.3" RadiusX="1" RadiusY="1"/><RectangleGeometry Rect="12.35,-5.65,5.3,11.3" RadiusX="1" RadiusY="1"/><RectangleGeometry Rect="18.35,0.35,5.3,11.3" RadiusX="1" RadiusY="1"/></GeometryGroup></GeometryDrawing.Geometry></GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!-- Type. Each family falls back to a face every Windows 10/11 machine has. -->
+    <FontFamily x:Key="M3FontDisplay">Saira, Bahnschrift, Segoe UI</FontFamily>
+    <FontFamily x:Key="M3FontNumber">Barlow Condensed, Bahnschrift, Segoe UI</FontFamily>
+    <FontFamily x:Key="M3FontBody">Barlow, Segoe UI</FontFamily>
+    <FontFamily x:Key="M3FontMono">JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
+
+    <!-- Line icons (24 x 24 grid) -->
+    <Geometry x:Key="M3IconSearch">M 17.5,11 A 6.5,6.5 0 1 1 4.5,11 A 6.5,6.5 0 0 1 17.5,11 Z M 20,20 L 15.8,15.8</Geometry>
+    <Geometry x:Key="M3IconScan">M 4,8 V 5 H 7 M 17,5 H 20 V 8 M 20,16 V 19 H 17 M 7,19 H 4 V 16 M 8,9 V 15 M 11,9 V 15 M 13.5,9 V 15 M 16,9 V 15</Geometry>
+    <Geometry x:Key="M3IconCar">M 5,15.5 H 3.5 V 13.2 C 3.5,12.4 4,11.7 4.8,11.5 L 7,10.9 L 8.9,7.8 C 9.3,7.2 9.9,6.8 10.7,6.8 H 14.8 C 15.5,6.8 16.1,7.1 16.5,7.6 L 19.2,10.9 L 20.5,11.2 C 21.5,11.4 22.1,12.2 22.1,13.2 V 15.5 H 19 M 9,15.5 H 15 M 9,15.5 A 2,2 0 1 1 5,15.5 A 2,2 0 0 1 9,15.5 Z M 19,15.5 A 2,2 0 1 1 15,15.5 A 2,2 0 0 1 19,15.5 Z</Geometry>
+    <Geometry x:Key="M3IconClose">M 7,7 L 17,17 M 17,7 L 7,17</Geometry>
+    <Geometry x:Key="M3IconDown">M 7,10 L 12,15 L 17,10</Geometry>
+    <Geometry x:Key="M3IconLeft">M 14,7 L 9,12 L 14,17</Geometry>
+
+    <Style x:Key="M3Icon" TargetType="Path">
+        <Setter Property="Width" Value="18"/>
+        <Setter Property="Height" Value="18"/>
+        <Setter Property="Stretch" Value="Uniform"/>
+        <Setter Property="StrokeThickness" Value="1.5"/>
+        <Setter Property="StrokeStartLineCap" Value="Round"/>
+        <Setter Property="StrokeEndLineCap" Value="Round"/>
+        <Setter Property="StrokeLineJoin" Value="Round"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Stroke" Value="{StaticResource M3Mute}"/>
+    </Style>
+
+    <!-- The black, red and gold slashes of the logo -->
+    <Style x:Key="M3Slashes" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <StackPanel Orientation="Horizontal" RenderTransformOrigin="0.5,0.5">
+                        <StackPanel.RenderTransform><SkewTransform AngleX="-22"/></StackPanel.RenderTransform>
+                        <Rectangle Width="7" Height="16" Stroke="#48FFFFFF" StrokeThickness="0.6">
+                            <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#55555A" Offset="0"/><GradientStop Color="#0B0B0C" Offset="1"/></LinearGradientBrush></Rectangle.Fill>
+                        </Rectangle>
+                        <Rectangle Width="7" Height="16" Margin="3 0">
+                            <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF6A52" Offset="0"/><GradientStop Color="#A8120A" Offset="1"/></LinearGradientBrush></Rectangle.Fill>
+                        </Rectangle>
+                        <Rectangle Width="7" Height="16">
+                            <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFDD62" Offset="0"/><GradientStop Color="#CF9200" Offset="1"/></LinearGradientBrush></Rectangle.Fill>
+                        </Rectangle>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Text -->
+    <Style x:Key="M3Title" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource M3FontDisplay}"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontStyle" Value="Italic"/>
+        <Setter Property="Foreground" Value="{StaticResource M3Chrome}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="M3Mono" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource M3FontMono}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="{StaticResource M3Mute}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="M3Small" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="{StaticResource M3Mute}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <Style x:Key="M3Column" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource M3FontDisplay}"/>
+        <Setter Property="FontSize" Value="10"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource M3Faint}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="M3Number" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource M3FontNumber}"/>
+        <Setter Property="FontStretch" Value="Condensed"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource M3Text}"/>
+    </Style>
+
+    <Style x:Key="M3Key" TargetType="Label">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="FontFamily" Value="{StaticResource M3FontMono}"/>
+        <Setter Property="FontSize" Value="10.5"/>
+        <Setter Property="Foreground" Value="#A9ADB3"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Label">
+                    <Border Background="{StaticResource M3GlassFill}" BorderBrush="{StaticResource M3Line2}" BorderThickness="1 1 1 2" CornerRadius="4" Padding="6 1 6 2">
+                        <ContentPresenter><ContentPresenter.Resources><Style TargetType="TextBlock"/></ContentPresenter.Resources></ContentPresenter>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Slanted buttons, echoing the italic logo -->
+    <Style x:Key="M3Button" TargetType="Button">
+        <Setter Property="FontFamily" Value="{StaticResource M3FontDisplay}"/>
+        <Setter Property="FontSize" Value="11.5"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontStyle" Value="Italic"/>
+        <Setter Property="Foreground" Value="#D6DADE"/>
+        <Setter Property="Background" Value="{StaticResource M3GlassFill}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource M3Line2}"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Padding" Value="16 0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Body" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform><SkewTransform AngleX="-16"/></Border.RenderTransform>
+                        </Border>
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock"/></ContentPresenter.Resources></ContentPresenter>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="BorderBrush" Value="#80FFFFFF"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Body" Property="BorderBrush" Value="{StaticResource M3Red2}"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Body" Property="Opacity" Value="0.75"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="M3RedButton" TargetType="Button" BasedOn="{StaticResource M3Button}">
+        <Setter Property="Background" Value="{StaticResource M3RedFill}"/>
+        <Setter Property="BorderBrush" Value="#8CFF8C78"/>
+        <Setter Property="Foreground" Value="White"/>
+    </Style>
+
+    <!-- A button that looks like plain text or an icon -->
+    <Style x:Key="M3BareButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource M3Text}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Body" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock"/></ContentPresenter.Resources></ContentPresenter>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Background" Value="#12FFFFFF"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Body" Property="Background" Value="#1FFFFFFF"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Slanted on/off chip -->
+    <Style x:Key="M3Chip" TargetType="ToggleButton">
+        <Setter Property="FontFamily" Value="{StaticResource M3FontDisplay}"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="#B9BDC2"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Padding" Value="15 0"/>
+        <Setter Property="Margin" Value="0 0 7 0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Body" Background="Transparent" BorderBrush="{StaticResource M3Line2}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform><SkewTransform AngleX="-16"/></Border.RenderTransform>
+                        </Border>
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock"/></ContentPresenter.Resources></ContentPresenter>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="BorderBrush" Value="#80FFFFFF"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Body" Property="BorderBrush" Value="{StaticResource M3Red2}"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Body" Property="Background" Value="{StaticResource M3WhiteFill}"/>
+                            <Setter Property="Foreground" Value="#0A0A0B"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Cash | Card | Later -->
+    <Style x:Key="M3Segment" TargetType="RadioButton">
+        <Setter Property="FontFamily" Value="{StaticResource M3FontDisplay}"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource M3Mute}"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Padding" Value="14 0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Body" Background="Transparent" BorderBrush="{StaticResource M3Line2}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform><SkewTransform AngleX="-16"/></Border.RenderTransform>
+                        </Border>
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock"/></ContentPresenter.Resources></ContentPresenter>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="White"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Body" Property="BorderBrush" Value="{StaticResource M3Red2}"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Body" Property="Background" Value="#4DEE3320"/>
+                            <Setter TargetName="Body" Property="BorderBrush" Value="{StaticResource M3Red}"/>
+                            <Setter TargetName="Body" Property="BorderThickness" Value="1 1 1 2"/>
+                            <Setter Property="Foreground" Value="White"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="M3Input" TargetType="TextBox">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource M3Text}"/>
+        <Setter Property="CaretBrush" Value="{StaticResource M3Red2}"/>
+        <Setter Property="SelectionBrush" Value="{StaticResource M3Red}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource M3Line2}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Body" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Body" Property="BorderBrush" Value="{StaticResource M3Red2}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Slim scroll bars -->
+    <Style TargetType="ScrollBar">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Width" Value="8"/>
+        <Setter Property="MinWidth" Value="8"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Track x:Name="PART_Track" IsDirectionReversed="True">
+                        <Track.Thumb>
+                            <Thumb>
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb"><Border Background="#3DFFFFFF" CornerRadius="3" Margin="2 0"/></ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Track.Thumb>
+                    </Track>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto"/>
+                <Setter Property="Height" Value="8"/>
+                <Setter Property="MinHeight" Value="8"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Track x:Name="PART_Track">
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb"><Border Background="#3DFFFFFF" CornerRadius="3" Margin="0 2"/></ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

@@ -2145,58 +2145,9 @@
                                             DataContext="{Binding ReportBuilderVm}"/>
             </Grid>
 
-            <!-- ── WhatsApp Conversations ── -->
-            <Grid Margin="20"
-                  Visibility="{Binding ActiveScreen, Converter={StaticResource ScreenToVisibilityConverter}, ConverterParameter=WhatsAppInbox}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-
-                <DockPanel Grid.Row="0" Margin="0 0 0 12">
-                    <StackPanel DockPanel.Dock="Left" MaxWidth="760">
-                        <TextBlock Text="WhatsApp Conversations" FontSize="19" FontWeight="Bold"/>
-                    </StackPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="⟵ Home"
-                                Command="{Binding GoToHomeCommand}"
-                                Style="{StaticResource SecondaryButtonStyle}"
-                                Width="120"
-                                Margin="0 0 10 0"/>
-                        <Button Content="Refresh"
-                                Command="{Binding WhatsAppVm.LoadConversationsCommand}"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Width="120"/>
-                    </StackPanel>
-                </DockPanel>
-
-                <Border Grid.Row="1"
-                        Background="{DynamicResource CardBackgroundBrush}"
-                        CornerRadius="2"
-                        Padding="14"
-                        Margin="0 0 0 20">
-                    <DockPanel>
-                        <TextBlock Text="Status"
-                                   DockPanel.Dock="Left"
-                                   FontWeight="SemiBold"
-                                   Margin="0 0 12 0"/>
-                        <ProgressBar DockPanel.Dock="Right"
-                                     Width="180"
-                                     Height="8"
-                                     IsIndeterminate="True"
-                                     Visibility="{Binding WhatsAppVm.IsLoading, Converter={StaticResource BoolToVis}}"
-                                     Foreground="#FF25D366"
-                                     Background="#22000000"
-                                     VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding WhatsAppVm.Status}"
-                                   Foreground="{Binding WhatsAppVm.StatusBrush}"
-                                   TextWrapping="Wrap"/>
-                    </DockPanel>
-                </Border>
-
-                <local:WhatsAppInboxControl Grid.Row="2"
-                                            DataContext="{Binding WhatsAppVm}"/>
+            <!-- ── WhatsApp ── -->
+            <Grid Visibility="{Binding ActiveScreen, Converter={StaticResource ScreenToVisibilityConverter}, ConverterParameter=WhatsAppInbox}">
+                <local:WhatsAppInboxControl DataContext="{Binding WhatsAppVm}"/>
             </Grid>
 
             <!-- ── Business Assistant ── -->
@@ -4067,6 +4018,14 @@
                     CornerRadius="2"
                     Padding="12"
                     Panel.ZIndex="10">
+                <!-- The WhatsApp screen shows the latest message in its header (SaleMessageControl); here it would cover "Send". -->
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActiveScreen}" Value="WhatsAppInbox"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <StackPanel>
                     <DockPanel Margin="0 0 0 8">
                         <TextBlock Text="Activity Feed"
