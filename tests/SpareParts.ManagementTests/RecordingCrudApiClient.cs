@@ -46,4 +46,6 @@ internal sealed class RecordingCrudApiClient : ICrudApiClient
         LastPayload = null;
         return Task.CompletedTask;
     }
+
+    public Task<byte[]> GetBytesAsync(string url) => Task.FromResult(Array.Empty<byte>());
 }

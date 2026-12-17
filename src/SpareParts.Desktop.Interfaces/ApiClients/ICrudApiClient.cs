@@ -19,5 +19,8 @@ namespace SpareParts.Desktop.Wpf.Interfaces
             where TResponse : notnull;
         Task PutAsync(string url, object payload);
         Task DeleteAsync(string url);
+
+        /// <summary>A file, such as a photo, exactly as the server keeps it.</summary>
+        Task<byte[]> GetBytesAsync(string url);
     }
 }

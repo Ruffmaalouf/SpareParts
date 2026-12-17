@@ -5,7 +5,7 @@ import { Rail } from "./Rail.js";
 import { Launcher } from "./Launcher.js";
 
 export const HOME_SCREEN = "ignition-dashboard";
-const nativeScreens = new Set([HOME_SCREEN, "invoices"]);
+const nativeScreens = new Set([HOME_SCREEN, "invoices", "parts-catalog", "whatsapp"]);
 
 // The M3LOUF frame around every signed-in screen: top bar + left rail + the
 // scrolling screen area, plus the "All" launcher that lists every screen.

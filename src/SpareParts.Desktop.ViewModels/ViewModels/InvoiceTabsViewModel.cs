@@ -668,7 +668,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             ManagementVm = managementVm;
             OwnerCockpitVm = new OwnerCockpitDashboardViewModel(ownerCockpitApi);
             BusinessAssistantVm = new BusinessAssistantViewModel(businessAssistantApi);
-            WhatsAppVm = new WhatsAppInboxViewModel(crudApi);
+            WhatsAppVm = new WhatsAppInboxViewModel(crudApi, OpenChatPerson);
             BarcodeModeVm = new BarcodeModeViewModel(partsApi, salesApi, crudApi, warehouseApi);
             DeadStockVm = new DeadStockResurrectionViewModel(partsApi);
             GrowthLabVm = new GrowthLabViewModel(growthApi, partsApi, crudApi);
@@ -1336,8 +1336,6 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 }
 
                 ActiveScreen = AppScreen.WhatsAppInbox;
-                WhatsAppVm.LoadConversationsAsync().SafeFireAndForget(HandleBackgroundException);
-                WhatsAppVm.LoadCampaignBuilderAsync().SafeFireAndForget(HandleBackgroundException);
             });
             GoToBusinessAssistantCommand = new RelayCommand(_ =>
             {
@@ -2299,6 +2297,20 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public event PropertyChangedEventHandler? PropertyChanged;
         private void OnPropertyChanged(string n) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
+
+        // From a WhatsApp chat: opens the management screen at this client or supplier.
+        private void OpenChatPerson(string kind, int id)
+        {
+            var isSupplier = kind == "Supplier";
+            if (!CanViewManagementScreen || (isSupplier && !ManagementVm.CanViewSupplierTab))
+            {
+                AppNotificationCenter.Instance.Publish($"✗ You do not have permission to view {(isSupplier ? "suppliers" : "clients")}.", false);
+                return;
+            }
+
+            IsManagementOpen = true;
+            ManagementVm.ShowPartnerAsync(isSupplier, id).SafeFireAndForget(HandleBackgroundException);
+        }
 
         private void HandleBackgroundException(Exception ex)
             => AppNotificationCenter.Instance.Publish($"✗ Background task failed: {ex.Message}", false);

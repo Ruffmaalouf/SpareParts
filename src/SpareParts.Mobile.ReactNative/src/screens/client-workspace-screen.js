@@ -1,6 +1,7 @@
 const React = require("react");
 const { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } = require("react-native");
 const AsyncStorage = require("@react-native-async-storage/async-storage").default;
+const { takeClientToOpen } = require("../core/client-to-open");
 const { CommunicationPayloadFactory } = require("../core/communication-payload-factory");
 const { counterNotesStore } = require("../core/counter-notes-store");
 const { initials, money, rowAmount, rowSubtitle, rowTitle, shortDateTime } = require("../core/formatters");
@@ -814,6 +815,12 @@ function ClientWorkspaceScreen({ api, onNavigate }) {
       setIsWorkspaceLoading(false);
     }
   }, [api, t]);
+
+  // Another screen (the WhatsApp chat) can ask for one client to be opened right away.
+  useEffect(() => {
+    const client = takeClientToOpen();
+    if (client) openClient(normalizeClientRow(client));
+  }, []);
 
   const closeProfile = useCallback(() => {
     setMode("list");

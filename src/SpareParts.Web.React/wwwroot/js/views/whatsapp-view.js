@@ -1,7 +1,13 @@
-import { h, useCallback, useEffect, useMemo, useState } from "../core/react-runtime.js";
-import { dateTime, initials } from "../core/formatters.js";
-import { CommunicationPayloadFactory } from "../services/communication-payload-factory.js";
-import { PageHeader, StatusLine } from "../components/shared.js";
+import { h, useCallback, useEffect, useMemo, useRef, useState } from "../core/react-runtime.js";
+import { StatusLine } from "../components/shared.js";
+import { ChatsPanel } from "../components/whatsapp/ChatsPanel.js";
+import { Slashes } from "../components/whatsapp/chat-icons.js";
+
+const tabs = [
+  { key: "chats", label: "Chats" },
+  { key: "campaigns", label: "Campaigns" },
+  { key: "voice-quotes", label: "Voice quotes" }
+];
 
 const campaignSegments = [
   { value: "AllCustomers", label: "All customers" },
@@ -115,17 +121,12 @@ function createQuoteReply(note, lines) {
   return `Hi ${note.customerName.split(" ")[0]}, thanks for your voice note. For your ${note.vehicle} I found:\n${partLines || "• I am checking the requested parts."}\n\nTotal: ${money(total)}\n${note.urgency === "Needed today" ? "The selected parts are available for pickup today." : "The selected parts are currently available."} Please confirm and I will reserve them for you.`;
 }
 
-export function WhatsAppView({ api }) {
-  const [conversations, setConversations] = useState([]);
-  const [selectedPhone, setSelectedPhone] = useState("");
-  const [messages, setMessages] = useState([]);
-  const [search, setSearch] = useState("");
-  const [manualName, setManualName] = useState("");
-  const [manualPhone, setManualPhone] = useState("");
-  const [compose, setCompose] = useState("");
+export function WhatsAppView({ api, user, onView }) {
+  const [startWith, setStartWith] = useState(null);
+  const chatDrafts = useRef({});
   const [status, setStatus] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [mode, setMode] = useState("voice-quotes");
+  const [mode, setMode] = useState("chats");
   const [campaignAssets, setCampaignAssets] = useState([]);
   const [selectedAssetKeys, setSelectedAssetKeys] = useState([]);
   const [recentCampaigns, setRecentCampaigns] = useState([]);
@@ -144,10 +145,6 @@ export function WhatsAppView({ api }) {
   const [isVoicePlaying, setIsVoicePlaying] = useState(false);
   const [voiceProgress, setVoiceProgress] = useState(42);
 
-  const selectedConversation = useMemo(
-    () => conversations.find((item) => item.recipientPhone === selectedPhone) || null,
-    [conversations, selectedPhone]
-  );
   const selectedAssets = useMemo(
     () => campaignAssets.filter((asset) => selectedAssetKeys.includes(assetKey(asset))),
     [campaignAssets, selectedAssetKeys]
@@ -165,46 +162,6 @@ export function WhatsAppView({ api }) {
     () => voiceQuoteLines.filter((line) => line.selected).reduce((sum, line) => sum + Number(line.price || 0) * Number(line.quantity || 0), 0),
     [voiceQuoteLines]
   );
-
-  const loadMessages = useCallback(async (phone) => {
-    if (!phone) {
-      setMessages([]);
-      return;
-    }
-
-    setIsLoading(true);
-    setStatus("Loading thread...");
-    try {
-      setMessages(await api.get(`/api/communications/messages?phone=${encodeURIComponent(phone)}&take=250`));
-      setStatus("Thread loaded.");
-    } catch (error) {
-      setStatus(error.message || "Could not load thread.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [api]);
-
-  const loadConversations = useCallback(async (preferredPhone) => {
-    setIsLoading(true);
-    setStatus("Loading conversations...");
-    try {
-      const query = search.trim() ? `&search=${encodeURIComponent(search.trim())}` : "";
-      const rows = await api.get(`/api/communications/conversations?take=100${query}`);
-      setConversations(rows);
-      const nextPhone = preferredPhone || selectedPhone || rows[0]?.recipientPhone || "";
-      setSelectedPhone(nextPhone);
-      if (nextPhone) {
-        await loadMessages(nextPhone);
-      } else {
-        setMessages([]);
-      }
-      setStatus(rows.length ? "Conversations loaded." : "No conversations yet.");
-    } catch (error) {
-      setStatus(error.message || "Could not load conversations.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [api, loadMessages, search, selectedPhone]);
 
   const loadCampaignBuilder = useCallback(async () => {
     setIsLoading(true);
@@ -270,14 +227,13 @@ export function WhatsAppView({ api }) {
       });
       setCampaignMessage(response.messageBody || campaignMessage);
       await loadCampaignBuilder();
-      await loadConversations();
       setStatus(`Campaign ${String(response.status || "sent").toLowerCase()}: ${(response.sentCount || 0) + (response.preparedCount || 0)} prepared/sent, ${response.failedCount || 0} failed.`);
     } catch (error) {
       setStatus(error.message || "Could not send campaign.");
     } finally {
       setIsLoading(false);
     }
-  }, [api, buildCampaignRequest, campaignMessage, campaignName, loadCampaignBuilder, loadConversations]);
+  }, [api, buildCampaignRequest, campaignMessage, campaignName, loadCampaignBuilder]);
 
   const toggleAsset = useCallback((asset) => {
     const key = assetKey(asset);
@@ -288,10 +244,11 @@ export function WhatsAppView({ api }) {
     );
   }, []);
 
-  useEffect(() => {
-    loadConversations();
-    loadCampaignBuilder();
-  }, []);
+  const openTab = useCallback((key) => {
+    setMode(key);
+    setStatus("");
+    if (key === "campaigns") loadCampaignBuilder();
+  }, [loadCampaignBuilder]);
 
   useEffect(() => {
     if (!isVoicePlaying) return undefined;
@@ -306,52 +263,6 @@ export function WhatsAppView({ api }) {
     }, 500);
     return () => window.clearInterval(interval);
   }, [isVoicePlaying]);
-
-  const pickConversation = useCallback((conversation) => {
-    setSelectedPhone(conversation.recipientPhone);
-    setManualName(conversation.recipientName);
-    setManualPhone(conversation.recipientPhone);
-    loadMessages(conversation.recipientPhone);
-  }, [loadMessages]);
-
-  const startManual = useCallback(() => {
-    setSelectedPhone("");
-    setMessages([]);
-    setStatus(manualPhone.trim() ? "Ready to send a new WhatsApp message." : "Enter a phone number first.");
-  }, [manualPhone]);
-
-  const send = useCallback(async () => {
-    const phone = (selectedConversation?.recipientPhone || manualPhone).trim();
-    const name = (selectedConversation?.recipientName || manualName || "Customer").trim();
-    const body = compose.trim();
-    if (!phone) {
-      setStatus("Enter a WhatsApp phone number.");
-      return;
-    }
-    if (!body) {
-      setStatus("Type a message first.");
-      return;
-    }
-
-    setIsLoading(true);
-    setStatus("Sending WhatsApp message...");
-    try {
-      const response = await api.post("/api/communications/send", CommunicationPayloadFactory.freeText({
-        recipientName: name,
-        recipientPhone: phone,
-        body
-      }));
-      setCompose("");
-      setManualName(response.recipientName);
-      setManualPhone(response.recipientPhone);
-      await loadConversations(response.recipientPhone);
-      setStatus(`Message ${String(response.status || "sent").toLowerCase()}.`);
-    } catch (error) {
-      setStatus(error.message || "Could not send message.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [api, compose, loadConversations, manualName, manualPhone, selectedConversation]);
 
   const pickVoiceNote = useCallback((note) => {
     setVoiceNoteId(note.id);
@@ -397,74 +308,10 @@ export function WhatsAppView({ api }) {
   }, [replyDraft]);
 
   const openVoiceReplyInConversation = useCallback(() => {
-    setSelectedPhone("");
-    setMessages([]);
-    setManualName(activeVoiceNote.customerName);
-    setManualPhone(activeVoiceNote.phone);
-    setCompose(replyDraft);
-    setMode("conversations");
-    setStatus("Quote reply moved into a WhatsApp conversation. Review it before sending.");
-  }, [activeVoiceNote, replyDraft]);
-
-  const activeName = selectedConversation?.recipientName || manualName || "New WhatsApp chat";
-  const activePhone = selectedConversation?.recipientPhone || manualPhone || "No phone selected";
-  const renderConversations = () => h("div", { className: "chat-layout" },
-    h("aside", { className: "chat-list" },
-      h("div", { className: "chat-search" },
-        h("input", {
-          value: search,
-          onChange: (event) => setSearch(event.target.value),
-          onKeyDown: (event) => event.key === "Enter" && loadConversations(),
-          placeholder: "Search conversations"
-        }),
-        h("button", { onClick: () => loadConversations() }, "Search")
-      ),
-      h("div", { className: "new-chat" },
-        h("label", null, "Name", h("input", { value: manualName, onChange: (event) => setManualName(event.target.value) })),
-        h("label", null, "Phone", h("input", { value: manualPhone, onChange: (event) => setManualPhone(event.target.value) })),
-        h("button", { className: "primary-button", onClick: startManual }, "Start Chat")
-      ),
-      h("div", { className: "conversation-stack" },
-        conversations.map((conversation) =>
-          h("button", {
-            key: conversation.recipientPhone,
-            className: conversation.recipientPhone === selectedPhone ? "conversation active" : "conversation",
-            onClick: () => pickConversation(conversation)
-          },
-            h("span", { className: "avatar" }, initials(conversation.recipientName)),
-            h("span", { className: "conversation-main" },
-              h("strong", null, conversation.recipientName || conversation.recipientPhone),
-              h("small", null, conversation.lastMessagePreview || "No preview")
-            ),
-            h("time", null, dateTime(conversation.lastMessageAt))
-          )
-        )
-      )
-    ),
-    h("section", { className: "thread" },
-      h("header", { className: "thread-header" },
-        h("div", null, h("strong", null, activeName), h("span", null, activePhone)),
-        isLoading && h("span", { className: "loading-pill" }, "Loading")
-      ),
-      h("div", { className: "message-stack" },
-        messages.map((message) =>
-          h("article", { key: message.id, className: message.direction === "Outbound" ? "bubble outbound" : "bubble inbound" },
-            h("p", null, message.body),
-            h("footer", null, h("span", null, dateTime(message.sentAt || message.createdAt)), h("span", null, message.status))
-          )
-        ),
-        messages.length === 0 && h("p", { className: "empty-state" }, "No messages in this thread yet.")
-      ),
-      h("footer", { className: "composer" },
-        h("textarea", {
-          value: compose,
-          onChange: (event) => setCompose(event.target.value),
-          placeholder: "Type a WhatsApp message"
-        }),
-        h("button", { className: "primary-button", onClick: send }, "Send")
-      )
-    )
-  );
+    setStartWith({ name: activeVoiceNote.customerName, phone: activeVoiceNote.phone, text: replyDraft });
+    openTab("chats");
+  }, [activeVoiceNote, openTab, replyDraft]);
+  const forgetStart = useCallback(() => setStartWith(null), []);
 
   const renderCampaignBuilder = () => h("div", { className: "campaign-layout" },
     h("aside", { className: "campaign-control-panel" },
@@ -713,24 +560,32 @@ export function WhatsAppView({ api }) {
         h("button", { className: "secondary-button", onClick: regenerateVoiceReply }, "Regenerate"),
         h("button", { className: "primary-button", onClick: openVoiceReplyInConversation },
           h(VoiceIcon, { name: "send" }),
-          "Open in Conversations"
+          "Open in Chats"
         )
       )
     )
   );
 
-  return h("section", { className: "screen whatsapp-screen" },
-    h(PageHeader, {
-      title: "WhatsApp Voice-to-Quote",
-      subtitle: "Turn customer voice notes into structured requests, priced parts, and ready-to-send replies.",
-      action: h("button", { className: "secondary-button", onClick: () => mode === "campaigns" ? loadCampaignBuilder() : loadConversations(), disabled: isLoading }, "Refresh")
-    }),
-    h(StatusLine, { status }),
-    h("div", { className: "mode-switch" },
-      h("button", { className: mode === "voice-quotes" ? "active" : "", onClick: () => setMode("voice-quotes") }, "Voice-to-Quote"),
-      h("button", { className: mode === "conversations" ? "active" : "", onClick: () => setMode("conversations") }, "Conversations"),
-      h("button", { className: mode === "campaigns" ? "active" : "", onClick: () => setMode("campaigns") }, "Campaign Builder")
+  return h("section", { className: mode === "chats" ? "screen whatsapp-screen wa-root is-chats" : "screen whatsapp-screen wa-root" },
+    h("header", { className: "wa-top" },
+      h("div", { className: "wa-title" }, h(Slashes), h("h2", { className: "wa-chrome" }, "WHATSAPP")),
+      h("div", { className: "wa-tabs", role: "tablist", "aria-label": "WhatsApp" },
+        tabs.map((tab) => h("button", {
+          key: tab.key,
+          type: "button",
+          role: "tab",
+          "aria-selected": mode === tab.key,
+          className: mode === tab.key ? "is-on" : "",
+          onClick: () => openTab(tab.key)
+        }, h("span", null, tab.label))))
     ),
-    mode === "campaigns" ? renderCampaignBuilder() : mode === "conversations" ? renderConversations() : renderVoiceQuote()
+    mode === "chats"
+      ? h(ChatsPanel, { api, user, onView, startWith, onStarted: forgetStart, savedDrafts: chatDrafts })
+      // Campaigns and voice quotes still use the old markup, so they keep the shared skin.
+      : h("div", { className: "m3-legacy" },
+        h(StatusLine, { status }),
+        mode === "campaigns" && renderCampaignBuilder(),
+        mode === "voice-quotes" && renderVoiceQuote()
+      )
   );
 }

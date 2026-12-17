@@ -8,6 +8,9 @@ namespace SpareParts.Desktop.Wpf
 {
     public sealed class CrudApiClient : ICrudApiClient
     {
+        // Photos and voice notes travel with these messages and need longer than plain data.
+        private static readonly TimeSpan MessageTimeout = TimeSpan.FromMinutes(2);
+
         private readonly IRestClientFactory _restClientFactory;
         private readonly IApiTokenProvider _tokenProvider;
 
@@ -69,12 +72,26 @@ namespace SpareParts.Desktop.Wpf
             ApiClientBase.EnsureSuccess(response, $"DELETE {url} failed.");
         }
 
+        public async Task<byte[]> GetBytesAsync(string url)
+        {
+            var client = CreateClientForResource(url);
+            var request = CreateRequest(url, Method.Get);
+            var response = await client.ExecuteAsync(request);
+            ApiClientBase.EnsureSuccess(response, $"GET {url} failed.");
+            return response.RawBytes ?? [];
+        }
+
         private RestClient CreateClientForResource(string resource)
             => _restClientFactory.Create(ResolveBaseUrl(resource));
 
         private RestRequest CreateRequest(string resource, Method method)
         {
             var request = new RestRequest(resource, method);
+            if (resource.TrimStart('/').StartsWith("api/communications/", StringComparison.OrdinalIgnoreCase))
+            {
+                request.Timeout = MessageTimeout;
+            }
+
             if (!string.IsNullOrWhiteSpace(_tokenProvider.Token))
             {
                 request.AddOrUpdateHeader("Authorization", $"Bearer {_tokenProvider.Token}");

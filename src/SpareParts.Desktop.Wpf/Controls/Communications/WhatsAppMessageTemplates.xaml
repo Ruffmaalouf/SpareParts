@@ -1,0 +1,206 @@
+<ResourceDictionary x:Class="SpareParts.Desktop.Wpf.WhatsAppMessageTemplates"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:SpareParts.Desktop.Wpf"
+                    xmlns:vm="clr-namespace:SpareParts.Desktop.Wpf.ViewModels;assembly=SpareParts.Desktop.ViewModels">
+    <!-- How the messages of a chat look: words, photos, voice notes, videos and files.
+         The empty TextBlock styles keep the fixed text colour of the app theme out, so words take the colour around them. -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/SpareParts.Desktop.Wpf;component/Controls/Communications/WhatsAppStyles.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
+    <DataTemplate x:Key="Meta">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+            <TextBlock x:Name="Time" Text="{Binding TimeText}" FontSize="11.5" Foreground="#A3A6AC"/>
+            <local:MessageTicks x:Name="Ticks" Status="{Binding Ticks}" Foreground="#C0C3C8" Margin="6 0 0 0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsOutbound}" Value="True"><Setter TargetName="Time" Property="Foreground" Value="#D9A79F"/></DataTrigger>
+            <DataTrigger Binding="{Binding Ticks}" Value=""><Setter TargetName="Ticks" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="Words">
+        <DataTemplate.Resources><Style TargetType="TextBlock"/></DataTemplate.Resources>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock x:Name="Text" Text="{Binding Text}" FontSize="15.5" LineHeight="21.5" TextWrapping="Wrap" Foreground="#F1F3F5">
+                    <TextBlock.ContextMenu>
+                        <ContextMenu><MenuItem Header="Copy" Click="CopyWords_Click"/></ContextMenu>
+                    </TextBlock.ContextMenu>
+                </TextBlock>
+                <StackPanel x:Name="Attached" Orientation="Horizontal" TextElement.Foreground="#D0D4D8" Visibility="Collapsed">
+                    <local:LineIcon Kind="image" Width="16" Height="16" Margin="0 0 7 0"/>
+                    <TextBlock Text="{Binding AttachedText}" FontSize="13.5"/>
+                </StackPanel>
+            </StackPanel>
+            <ContentControl Grid.Column="1" Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource Meta}" Margin="18 0 0 2" VerticalAlignment="Bottom"/>
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding HasText}" Value="False"><Setter TargetName="Text" Property="Visibility" Value="Collapsed"/></DataTrigger>
+            <DataTrigger Binding="{Binding HasAttachedText}" Value="True"><Setter TargetName="Attached" Property="Visibility" Value="Visible"/></DataTrigger>
+            <DataTrigger Binding="{Binding IsRightToLeft}" Value="True"><Setter TargetName="Text" Property="FlowDirection" Value="RightToLeft"/></DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="PhotoBody">
+        <StackPanel>
+            <ItemsControl ItemsSource="{Binding Photos}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><local:ChatPhotoGrid IsSticker="{Binding IsSticker}"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate><local:ChatPhotoTile Tag="zoom" Click="Photo_Click"/></DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource Words}" Margin="11 8 9 1"/>
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="FileButton">
+        <Button Style="{StaticResource M3BareButton}" Click="File_Click" IsEnabled="{Binding CanOpen}" HorizontalContentAlignment="Left" MinWidth="230" Padding="3">
+            <StackPanel Orientation="Horizontal">
+                <Border Width="44" Height="44" BorderBrush="{StaticResource M3Line2}" BorderThickness="1" Background="{StaticResource M3GlassFill}">
+                    <local:LineIcon x:Name="Icon" Kind="file" Width="24" Height="24"/>
+                </Border>
+                <StackPanel Margin="13 0 8 0" VerticalAlignment="Center" MaxWidth="330">
+                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Hint}" FontSize="12.5" Foreground="#A9ACB2" Margin="0 2 0 0"/>
+                </StackPanel>
+            </StackPanel>
+        </Button>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsVideo}" Value="True"><Setter TargetName="Icon" Property="Kind" Value="video"/></DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="VideoScreen"><local:ChatVideo/></DataTemplate>
+
+    <DataTemplate x:Key="FileBody">
+        <StackPanel>
+            <ContentControl Focusable="False" Content="{Binding File}">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Setter Property="ContentTemplate" Value="{StaticResource FileButton}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding File.IsShowingVideo}" Value="True"><Setter Property="ContentTemplate" Value="{StaticResource VideoScreen}"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+            <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource Meta}" Margin="0 2 9 2"/>
+        </StackPanel>
+    </DataTemplate>
+
+    <Style x:Key="PlayButton" TargetType="Button">
+        <Setter Property="Width" Value="52"/>
+        <Setter Property="Height" Value="42"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Effect">
+            <Setter.Value><DropShadowEffect Color="#EE3320" BlurRadius="20" ShadowDepth="0" Opacity="0.5"/></Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Body" Margin="3 0" Background="{StaticResource M3RedFill}" BorderBrush="#99FF8C78" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform><SkewTransform AngleX="-16"/></Border.RenderTransform>
+                        </Border>
+                        <Path x:Name="Mark" Data="M8,5 V19 L19.5,12 Z" Fill="White" Width="24" Height="24" RenderTransformOrigin="0.5,0.5">
+                            <Path.RenderTransform><ScaleTransform ScaleX="0.8" ScaleY="0.8"/></Path.RenderTransform>
+                        </Path>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Voice.IsPlaying}" Value="True"><Setter TargetName="Mark" Property="Data" Value="M7,5 H10.6 V19 H7 Z M13.4,5 H17 V19 H13.4 Z"/></DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="BorderBrush" Value="White"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Body" Property="BorderBrush" Value="White"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="VoiceBody">
+        <StackPanel>
+            <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" Margin="2 4 0 3">
+                <Button Style="{StaticResource PlayButton}" Command="{Binding Voice.ToggleCommand}" IsEnabled="{Binding Voice.IsReady}" AutomationProperties.Name="{Binding Voice.PlayText}"/>
+                <local:VoiceWave x:Name="Wave" DataContext="{Binding Voice}" Levels="{Binding Levels}" Played="{Binding Played}" Width="270" Height="34" Margin="14 0 0 0" AutomationProperties.Name="Place in the voice note"/>
+                <Button Command="{Binding Voice.NextSpeedCommand}" Visibility="{Binding Voice.ShowsSpeed, Converter={StaticResource WaBoolToVis}}" Style="{StaticResource M3Button}" Height="22" Padding="9 0" Margin="18 0 0 0" FontFamily="{StaticResource M3FontNumber}" FontSize="14" FontStyle="Normal" VerticalAlignment="Center" AutomationProperties.Name="Change speed">
+                    <TextBlock Text="{Binding Voice.SpeedText}"/>
+                </Button>
+                <StackPanel Margin="16 0 0 0" VerticalAlignment="Center" MinWidth="38">
+                    <TextBlock Style="{StaticResource M3Number}" Text="{Binding Voice.TimeText}" FontSize="18" FontWeight="Medium" Foreground="{StaticResource WaBright}" HorizontalAlignment="Right"/>
+                    <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource Meta}" Margin="0 3 0 0"/>
+                </StackPanel>
+            </StackPanel>
+            <TextBlock x:Name="Note" Text="{Binding Voice.Note}" FontSize="12.5" Foreground="#A9ACB2" Margin="4 3 0 2" Visibility="Collapsed"/>
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Voice.IsReady}" Value="False"><Setter TargetName="Wave" Property="Opacity" Value="0.35"/></DataTrigger>
+            <DataTrigger Binding="{Binding Voice.HasNote}" Value="True"><Setter TargetName="Note" Property="Visibility" Value="Visible"/></DataTrigger>
+            <DataTrigger Binding="{Binding Voice.IsBad}" Value="True"><Setter TargetName="Note" Property="Foreground" Value="{StaticResource WaBad}"/></DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:WhatsAppDayItemViewModel}">
+        <Grid Margin="0 6 0 12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Rectangle Height="1">
+                <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00FFFFFF" Offset="0.2"/><GradientStop Color="#2EFFFFFF" Offset="1"/></LinearGradientBrush></Rectangle.Fill>
+            </Rectangle>
+            <TextBlock Grid.Column="1" Style="{StaticResource WaEyebrow}" Text="{Binding Heading}" Margin="16 0"/>
+            <Rectangle Grid.Column="2" Height="1">
+                <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#2EFFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset="0.8"/></LinearGradientBrush></Rectangle.Fill>
+            </Rectangle>
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:WhatsAppMessageItemViewModel}">
+        <DataTemplate.Resources><Style TargetType="TextBlock"/></DataTemplate.Resources>
+        <StackPanel x:Name="Row" HorizontalAlignment="Left" Margin="0 0 0 9">
+            <local:ChatBubblePanel x:Name="Bubble" IsMine="{Binding IsOutbound}" Padding="16 9 14 8" MaxWidth="470" HorizontalAlignment="Left">
+                <ContentControl x:Name="Body" Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource Words}"/>
+            </local:ChatBubblePanel>
+            <StackPanel x:Name="Problem" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0 7 0 0" TextElement.Foreground="{StaticResource WaBad}" Visibility="Collapsed">
+                <local:LineIcon Kind="warn" Width="17" Height="17" Margin="0 0 9 0"/>
+                <TextBlock Text="{Binding Problem}" FontSize="13" MaxWidth="420" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <Button Style="{StaticResource M3BareButton}" Visibility="{Binding CanRetry, Converter={StaticResource WaBoolToVis}}" Margin="8 0 0 0" Padding="3 1" Foreground="White"
+                        Command="{Binding DataContext.RetryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.Name="Try again">
+                    <Border BorderBrush="#80FFFFFF" BorderThickness="0 0 0 1"><TextBlock Text="Try again" FontSize="13" FontWeight="SemiBold"/></Border>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsOutbound}" Value="True">
+                <Setter TargetName="Row" Property="HorizontalAlignment" Value="Right"/>
+                <Setter TargetName="Bubble" Property="HorizontalAlignment" Value="Right"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasPhotos}" Value="True">
+                <Setter TargetName="Body" Property="ContentTemplate" Value="{StaticResource PhotoBody}"/>
+                <Setter TargetName="Bubble" Property="Padding" Value="5 5 5 7"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasFile}" Value="True">
+                <Setter TargetName="Body" Property="ContentTemplate" Value="{StaticResource FileBody}"/>
+                <Setter TargetName="Bubble" Property="Padding" Value="5 5 5 6"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasVoice}" Value="True">
+                <Setter TargetName="Body" Property="ContentTemplate" Value="{StaticResource VoiceBody}"/>
+                <Setter TargetName="Bubble" Property="MaxWidth" Value="560"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                <Setter TargetName="Bubble" Property="Opacity" Value="0.78"/>
+                <Setter TargetName="Problem" Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+</ResourceDictionary>

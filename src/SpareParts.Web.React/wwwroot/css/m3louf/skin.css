@@ -250,6 +250,8 @@ html[dir="rtl"] #root .m3-legacy label { font: 600 12px/1.4 var(--m3-ar); letter
 #root .m3-legacy :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]):focus {
   outline: none; border-color: rgba(255, 255, 255, .55); background-color: rgba(255, 255, 255, .05); box-shadow: inset 0 -2px 0 var(--m3-red), 0 10px 24px -16px var(--m3-red-glow);
 }
+/* the part picker draws its own box around the input */
+#root .m3-legacy .m3p-box input:is(*, :hover, :focus):not([type="checkbox"]) { height: 100%; padding: 0; border: 0; background: none; box-shadow: none; }
 #root .m3-legacy :is(input, textarea)::placeholder { color: var(--m3-faint); }
 #root .m3-legacy :is(input, select, textarea):disabled, #root .m3-legacy :is(input, textarea)[readonly] { opacity: .6; cursor: not-allowed; }
 #root .m3-legacy select:not([multiple]) {

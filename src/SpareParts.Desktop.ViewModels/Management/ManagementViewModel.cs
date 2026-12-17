@@ -210,6 +210,9 @@ namespace SpareParts.Desktop.Wpf
         public string Status => _statusCenter.Status;
         public ObservableCollection<StatusMessage> StatusMessages => _statusCenter.StatusMessages;
         public Brush StatusBrush => _statusCenter.StatusBrush;
+        private const int CustomersTabIndex = 0;
+        private const int SuppliersTabIndex = 1;
+        private int _selectedTabIndex;
         private bool _isLoading;
         private AccountingAccountRow? _selectedAccountingAccount;
         public bool IsLoading
@@ -342,6 +345,33 @@ namespace SpareParts.Desktop.Wpf
             SuppliersFeature.SetPermissions(canViewSupplierTab, canEditSupplier, canModifySupplier, canDeleteSupplier);
         }
 
+
+        /// <summary>The open tab of the management screen.</summary>
+        public int SelectedTabIndex
+        {
+            get => _selectedTabIndex;
+            set
+            {
+                if (_selectedTabIndex == value) return;
+                _selectedTabIndex = value;
+                OnPropertyChanged(nameof(SelectedTabIndex));
+            }
+        }
+
+        /// <summary>Opens the clients or suppliers tab with this one selected.</summary>
+        public async Task ShowPartnerAsync(bool isSupplier, int id)
+        {
+            SelectedTabIndex = isSupplier ? SuppliersTabIndex : CustomersTabIndex;
+            await LoadAllAsync();
+            if (isSupplier)
+            {
+                SuppliersFeature.SelectedSupplier = Suppliers.FirstOrDefault(item => item.Id == id);
+            }
+            else
+            {
+                SelectedCustomer = Customers.FirstOrDefault(item => item.Id == id);
+            }
+        }
 
         public async Task LoadAllAsync()
         {

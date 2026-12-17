@@ -133,6 +133,6 @@ public sealed class BuyingAdvisorService
             MessageBody = body
         };
 
-        await _communicationsService.SendAsync(request, userId, cancellationToken);
+        await _communicationsService.SendAutomatedAsync(request, userId, cancellationToken);
     }
 }

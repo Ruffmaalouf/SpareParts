@@ -13,29 +13,52 @@ namespace SpareParts.Infrastructure.Services
 {
     public sealed class CommunicationsService
     {
+        private const string ConversationReference = "Conversation";
+
         private readonly ISqlConnectionFactory _factory;
         private readonly AccountingService _accountingService;
         private readonly CustomersService _customersService;
         private readonly ICommunicationDeliveryClient _deliveryClient;
         private readonly ITenantContext _tenantContext;
+        private readonly CommunicationOptions _options;
 
         public CommunicationsService(
             ISqlConnectionFactory factory,
             AccountingService accountingService,
             CustomersService customersService,
             ICommunicationDeliveryClient deliveryClient,
-            ITenantContext tenantContext)
+            ITenantContext tenantContext,
+            CommunicationOptions options)
         {
             _factory = factory;
             _accountingService = accountingService;
             _customersService = customersService;
             _deliveryClient = deliveryClient;
             _tenantContext = tenantContext;
+            _options = options;
         }
 
-        public async Task<SendBusinessMessageResponse> SendAsync(
+        public Task<SendBusinessMessageResponse> SendAsync(
             SendBusinessMessageRequest request,
             int userId,
+            CancellationToken cancellationToken)
+            => SendCoreAsync(request, userId, isAutomated: false, cancellationToken);
+
+        /// <summary>
+        /// For background agents that message people without a person pressing send. On the linked
+        /// WhatsApp number these are logged but not delivered: they would reach real customers, and
+        /// WhatsApp only accepts them as approved templates.
+        /// </summary>
+        public Task<SendBusinessMessageResponse> SendAutomatedAsync(
+            SendBusinessMessageRequest request,
+            int userId,
+            CancellationToken cancellationToken)
+            => SendCoreAsync(request, userId, isAutomated: true, cancellationToken);
+
+        private async Task<SendBusinessMessageResponse> SendCoreAsync(
+            SendBusinessMessageRequest request,
+            int userId,
+            bool isAutomated,
             CancellationToken cancellationToken)
         {
             if (request == null)
@@ -55,9 +78,115 @@ namespace SpareParts.Infrastructure.Services
                 });
             }
 
-            var result = await _deliveryClient.SendAsync(prepared, cancellationToken);
+            return await DeliverAsync(messageId, prepared, isAutomated, cancellationToken);
+        }
+
+        private async Task<SendBusinessMessageResponse> DeliverAsync(
+            int messageId,
+            CommunicationPreparedMessage prepared,
+            bool isAutomated,
+            CancellationToken cancellationToken)
+        {
+            prepared.MessageId = messageId;
+            var result = GetLinkedNumberBlockReason(isAutomated) is { } blockReason
+                ? new CommunicationDeliveryResult
+                {
+                    Status = "Prepared",
+                    Provider = _options.Provider,
+                    ProviderStatus = "NotSent",
+                    ErrorMessage = blockReason
+                }
+                : await _deliveryClient.SendAsync(prepared, cancellationToken);
             UpdateDeliveryLog(messageId, result);
             return ToResponse(messageId, prepared, result);
+        }
+
+        /// <summary>Sends a failed chat message again, in its own place in the chat.</summary>
+        public Task<SendBusinessMessageResponse> RetryAsync(int messageId, CancellationToken cancellationToken)
+        {
+            CommunicationPreparedMessage prepared;
+            using (var session = new DbSession(_factory, _tenantContext.TenantId))
+            {
+                var failed = new OutboundMessagesRepository(session).ClaimFailedChatMessage(messageId)
+                    ?? throw new ValidationException("This message was already sent, or cannot be sent again.");
+                var photo = failed.AttachmentCount > 0
+                    ? new WhatsAppMediaRepository(session).GetContent(messageId)
+                        ?? throw new ValidationException("The photo of this message is no longer here. Attach it again.")
+                    : null;
+                prepared = ToPrepared(failed, photo);
+                session.Commit();
+            }
+
+            return DeliverAsync(messageId, prepared, isAutomated: false, cancellationToken);
+        }
+
+        private static CommunicationPreparedMessage ToPrepared(FailedChatMessage failed, WhatsAppMediaContent? photo)
+        {
+            var prepared = new CommunicationPreparedMessage
+            {
+                Channel = failed.Channel,
+                RecipientKind = failed.RecipientKind,
+                RecipientId = failed.RecipientId,
+                RecipientName = failed.RecipientName,
+                RecipientPhone = failed.RecipientPhone,
+                TemplateKey = failed.TemplateKey,
+                ReferenceType = failed.ReferenceType,
+                Body = photo == null ? failed.Body : WhatsAppPhotoLabel.ReadCaption(failed.Body)
+            };
+            if (photo != null)
+            {
+                prepared.Attachments.Add(new CommunicationAttachmentDto
+                {
+                    FileName = photo.FileName ?? $"photo-{failed.Id}.jpg",
+                    MimeType = photo.MimeType ?? "image/jpeg",
+                    Base64Content = Convert.ToBase64String(photo.Content)
+                });
+            }
+
+            return prepared;
+        }
+
+        /// <summary>Marks a chat as read for the whole shop, up to the newest message the person saw.</summary>
+        public void MarkConversationRead(MarkConversationReadRequest request)
+        {
+            var phones = ResolveConversationPhones(request?.Phone);
+            if (request!.LastMessageId <= 0)
+            {
+                throw new ValidationException("The last message seen is required.");
+            }
+
+            using var session = new DbSession(_factory, _tenantContext.TenantId);
+            new WhatsAppChatReadsRepository(session).MarkReadToMessage(phones, request.LastMessageId);
+            session.Commit();
+        }
+
+        public WhatsAppChatStateDto GetChatState()
+        {
+            using var session = new DbSession(_factory, _tenantContext.TenantId);
+            var version = new OutboundMessagesRepository(session).GetChatVersion();
+            session.Commit();
+            return new WhatsAppChatStateDto
+            {
+                IsLinked = _options.HasYCloud && GetLinkedNumberBlockReason(isAutomated: false) == null,
+                Version = version
+            };
+        }
+
+        private string? GetLinkedNumberBlockReason(bool isAutomated)
+        {
+            if (!_options.HasYCloud)
+            {
+                return null;
+            }
+
+            if (isAutomated)
+            {
+                return "Automatic messages are off for the linked WhatsApp number; message was prepared and logged only.";
+            }
+
+            return _tenantContext.IsSuperAdmin || _tenantContext.TenantId == _options.YCloud.TenantId
+                ? null
+                : "This shop has no linked WhatsApp number; message was prepared and logged only.";
         }
 
         public IReadOnlyList<OutboundMessageLogDto> GetRecent(int take)
@@ -78,16 +207,21 @@ namespace SpareParts.Infrastructure.Services
 
         public IReadOnlyList<CommunicationConversationMessageDto> GetConversationMessages(string phone, int take)
         {
-            var normalizedPhone = NormalizePhone(phone);
-            if (string.IsNullOrWhiteSpace(normalizedPhone))
-            {
-                throw new ValidationException("Conversation phone is required.");
-            }
-
+            var phones = ResolveConversationPhones(phone);
             using var session = new DbSession(_factory, _tenantContext.TenantId);
-            var messages = new OutboundMessagesRepository(session).GetMessagesByPhone(normalizedPhone, take);
+            var messages = new OutboundMessagesRepository(session).GetMessagesByPhone(phones, take);
             session.Commit();
             return messages;
+        }
+
+        private string[] ResolveConversationPhones(string? phone)
+        {
+            // The exact value is searched too: older rows keep the local format they were saved in.
+            var phones = new[] { phone?.Trim() ?? string.Empty, NormalizePhone(phone) }
+                .Where(value => value.Length > 0)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            return phones.Length > 0 ? phones : throw new ValidationException("Conversation phone is required.");
         }
 
         public CommunicationConversationMessageDto RecordInbound(RecordInboundMessageRequest request)
@@ -110,7 +244,7 @@ namespace SpareParts.Infrastructure.Services
             }
 
             using var session = new DbSession(_factory, _tenantContext.TenantId);
-            var recipient = ResolveContactByPhone(session, normalizedPhone, request.SenderName);
+            var recipient = MessageContactResolver.Resolve(session, normalizedPhone, request.SenderName);
             var createdAt = request.ReceivedAt?.ToUniversalTime() ?? DateTime.UtcNow;
             var record = new OutboundMessageRecord
             {
@@ -358,23 +492,42 @@ namespace SpareParts.Infrastructure.Services
 
         private CommunicationPreparedMessage PrepareFreeText(SendBusinessMessageRequest request)
         {
+            var isCampaign = request.CampaignId is > 0;
             var body = (request.MessageBody ?? string.Empty).Trim();
-            if (string.IsNullOrWhiteSpace(body))
+            var hasPhoto = !isCampaign && request.Attachments is { Count: > 0 };
+            if (string.IsNullOrWhiteSpace(body) && !hasPhoto)
             {
                 throw new ValidationException("Message body is required.");
             }
 
+            if (hasPhoto)
+            {
+                ChatPhotoValidator.Validate(request.Attachments!);
+            }
+
             using var session = new DbSession(_factory, _tenantContext.TenantId);
             var recipient = ResolveRecipient(session, request, null);
+            if (!isCampaign && recipient.Kind == "Manual")
+            {
+                // A reply typed in a chat stays with the client or supplier who has that number.
+                var phone = NormalizePhone(recipient.Phone);
+                if (!string.IsNullOrWhiteSpace(phone))
+                {
+                    recipient = MessageContactResolver.Resolve(session, phone, recipient.Name) with { Phone = phone };
+                }
+            }
+
             session.Commit();
 
-            var referenceType = request.CampaignId is > 0 ? "WhatsAppCampaign" : "Conversation";
-            var referenceId = request.CampaignId is > 0 ? request.CampaignId : null;
+            var referenceType = isCampaign ? "WhatsAppCampaign" : ConversationReference;
+            var referenceId = isCampaign ? request.CampaignId : null;
             return CreatePrepared(request, recipient, referenceType, referenceId, body, request.Attachments);
         }
 
         private int InsertInitialLog(CommunicationPreparedMessage prepared, int userId, string status)
         {
+            // Campaign and car photos already live with their cars; only chat photos need a copy.
+            var chatPhoto = prepared.ReferenceType == ConversationReference ? prepared.Attachments.SingleOrDefault() : null;
             using var session = new DbSession(_factory, _tenantContext.TenantId);
             var id = new OutboundMessagesRepository(session).Insert(new OutboundMessageRecord
             {
@@ -387,12 +540,21 @@ namespace SpareParts.Infrastructure.Services
                 TemplateKey = prepared.TemplateKey,
                 ReferenceType = prepared.ReferenceType,
                 ReferenceId = prepared.ReferenceId,
-                Body = prepared.Body,
+                Body = chatPhoto == null ? prepared.Body : WhatsAppPhotoLabel.Create(prepared.Body),
                 AttachmentCount = prepared.Attachments.Count,
                 Status = status,
                 CreatedAt = DateTime.UtcNow,
                 CreatedByUserId = userId
             });
+            if (chatPhoto != null)
+            {
+                new WhatsAppMediaRepository(session).AddStored(
+                    id,
+                    "image",
+                    chatPhoto.MimeType,
+                    chatPhoto.FileName,
+                    Convert.FromBase64String(chatPhoto.Base64Content));
+            }
 
             session.Commit();
             return id;
@@ -412,7 +574,7 @@ namespace SpareParts.Infrastructure.Services
             session.Commit();
         }
 
-        private static CommunicationPreparedMessage CreatePrepared(
+        private CommunicationPreparedMessage CreatePrepared(
             SendBusinessMessageRequest request,
             ResolvedRecipient recipient,
             string referenceType,
@@ -468,28 +630,6 @@ namespace SpareParts.Infrastructure.Services
                 CommunicationRecipientKind.Manual => throw new ValidationException("Manual recipient phone is required."),
                 _ => throw new ValidationException($"Unsupported recipient kind '{request.RecipientKind}'.")
             };
-        }
-
-        private static ResolvedRecipient ResolveContactByPhone(DbSession session, string normalizedPhone, string? fallbackName)
-        {
-            var customer = new CustomersRepository(session)
-                .GetAll()
-                .FirstOrDefault(item => PhoneMatches(item.Phone, normalizedPhone));
-            if (customer != null)
-            {
-                return new ResolvedRecipient("Customer", customer.Id, customer.Name, customer.Phone);
-            }
-
-            var supplier = new SuppliersRepository(session)
-                .GetAll()
-                .FirstOrDefault(item => PhoneMatches(item.Phone, normalizedPhone));
-            if (supplier != null)
-            {
-                return new ResolvedRecipient("Supplier", supplier.Id, supplier.Name, supplier.Phone);
-            }
-
-            var name = string.IsNullOrWhiteSpace(fallbackName) ? normalizedPhone : fallbackName.Trim();
-            return new ResolvedRecipient("Manual", null, name, normalizedPhone);
         }
 
         private static ResolvedRecipient ResolveCustomer(DbSession session, int? customerId)
@@ -609,48 +749,8 @@ namespace SpareParts.Infrastructure.Services
                 : $"up to {to!.Value:yyyy-MM-dd}";
         }
 
-        private static string NormalizePhone(string? phone)
-        {
-            if (string.IsNullOrWhiteSpace(phone))
-            {
-                return string.Empty;
-            }
-
-            var trimmed = phone.Trim();
-            var chars = trimmed
-                .Where((ch, index) => char.IsDigit(ch) || (ch == '+' && index == 0))
-                .ToArray();
-            var normalized = new string(chars);
-            return normalized.Any(char.IsDigit) ? normalized : string.Empty;
-        }
-
-        private static bool PhoneMatches(string? candidatePhone, string normalizedPhone)
-        {
-            var candidate = NormalizePhone(candidatePhone);
-            if (string.IsNullOrWhiteSpace(candidate))
-            {
-                return false;
-            }
-
-            if (string.Equals(candidate, normalizedPhone, StringComparison.Ordinal))
-            {
-                return true;
-            }
-
-            var candidateDigits = DigitsOnly(candidate);
-            var phoneDigits = DigitsOnly(normalizedPhone);
-            if (candidateDigits.Length < 7 || phoneDigits.Length < 7)
-            {
-                return false;
-            }
-
-            var candidateTail = candidateDigits[^7..];
-            var phoneTail = phoneDigits[^7..];
-            return string.Equals(candidateTail, phoneTail, StringComparison.Ordinal);
-        }
-
-        private static string DigitsOnly(string value)
-            => new(value.Where(char.IsDigit).ToArray());
+        private string NormalizePhone(string? phone)
+            => PhoneNumberNormalizer.Normalize(phone, _options.DefaultCountryCode);
 
         private static string ResolveExtension(string mimeType)
             => mimeType.ToLowerInvariant() switch
