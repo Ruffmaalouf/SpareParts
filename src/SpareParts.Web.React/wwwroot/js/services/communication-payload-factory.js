@@ -38,14 +38,17 @@ export class CommunicationPayloadFactory {
     };
   }
 
-  static freeText({ recipientName, recipientPhone, body }) {
+  static freeText({ recipientName, recipientPhone, body, photo = null }) {
     return {
       channel: 0,
       templateKey: 6,
       recipientKind: 2,
       recipientNameOverride: recipientName,
       recipientPhoneOverride: recipientPhone,
-      messageBody: body
+      messageBody: body,
+      attachments: photo
+        ? [{ fileName: photo.fileName, mimeType: photo.mimeType, base64Content: photo.base64Content }]
+        : []
     };
   }
 }
