@@ -1,7 +1,5 @@
 using SpareParts.Domain.Cars;
-using SpareParts.Domain.Inventory;
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -14,7 +12,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         private string _statusLabel = "Bought";
         private int _statusSortOrder;
 
-        private RepairPrepCarRow(UsedCarDto source, IReadOnlyList<RepairPrepLinkedPartRow> linkedParts)
+        private RepairPrepCarRow(UsedCarDto source, int linkedPartCount)
         {
             Id = source.Id;
             Title = $"{source.ModelYear} {source.Car}".Trim();
@@ -27,7 +25,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             CustomsCost = source.CustomsCostBase != 0m ? source.CustomsCostBase : source.Customs;
             RepairsCost = source.RepairsCostBase != 0m ? source.RepairsCostBase : source.Repairs;
             FullCost = source.FullCostBase != 0m ? source.FullCostBase : source.GrandTotalBase;
-            LinkedParts = linkedParts;
+            LinkedPartCount = linkedPartCount;
             Tasks = BuildDefaultTasks(source);
             SetStatus(InferStatus(source));
             SearchText = $"{Title} {Barcode} {SupplierDisplay} {LocationDisplay}".ToLowerInvariant();
@@ -49,14 +47,14 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public decimal FullCost { get; }
         public string SearchText { get; }
         public ObservableCollection<RepairPrepTaskRow> Tasks { get; }
-        public IReadOnlyList<RepairPrepLinkedPartRow> LinkedParts { get; }
+        public int LinkedPartCount { get; }
         public int TaskCount => Tasks.Count;
         public int CompletedTaskCount => Tasks.Count(task => task.IsDone);
         public decimal TaskCost => Tasks.Sum(task => task.Cost);
         public int ProgressPercent => TaskCount == 0 ? 0 : (int)Math.Round(CompletedTaskCount * 100m / TaskCount);
         public string Subtitle => $"{Barcode} - {SupplierDisplay}";
         public string CostLabel => $"{Currency} {FullCost:N2}";
-        public string LinkedPartsLabel => $"{LinkedParts.Count:N0} linked part(s)";
+        public string LinkedPartsLabel => $"{LinkedPartCount:N0} linked part(s)";
 
         public string StatusKey
         {
@@ -111,8 +109,8 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             OnPropertyChanged(nameof(ProgressPercent));
         }
 
-        public static RepairPrepCarRow From(UsedCarDto source, IReadOnlyList<PartDto> linkedParts)
-            => new(source, linkedParts.Select(RepairPrepLinkedPartRow.From).ToList());
+        public static RepairPrepCarRow From(UsedCarDto source, int linkedPartCount)
+            => new(source, linkedPartCount);
 
         private void SetStatus(RepairPrepColumn column)
         {

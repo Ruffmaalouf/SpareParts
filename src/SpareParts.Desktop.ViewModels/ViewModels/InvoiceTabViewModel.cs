@@ -1,6 +1,7 @@
 using SpareParts.Desktop.Wpf.Helpers;
 using SpareParts.Desktop.Wpf;
 using SpareParts.Domain.Communications;
+using SpareParts.Domain.Inventory;
 using SpareParts.Domain.MasterData;
 using SpareParts.Domain.Sales;
 using SpareParts.Domain.Transactions;
@@ -43,7 +44,13 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public int? WarehouseId
         {
             get => _warehouseId;
-            set { _warehouseId = value; OnPropertyChanged(nameof(WarehouseId)); }
+            set
+            {
+                if (_warehouseId == value) return;
+                _warehouseId = value;
+                OnPropertyChanged(nameof(WarehouseId));
+                StockLookupNeeded?.Invoke(this, EventArgs.Empty);
+            }
         }
 
         private DateTime _invoiceDate = DateTime.Now;
@@ -60,6 +67,12 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             set
             {
                 _paidAmount = value;
+                if (!PartFinderText.TryReadAmount(_paidInput, out var typed) || typed != value)
+                {
+                    _paidInput = PartFinderText.Input(value);
+                    OnPropertyChanged(nameof(PaidInput));
+                }
+
                 OnPropertyChanged(nameof(PaidAmount));
                 OnPropertyChanged(nameof(PaidAmountBase));
                 OnPropertyChanged(nameof(RemainingAmountCounter));
@@ -68,6 +81,67 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 OnPropertyChanged(nameof(CanIssueSalePayment));
             }
         }
+
+        private string _paidInput = "0";
+
+        /// <summary>The paid amount as it is being typed. Until the cashier types one, it follows the total.</summary>
+        public string PaidInput
+        {
+            get => _paidInput;
+            set
+            {
+                if (_paidInput == value) return;
+                _paidInput = value;
+                _paidFollowsTotal = false;
+                OnPropertyChanged(nameof(PaidInput));
+                PaidAmount = PartFinderText.TryReadAmount(value, out var paid) ? paid : 0m;
+            }
+        }
+
+        // ── Payment of a new sale: cash, card or later ───────────────────────
+
+        private bool _paidFollowsTotal = true;
+        private string _salePayment = CashPayment;
+        public string SalePayment
+        {
+            get => _salePayment;
+            private set
+            {
+                _salePayment = value;
+                _paidFollowsTotal = true;
+                OnPropertyChanged(nameof(SalePayment));
+                OnPropertyChanged(nameof(IsCashSale));
+                OnPropertyChanged(nameof(IsCardSale));
+                OnPropertyChanged(nameof(IsLaterSale));
+                OnPropertyChanged(nameof(ShowPaidNow));
+                FollowTotal();
+            }
+        }
+
+        public bool IsCashSale { get => _salePayment == CashPayment; set { if (value) SalePayment = CashPayment; } }
+        public bool IsCardSale { get => _salePayment == CardPayment; set { if (value) SalePayment = CardPayment; } }
+        public bool IsLaterSale { get => _salePayment == LaterPayment; set { if (value) SalePayment = LaterPayment; } }
+        public bool ShowPaidNow => IsModifyMode || !IsLaterSale;
+
+        private string _saleNotes = string.Empty;
+        public string SaleNotes
+        {
+            get => _saleNotes;
+            set { _saleNotes = value; OnPropertyChanged(nameof(SaleNotes)); }
+        }
+
+        private bool _isSaleDetailsOpen;
+        /// <summary>Warehouse, date, currency and notes are shown.</summary>
+        public bool IsSaleDetailsOpen
+        {
+            get => _isSaleDetailsOpen;
+            set { _isSaleDetailsOpen = value; OnPropertyChanged(nameof(IsSaleDetailsOpen)); }
+        }
+
+        public string LinesSummary => $"{Items.Count} {(Items.Count == 1 ? "part" : "parts")}";
+        public bool HasLines => Items.Count > 0;
+        public string CurrencyMark => PartFinderText.CurrencyMark(SelectedCurrencyCode);
+        public string TotalText => PartFinderText.Amount(TotalAmount);
 
         public decimal TotalAmount => Items.Sum(i => i.LineTotal);
         public decimal BaseAmountTotal => Items.Sum(i => i.BaseAmount);
@@ -78,38 +152,6 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public string TotalCounterLabel => $"Total ({SelectedCurrencyCode}):";
         public string PaidCounterLabel => $"Paid ({SelectedCurrencyCode}):";
         public string RemainingCounterLabel => $"Remaining ({SelectedCurrencyCode}):";
-
-        // ── New-line entry fields (bound from PartSearchControl + manual) ─────
-
-        private int? _newPartId;
-        public int? NewPartId
-        {
-            get => _newPartId;
-            set { _newPartId = value; OnPropertyChanged(nameof(NewPartId)); }
-        }
-
-        // Auto-populated when a part is chosen; cashier can still override it
-        private decimal _newUnitPrice;
-        public decimal NewUnitPrice
-        {
-            get => _newUnitPrice;
-            set { _newUnitPrice = value; OnPropertyChanged(nameof(NewUnitPrice)); }
-        }
-
-        private int _newQuantity = 1;
-        public int NewQuantity
-        {
-            get => _newQuantity;
-            set { _newQuantity = value; OnPropertyChanged(nameof(NewQuantity)); }
-        }
-
-        // Populated automatically when a part is selected — not shown in form, used internally
-        private string _newPartDescription = string.Empty;
-        public string NewPartDescription
-        {
-            get => _newPartDescription;
-            set { _newPartDescription = value; OnPropertyChanged(nameof(NewPartDescription)); }
-        }
 
         private bool _isLoadedFromSearch;
         public bool IsLoadedFromSearch
@@ -125,6 +167,8 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 _isLoadedFromSearch = value;
                 OnPropertyChanged(nameof(IsLoadedFromSearch));
                 OnPropertyChanged(nameof(IsModifyMode));
+                OnPropertyChanged(nameof(IsReviewingSavedInvoice));
+                OnPropertyChanged(nameof(ShowPaidNow));
                 OnPropertyChanged(nameof(SaleModeTitle));
                 OnPropertyChanged(nameof(SaleModeSubtitle));
                 OnPropertyChanged(nameof(IsCommunicationEnabled));
@@ -146,6 +190,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
                 _isInEditMode = value;
                 OnPropertyChanged(nameof(IsInEditMode));
+                OnPropertyChanged(nameof(IsReviewingSavedInvoice));
                 OnPropertyChanged(nameof(IsEditEnabled));
                 OnPropertyChanged(nameof(IsSaveEnabled));
                 OnPropertyChanged(nameof(IsResetEnabled));
@@ -162,6 +207,9 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public bool IsInvoiceContentEnabled => !IsLoadedFromSearch || IsInEditMode;
         public bool CanIssueSalePayment => IsLoadedFromSearch && !IsInEditMode && InvoiceId is > 0 && PaymentAmount > 0m && RemainingAmountCounter > 0m;
         public bool IsModifyMode => IsLoadedFromSearch;
+
+        /// <summary>A saved invoice is open and not being edited: its timeline and payment take the place of the part search.</summary>
+        public bool IsReviewingSavedInvoice => IsLoadedFromSearch && !IsInEditMode;
         public bool HasPostingTimeline => PostingTimeline.Count > 0;
         public string SaleModeTitle => IsModifyMode ? "Modify Sale" : "New Sale";
         public string SaleModeSubtitle => IsModifyMode
@@ -247,6 +295,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
                 _selectedCurrencyCode = value;
                 OnPropertyChanged(nameof(SelectedCurrencyCode));
+                OnPropertyChanged(nameof(CurrencyMark));
                 OnPropertyChanged(nameof(TotalCounterLabel));
                 OnPropertyChanged(nameof(PaidCounterLabel));
                 OnPropertyChanged(nameof(RemainingCounterLabel));
@@ -266,14 +315,31 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         }
 
         // ── Dependencies / Commands ──────────────────────────────────────────
+        private const string CashPayment = "Cash";
+        private const string CardPayment = "Card";
+        private const string LaterPayment = "Later";
+
         private readonly ISalesApiClient _salesApi;
         private readonly ICrudApiClient _crudApi;
         private bool _isSubmitting;
         private InvoiceSnapshot? _snapshot;
         private bool _isSynchronizingSelection;
         private readonly Dictionary<string, decimal> _currencyRatesByCode = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<PosItemViewModel> _watchedItems = new();
 
-        public ICommand AddItemCommand { get; }
+        /// <summary>A part was added, removed or its quantity changed.</summary>
+        public event EventHandler? LinesChanged;
+
+        /// <summary>The warehouse changed, or the lines of a saved invoice were loaded, so their stock and numbers have to be looked up.</summary>
+        public event EventHandler? StockLookupNeeded;
+
+        /// <summary>An invoice was created or saved, so the stock shown elsewhere is out of date.</summary>
+        public event EventHandler? StockChanged;
+
+        public ICommand IncreaseItemCommand { get; }
+        public ICommand DecreaseItemCommand { get; }
+        public ICommand RemoveItemCommand { get; }
+        public ICommand ToggleSaleDetailsCommand { get; }
         public ICommand SubmitSaleCommand { get; }
         public ICommand EditInvoiceCommand { get; }
         public ICommand SaveInvoiceCommand { get; }
@@ -286,7 +352,10 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         {
             _salesApi = salesApi;
             _crudApi = crudApi;
-            AddItemCommand = new RelayCommand(_ => AddItem());
+            IncreaseItemCommand = new RelayCommand(item => ChangeQuantity(item as PosItemViewModel, 1));
+            DecreaseItemCommand = new RelayCommand(item => ChangeQuantity(item as PosItemViewModel, -1));
+            RemoveItemCommand = new RelayCommand(item => RemoveItem(item as PosItemViewModel));
+            ToggleSaleDetailsCommand = new RelayCommand(_ => IsSaleDetailsOpen = !IsSaleDetailsOpen);
             SubmitSaleCommand = new RelayCommand(_ => SubmitSaleAsync().SafeFireAndForget(HandleBackgroundException));
             EditInvoiceCommand = new RelayCommand(_ => BeginEditMode());
             SaveInvoiceCommand = new RelayCommand(_ => SaveEditsAsync().SafeFireAndForget(HandleBackgroundException));
@@ -301,8 +370,8 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
             Items.CollectionChanged += (_, _) =>
             {
-                RecalculateBaseAmounts();
-                RaiseTotalsChanged();
+                WatchItems();
+                OnLinesChanged();
             };
 
             LoadTransactionTypesAsync().SafeFireAndForget(HandleBackgroundException);
@@ -337,6 +406,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
         public void LoadFromDatabase(SalesInvoiceDetailsDto invoice)
         {
+            _paidFollowsTotal = false;
             InvoiceId = invoice.InvoiceId;
             _invoiceNumber = invoice.InvoiceNumber;
             OnPropertyChanged(nameof(Header));
@@ -355,6 +425,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 Items.Add(new PosItemViewModel
                 {
                     PartId = line.PartId,
+                    PartNumber = $"Part #{line.PartId}",
                     Description = line.Description,
                     Quantity = line.Quantity,
                     UnitPrice = line.UnitPrice,
@@ -366,6 +437,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             MarkOpenedFromSearch();
             _snapshot = CreateSnapshot();
             ResetPaymentDraft();
+            StockLookupNeeded?.Invoke(this, EventArgs.Empty);
         }
 
         private void ApplyInvoiceCurrency(string? counterCurrencyCode, decimal counterRateToBase)
@@ -500,44 +572,136 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             }
         }
 
-        // ── Add line ──────────────────────────────────────────────────────────
+        // ── Lines ─────────────────────────────────────────────────────────────
 
-        private void AddItem()
+        /// <summary>Adds one of a part found with the part search, or one more when it is already in the sale.</summary>
+        public bool AddPart(PartSearchItemDto part)
         {
-            if (NewPartId == null || NewPartId <= 0)
+            if (!IsInvoiceContentEnabled)
             {
-                CustomMessageBox.Show("Please select a part first.", "Validation", "Warning");
-                AppNotificationCenter.Instance.Publish("✗ Please select a part first.", false);
-                return;
+                AppNotificationCenter.Instance.Publish("Press Edit before adding parts to a saved invoice.", false);
+                return false;
             }
-            if (NewQuantity <= 0)
+
+            var available = part.AvailableQuantity + SavedQuantity(part.Id);
+            var existing = Items.FirstOrDefault(item => item.PartId == part.Id);
+            if (existing != null)
             {
-                CustomMessageBox.Show("Quantity must be greater than zero.", "Validation", "Warning");
-                AppNotificationCenter.Instance.Publish("✗ Quantity must be greater than zero.", false);
-                return;
-            }
-            if (NewUnitPrice <= 0)
-            {
-                CustomMessageBox.Show("Unit price must be greater than zero.", "Validation", "Warning");
-                AppNotificationCenter.Instance.Publish("✗ Unit price must be greater than zero.", false);
-                return;
+                existing.Available = available;
+                if (!existing.CanIncrease)
+                {
+                    AppNotificationCenter.Instance.Publish($"{part.ShortName}: everything in stock is already in this sale.", false);
+                    return false;
+                }
+
+                existing.Quantity++;
+                return true;
             }
 
             Items.Add(new PosItemViewModel
             {
-                PartId = NewPartId.Value,
-                Description = NewPartDescription,
-                Quantity = NewQuantity,
-                UnitPrice = NewUnitPrice,
-                BaseAmount = NewQuantity * NewUnitPrice * SelectedCounterRate
+                PartId = part.Id,
+                PartNumber = NumberOf(part),
+                CarName = part.CarName,
+                Description = part.ShortName,
+                Quantity = 1,
+                UnitPrice = part.SalePrice,
+                Available = available
             });
+            return true;
+        }
 
-            NewPartId = null;
-            NewQuantity = 1;
-            NewUnitPrice = 0;
-            NewPartDescription = string.Empty;
+        /// <summary>How many of a part this sale takes out of stock on top of what its saved version already took.</summary>
+        public int QuantityTaken(int partId)
+            => Math.Max(0, Items.Where(item => item.PartId == partId).Sum(item => item.Quantity) - SavedQuantity(partId));
 
+        /// <summary>Shows the manufacturer number on lines read from a saved invoice.</summary>
+        public void SetPartNumber(PartSearchItemDto part)
+        {
+            foreach (var item in Items.Where(item => item.PartId == part.Id))
+            {
+                item.PartNumber = NumberOf(part);
+            }
+        }
+
+        private static string NumberOf(PartSearchItemDto part)
+            => string.IsNullOrWhiteSpace(part.OEMNumber) ? part.InternalCode : part.OEMNumber;
+
+        /// <summary>Updates how many may be sold after the stock of another warehouse was read.</summary>
+        public void SetAvailable(int partId, int? availableQuantity)
+        {
+            foreach (var item in Items.Where(item => item.PartId == partId))
+            {
+                item.Available = availableQuantity + SavedQuantity(partId);
+            }
+        }
+
+        private int SavedQuantity(int partId)
+            => _snapshot?.Items.Where(line => line.PartId == partId).Sum(line => line.Quantity) ?? 0;
+
+        private void ChangeQuantity(PosItemViewModel? item, int step)
+        {
+            if (item == null || !IsInvoiceContentEnabled) return;
+            if (item.Quantity + step < 1)
+            {
+                RemoveItem(item);
+                return;
+            }
+
+            if (step > 0 && !item.CanIncrease) return;
+            item.Quantity += step;
+        }
+
+        private void RemoveItem(PosItemViewModel? item)
+        {
+            if (item == null || !IsInvoiceContentEnabled) return;
+            Items.Remove(item);
+        }
+
+        private void WatchItems()
+        {
+            foreach (var item in _watchedItems) item.PropertyChanged -= OnItemChanged;
+            _watchedItems.Clear();
+            _watchedItems.AddRange(Items);
+            foreach (var item in _watchedItems) item.PropertyChanged += OnItemChanged;
+        }
+
+        private void OnItemChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(PosItemViewModel.Quantity) or nameof(PosItemViewModel.UnitPrice))
+            {
+                OnLinesChanged();
+            }
+        }
+
+        private void OnLinesChanged()
+        {
+            RecalculateBaseAmounts();
+            FollowTotal();
             RaiseTotalsChanged();
+            LinesChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void FollowTotal()
+        {
+            if (!_paidFollowsTotal || IsLoadedFromSearch) return;
+            PaidAmount = IsLaterSale ? 0m : TotalAmount;
+        }
+
+        private bool ValidateLines()
+        {
+            var problem = Items.Select(item => item switch
+            {
+                { Quantity: < 1 } => $"Quantity of {item.Description} must be at least 1.",
+                { UnitPrice: <= 0m } => $"Set a price for {item.Description}.",
+                { IsTooMany: true } => $"{item.Description}: only {item.Available} in stock.",
+                _ => null
+            }).FirstOrDefault(text => text != null);
+
+            if (problem == null) return true;
+            CustomMessageBox.Show(problem, "Validation", "Warning");
+            AppNotificationCenter.Instance.Publish($"✗ {problem}", false);
+            return false;
         }
 
         private void BeginEditMode()
@@ -550,6 +714,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             _snapshot ??= CreateSnapshot();
             IsInEditMode = true;
             AppNotificationCenter.Instance.Publish($"✎ {Header} is now editable.", true);
+            StockLookupNeeded?.Invoke(this, EventArgs.Empty);
         }
 
         private async Task SaveEditsAsync()
@@ -581,6 +746,11 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             {
                 CustomMessageBox.Show("Add at least one line before saving.", "Validation", "Warning");
                 AppNotificationCenter.Instance.Publish("✗ Add at least one line before saving.", false);
+                return;
+            }
+
+            if (!ValidateLines())
+            {
                 return;
             }
 
@@ -628,6 +798,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             }
 
             AppNotificationCenter.Instance.Publish($"✓ Changes saved to database for {Header}.", true);
+            StockChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private async Task LoadTransactionTypesAsync()
@@ -852,6 +1023,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 Items.Add(new PosItemViewModel
                 {
                     PartId = line.PartId,
+                    PartNumber = $"Part #{line.PartId}",
                     Description = line.Description,
                     Quantity = line.Quantity,
                     UnitPrice = line.UnitPrice,
@@ -862,6 +1034,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             IsInEditMode = false;
             ResetPaymentDraft();
             AppNotificationCenter.Instance.Publish($"↺ {Header} restored to last saved values.", true);
+            StockLookupNeeded?.Invoke(this, EventArgs.Empty);
         }
 
         private InvoiceSnapshot CreateSnapshot() => new()
@@ -898,6 +1071,25 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             {
                 CustomMessageBox.Show("Please select a warehouse.", "Validation", "Warning");
                 AppNotificationCenter.Instance.Publish("✗ Please select a warehouse.", false);
+                IsSaleDetailsOpen = true;
+                return;
+            }
+            if (!ValidateLines())
+            {
+                return;
+            }
+            if (PaidAmount < 0m || PaidAmount > TotalAmount)
+            {
+                CustomMessageBox.Show("The paid amount must be between zero and the total.", "Validation", "Warning");
+                AppNotificationCenter.Instance.Publish("✗ The paid amount must be between zero and the total.", false);
+                return;
+            }
+            if (PaidAmount < TotalAmount && CustomerId is not > 0)
+            {
+                // Without a customer the open amount belongs to nobody: it is booked as cash and can never be collected.
+                const string message = "Choose the customer first. This sale is not fully paid, so it has to go on a customer's account.";
+                CustomMessageBox.Show(message, "Validation", "Warning");
+                AppNotificationCenter.Instance.Publish($"✗ {message}", false);
                 return;
             }
 
@@ -909,8 +1101,9 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                     InvoiceDate = InvoiceDate,
                     CustomerId = CustomerId,
                     WarehouseId = WarehouseId.Value,
-                    PaymentMethod = "Cash",
+                    PaymentMethod = SalePayment,
                     PaidAmount = PaidAmount,
+                    Notes = string.IsNullOrWhiteSpace(SaleNotes) ? null : SaleNotes.Trim(),
                     Items = Items.Select(i => new SaleItemDto
                     {
                         PartId = i.PartId,
@@ -924,13 +1117,15 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 var result = await _salesApi.CreateSaleAsync(req);
 
                 CustomMessageBox.Show(
-                    $"Invoice {result.InvoiceNumber} created.\nTotal: {result.TotalAmount:N0}",
+                    $"Invoice {result.InvoiceNumber} created.\nTotal: {PartFinderText.Amount(result.TotalAmount)}",
                     "Sale Submitted", "Success");
                 AppNotificationCenter.Instance.Publish($"✓ Invoice {result.InvoiceNumber} created.", true);
 
                 Items.Clear();
-                PaidAmount = 0;
+                SaleNotes = string.Empty;
+                SalePayment = CashPayment;
                 RaiseTotalsChanged();
+                StockChanged?.Invoke(this, EventArgs.Empty);
             }
             catch (ApiClientException ex)
             {
@@ -951,6 +1146,10 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         private void RaiseTotalsChanged()
         {
             OnPropertyChanged(nameof(TotalAmount));
+            OnPropertyChanged(nameof(TotalText));
+            OnPropertyChanged(nameof(LinesSummary));
+            OnPropertyChanged(nameof(HasLines));
+            OnPropertyChanged(nameof(CurrencyMark));
             OnPropertyChanged(nameof(BaseAmountTotal));
             OnPropertyChanged(nameof(PaidAmountBase));
             OnPropertyChanged(nameof(RemainingAmountCounter));

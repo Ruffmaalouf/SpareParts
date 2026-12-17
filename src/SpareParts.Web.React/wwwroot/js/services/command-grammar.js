@@ -80,24 +80,6 @@ export function matchClients(term, clients, take = 6) {
 // Parts match across the identifiers the dashboard already exposes as
 // search tabs: name, internal code/sku, OEM code, barcode (barcode-wedge
 // scans land here too — Report 05 §6).
-export function matchParts(term, parts, take = 5) {
-  if (!term) return [];
-  return parts
-    .map((part) => ({
-      part,
-      score: Math.max(
-        fuzzyScore(term, part.name),
-        fuzzyScore(term, part.oemCode || part.partNumber),
-        fuzzyScore(term, part.sku),
-        fuzzyScore(term, part.barcode)
-      )
-    }))
-    .filter((entry) => entry.score > 0)
-    .sort((left, right) => right.score - left.score)
-    .slice(0, take)
-    .map((entry) => entry.part);
-}
-
 export function matchScreens(term, screens, take = 7) {
   if (!term) return screens.slice(0, take);
   return screens

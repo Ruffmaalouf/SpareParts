@@ -15,6 +15,7 @@ namespace SpareParts.Desktop.Wpf
         Purchases,
         UsedCarWholesale,
         CarTwin,
+        PartsCatalog,
         PurchaseHistory,
         StockArrivalTheater,
         RepairPrepBoard,

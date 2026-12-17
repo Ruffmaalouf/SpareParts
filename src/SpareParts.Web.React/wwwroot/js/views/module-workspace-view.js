@@ -1,6 +1,9 @@
 import { React, h, useCallback, useEffect, useMemo, useState } from "../core/react-runtime.js";
 import { asRows, displayCurrencyContext, displayMoneyFromBase, money, shortDate } from "../core/formatters.js";
 import { DataTable, PageHeader, StatusLine } from "../components/shared.js";
+import { MoreParts } from "../components/parts/more-parts.js";
+import { findParts, partsById } from "../components/parts/part-lookup.js";
+import { usePartSearch } from "../components/parts/use-part-search.js";
 import { genericColumns } from "./management-view.js";
 import { PricingCoachCard, PricingCoachSignal, smartPricingCoach, waitingCustomersByPart } from "../services/pricing-coach.js";
 import { read } from "../admin/resource-utils.js";
@@ -80,23 +83,6 @@ function partName(row) {
   const code = read(row, "internalCode", "barcode");
   const name = read(row, "name") || `Part #${read(row, "id")}`;
   return code ? `${code} - ${name}` : name;
-}
-
-function partMatches(part, query) {
-  if (!query) return true;
-  const haystack = [
-    read(part, "internalCode"),
-    read(part, "barcode"),
-    read(part, "name"),
-    read(part, "oemNumber"),
-    read(part, "notes")
-  ].join(" ").toLowerCase();
-  return haystack.includes(query.toLowerCase());
-}
-
-function loadModuleRows(api, endpoint) {
-  const normalized = String(endpoint || "").split("?")[0].replace(/\/+$/, "");
-  return /^\/?api\/parts$/i.test(normalized) ? api.getAllPages(endpoint) : api.get(endpoint);
 }
 
 function totalPurchaseItems(items) {
@@ -375,11 +361,13 @@ function ReportBuilderWorkspace({ api, module, t }) {
   );
 }
 
+const partChoices = 160;
+
 function PartPurchasesWorkspace({ api, module, t }) {
   const [purchases, setPurchases] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
-  const [parts, setParts] = useState([]);
+  const [linePart, setLinePart] = useState(null);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState({
     purchaseDate: todayInputValue(),
@@ -393,10 +381,22 @@ function PartPurchasesWorkspace({ api, module, t }) {
   const [status, setStatus] = useState("Load suppliers, warehouse, and parts to create a purchase.");
   const [isLoading, setIsLoading] = useState(false);
 
+  const partFilters = useMemo(() => ({ q: search.trim().slice(0, 100), wide: true }), [search]);
+  const { result: partResult, error: partError } = usePartSearch(api, partFilters, { pageSize: partChoices });
+  // The chosen part stays in the list while the search box shows other parts.
   const filteredParts = useMemo(
-    () => parts.filter((part) => partMatches(part, search)).slice(0, 160),
-    [parts, search]
+    () => linePart && !partResult.items.some((part) => part.id === linePart.id) ? [linePart, ...partResult.items] : partResult.items,
+    [linePart, partResult.items]
   );
+
+  const chooseLinePart = useCallback((part) => {
+    setLinePart(part);
+    setLine((current) => ({ ...current, partId: String(read(part, "id")), unitCost: String(read(part, "costPrice") || current.unitCost || 0) }));
+  }, []);
+
+  useEffect(() => {
+    if (!linePart && partResult.items[0]) chooseLinePart(partResult.items[0]);
+  }, [chooseLinePart, linePart, partResult.items]);
 
   const draftTotal = useMemo(() => totalPurchaseItems(items), [items]);
 
@@ -404,28 +404,20 @@ function PartPurchasesWorkspace({ api, module, t }) {
     setIsLoading(true);
     setStatus("Loading purchase workspace...");
     try {
-      const [nextPurchases, nextSuppliers, nextWarehouses, nextParts] = await Promise.all([
+      const [nextPurchases, nextSuppliers, nextWarehouses] = await Promise.all([
         api.get("/api/purchases"),
         api.get("/api/suppliers?pageSize=500"),
-        api.get("/api/warehouses"),
-        api.getAllPages("/api/parts")
+        api.get("/api/warehouses")
       ]);
       const supplierRows = asRows(nextSuppliers);
       const warehouseRows = asRows(nextWarehouses);
-      const partRows = asRows(nextParts);
       setPurchases(asRows(nextPurchases));
       setSuppliers(supplierRows);
       setWarehouses(warehouseRows);
-      setParts(partRows);
       setForm((current) => ({
         ...current,
         supplierId: current.supplierId || selectFirstId(supplierRows),
         warehouseId: current.warehouseId || selectFirstId(warehouseRows)
-      }));
-      setLine((current) => ({
-        ...current,
-        partId: current.partId || selectFirstId(partRows),
-        unitCost: current.unitCost !== "0" ? current.unitCost : String(read(partRows[0], "costPrice") || 0)
       }));
       setStatus("Part purchases ready.");
     } catch (error) {
@@ -438,7 +430,7 @@ function PartPurchasesWorkspace({ api, module, t }) {
 
   const addLine = useCallback(() => {
     const partId = toId(line.partId);
-    const part = parts.find((item) => Number(read(item, "id")) === partId);
+    const part = linePart;
     if (!partId || !part) {
       setStatus("Choose a part before adding a line.");
       return;
@@ -460,7 +452,7 @@ function PartPurchasesWorkspace({ api, module, t }) {
     ]);
     setLine((current) => ({ ...current, quantity: "1", unitCost: String(read(part, "costPrice") || current.unitCost || 0) }));
     setStatus("Line added to draft purchase.");
-  }, [line, parts]);
+  }, [line, linePart]);
 
   const createPurchase = useCallback(async () => {
     if (!toId(form.supplierId) || !toId(form.warehouseId)) {
@@ -507,7 +499,7 @@ function PartPurchasesWorkspace({ api, module, t }) {
       action: h("button", { className: "secondary-button", type: "button", onClick: load, disabled: isLoading }, t("common.refresh", "Refresh"))
     }),
     h(ModuleSummary, { module, t }),
-    h(StatusLine, { status }),
+    h(StatusLine, { status: partError || status }),
     h("section", { className: "two-column" },
       h("article", { className: "invoice-create-panel" },
         h("div", { className: "invoice-create-header" },
@@ -543,8 +535,8 @@ function PartPurchasesWorkspace({ api, module, t }) {
             h("select", {
               value: line.partId,
               onChange: (event) => {
-                const part = parts.find((item) => String(read(item, "id")) === event.target.value);
-                setLine((current) => ({ ...current, partId: event.target.value, unitCost: String(read(part, "costPrice") || current.unitCost || 0) }));
+                const part = filteredParts.find((item) => String(read(item, "id")) === event.target.value);
+                if (part) chooseLinePart(part);
               }
             },
               filteredParts.map((part) => h("option", { key: read(part, "id"), value: read(part, "id") }, partName(part)))
@@ -1173,32 +1165,41 @@ function UsedCarWholesaleWorkspace({ api, module, t }) {
   );
 }
 
+const stockRowsPerPage = 100;
+
+// The counts above the stock table, for every part or for one donor car.
+async function loadStockCounts(api, usedCarId) {
+  if (!usedCarId) {
+    const summary = await api.get("/api/parts/summary");
+    return { total: summary.total, lowStock: summary.lowStock, linked: summary.donorParts };
+  }
+
+  const [all, lowStock] = await Promise.all([
+    findParts(api, { usedCarId }, 1),
+    findParts(api, { usedCarId, status: "lowstock" }, 1)
+  ]);
+  return { total: all.totalCount, lowStock: lowStock.totalCount, linked: all.totalCount };
+}
+
 function StockWorkspace({ api, module, t }) {
-  const [parts, setParts] = useState([]);
+  const [counts, setCounts] = useState({ total: 0, lowStock: 0, linked: 0 });
+  const [chosenPart, setChosenPart] = useState(null);
   const [partRequests, setPartRequests] = useState([]);
   const [usedCars, setUsedCars] = useState([]);
   const [query, setQuery] = useState("");
   const [usedCarFilter, setUsedCarFilter] = useState("");
-  const [selectedPartId, setSelectedPartId] = useState("");
   const [assignUsedCarId, setAssignUsedCarId] = useState("");
   const [notesResult, setNotesResult] = useState(null);
   const [status, setStatus] = useState("Review live stock and assign parts to used cars.");
   const [isLoading, setIsLoading] = useState(false);
 
-  const filteredParts = useMemo(
-    () => parts.filter((part) => partMatches(part, query)),
-    [parts, query]
+  const partFilters = useMemo(
+    () => ({ q: query.trim().slice(0, 100), wide: true, usedCarId: usedCarFilter }),
+    [query, usedCarFilter]
   );
-
-  const selectedPart = useMemo(
-    () => parts.find((part) => String(read(part, "id")) === String(selectedPartId)) || filteredParts[0] || null,
-    [filteredParts, parts, selectedPartId]
-  );
-
-  const lowStockCount = useMemo(
-    () => parts.filter((part) => toNumber(read(part, "availableQuantity", "stockQuantity")) <= toNumber(read(part, "minStock"))).length,
-    [parts]
-  );
+  const { result: partResult, isSearching, error: partError, showMore, refresh } = usePartSearch(api, partFilters, { pageSize: stockRowsPerPage });
+  const filteredParts = partResult.items;
+  const selectedPart = chosenPart || filteredParts[0] || null;
 
   const waitingByPart = useMemo(
     () => waitingCustomersByPart(partRequests),
@@ -1214,23 +1215,17 @@ function StockWorkspace({ api, module, t }) {
     setIsLoading(true);
     setStatus("Loading stock...");
     try {
-      const partPath = `/api/parts${usedCarFilter ? `?usedCarId=${encodeURIComponent(usedCarFilter)}` : ""}`;
-      const [nextParts, nextUsedCars, nextRequests] = await Promise.all([
-        api.getAllPages(partPath),
+      const [nextCounts, nextUsedCars, nextRequests] = await Promise.all([
+        loadStockCounts(api, usedCarFilter),
         api.get("/api/usedcars"),
         api.get("/api/partrequests?status=Active").catch(() => [])
       ]);
-      const partRows = asRows(nextParts);
       const usedCarRows = asRows(nextUsedCars);
-      setParts(partRows);
+      setCounts(nextCounts);
       setUsedCars(usedCarRows);
       setPartRequests(asRows(nextRequests));
-      setSelectedPartId((current) => current || selectFirstId(partRows));
-      setAssignUsedCarId((current) => current || "");
-      const nextLowStockCount = partRows.filter((part) => toNumber(read(part, "availableQuantity", "stockQuantity")) <= toNumber(read(part, "minStock"))).length;
-      setStatus(`Stock loaded. ${partRows.length} part(s), ${nextLowStockCount} low-stock alert(s).`);
+      setStatus(`Stock loaded. ${nextCounts.total.toLocaleString()} part(s), ${nextCounts.lowStock.toLocaleString()} low-stock alert(s).`);
     } catch (error) {
-      setParts([]);
       setPartRequests([]);
       setStatus(error.message || "Could not load stock.");
     } finally {
@@ -1238,8 +1233,10 @@ function StockWorkspace({ api, module, t }) {
     }
   }, [api, usedCarFilter]);
 
+  const reload = useCallback(() => Promise.all([load(), refresh()]), [load, refresh]);
+
   const assignUsedCar = useCallback(async () => {
-    const id = toId(selectedPartId || read(selectedPart, "id"));
+    const id = toId(read(selectedPart, "id"));
     if (!id) {
       setStatus("Choose a part before assigning.");
       return;
@@ -1252,13 +1249,14 @@ function StockWorkspace({ api, module, t }) {
         usedCarId: assignUsedCarId ? toId(assignUsedCarId) : null
       });
       setStatus(assignUsedCarId ? "Part assigned to used car and stock ensured." : "Part unassigned from used car.");
-      await load();
+      const [[freshPart]] = await Promise.all([partsById(api, [id]), reload()]);
+      setChosenPart(freshPart || null);
     } catch (error) {
       setStatus(error.message || "Could not update used-car assignment.");
     } finally {
       setIsLoading(false);
     }
-  }, [api, assignUsedCarId, load, selectedPart, selectedPartId]);
+  }, [api, assignUsedCarId, reload, selectedPart]);
 
   const generateNotes = useCallback(async () => {
     if (!selectedPart) {
@@ -1297,15 +1295,15 @@ function StockWorkspace({ api, module, t }) {
     h(PageHeader, {
       title: module.title,
       subtitle: "Live stock quantities, used-car assignment, and low-stock visibility.",
-      action: h("button", { className: "secondary-button", type: "button", onClick: load, disabled: isLoading }, t("common.refresh", "Refresh"))
+      action: h("button", { className: "secondary-button", type: "button", onClick: reload, disabled: isLoading }, t("common.refresh", "Refresh"))
     }),
     h(ModuleSummary, { module, t }),
     h("section", { className: "module-summary" },
-      h("div", null, h("span", null, "Parts"), h("strong", null, parts.length)),
-      h("div", null, h("span", null, "Low stock"), h("strong", null, lowStockCount)),
-      h("div", null, h("span", null, "Used-car linked"), h("strong", null, parts.filter((part) => read(part, "usedCarId")).length))
+      h("div", null, h("span", null, "Parts"), h("strong", null, counts.total.toLocaleString())),
+      h("div", null, h("span", null, "Low stock"), h("strong", null, counts.lowStock.toLocaleString())),
+      h("div", null, h("span", null, "Used-car linked"), h("strong", null, counts.linked.toLocaleString()))
     ),
-    h(StatusLine, { status }),
+    h(StatusLine, { status: partError || status }),
     h("section", { className: "invoice-create-panel stock-control-panel" },
       h("div", { className: "invoice-line-builder" },
         h("label", null, "Search stock",
@@ -1343,7 +1341,7 @@ function StockWorkspace({ api, module, t }) {
     h("section", { className: "table-panel" },
       h(DataTable, {
         columns: [
-          { key: "part", label: "Part", render: (row) => h("button", { className: "link-button", type: "button", onClick: () => { setSelectedPartId(String(read(row, "id"))); setAssignUsedCarId(read(row, "usedCarId") ? String(read(row, "usedCarId")) : ""); } }, partName(row)) },
+          { key: "part", label: "Part", render: (row) => h("button", { className: "link-button", type: "button", onClick: () => { setChosenPart(row); setAssignUsedCarId(read(row, "usedCarId") ? String(read(row, "usedCarId")) : ""); } }, partName(row)) },
           { key: "oem", label: "OEM", render: (row) => read(row, "oemNumber") || "-" },
           { key: "available", label: "Available", render: (row) => read(row, "availableQuantity", "stockQuantity") || 0 },
           { key: "reserved", label: "Reserved", render: (row) => read(row, "reservedQuantity") || 0 },
@@ -1361,8 +1359,9 @@ function StockWorkspace({ api, module, t }) {
         ],
         rows: filteredParts,
         getRowKey: (row, index) => `stock-${read(row, "id") || index}`,
-        emptyText: "No parts match this stock filter."
-      })
+        emptyText: isSearching ? "Searching parts..." : "No parts match this stock filter."
+      }),
+      h(MoreParts, { shown: filteredParts.length, total: partResult.totalCount, isBusy: isSearching, onMore: showMore })
     )
   );
 }
@@ -1896,7 +1895,7 @@ export function ModuleWorkspaceView({ api, module, t, onView }) {
     setIsLoading(true);
     setStatus(t("module.loading", `Loading ${module.title.toLowerCase()}...`, { title: module.title.toLowerCase() }));
     try {
-      setRows(asRows(await loadModuleRows(api, module.endpoint)));
+      setRows(asRows(await api.get(module.endpoint)));
       setStatus(t("module.loaded", `${module.title} loaded.`, { title: module.title }));
     } catch (error) {
       setRows([]);

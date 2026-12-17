@@ -4,31 +4,25 @@ import { Icon } from "../ui/CockpitIcons.js";
 import {
   loadRecents,
   matchClients,
-  matchParts,
   matchScreens,
   parseCommand,
   pushRecent,
   splitAmount
 } from "../../services/command-grammar.js";
 import { trackPaletteUsed } from "../../services/telemetry-service.js";
+import { findParts, partsById } from "../parts/part-lookup.js";
 import { MoneyText } from "./MoneyText.js";
 
 const DEBOUNCE_MS = 180; // mirrors the existing SearchBar.js debounce pattern
 
-// Module-level caches so the palette answers <50ms on repeat opens
-// (Report 05 §6 latency budget) — the parts index is the same versioned
-// cache idea the report describes; clients hydrate from the first search.
-let partsCache = { rows: [], loadedAt: 0 };
+// Module-level cache so the palette answers <50ms on repeat opens
+// (Report 05 §6 latency budget). Parts are too many to cache: the server finds them.
 let clientsCache = { rows: [], loadedAt: 0 };
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-async function ensurePartsIndex(api) {
-  if (partsCache.rows.length && Date.now() - partsCache.loadedAt < CACHE_TTL_MS) return partsCache.rows;
-  try {
-    const rows = asRows(await api.list("/api/parts"));
-    partsCache = { rows, loadedAt: Date.now() };
-  } catch { /* keep the stale cache */ }
-  return partsCache.rows;
+async function searchParts(api, term, take) {
+  const q = term.trim().slice(0, 100);
+  return q ? (await findParts(api, { q }, take)).items : [];
 }
 
 async function ensureClientsIndex(api) {
@@ -78,7 +72,6 @@ export function CommandPalette({ open, onClose, api, screens = [], onAction }) {
       setInlineCard(null);
       setSelectedIndex(0);
       setTimeout(() => inputRef.current && inputRef.current.focus(), 0);
-      ensurePartsIndex(api);
       ensureClientsIndex(api);
     } else if (triggerRef.current && typeof triggerRef.current.focus === "function") {
       triggerRef.current.focus();
@@ -122,7 +115,10 @@ export function CommandPalette({ open, onClose, api, screens = [], onAction }) {
             icon: "box",
             title: part.name,
             subtitle: "Show stock & price",
-            run: () => setInlineCard(partsCache.rows.find((row) => String(row.id) === String(part.id)) || part)
+            run: async () => {
+              const [fresh] = await partsById(api, [part.id]).catch(() => []);
+              setInlineCard(fresh || part);
+            }
           }))
         });
       }
@@ -159,15 +155,15 @@ export function CommandPalette({ open, onClose, api, screens = [], onAction }) {
     }
 
     if (verb === "part") {
-      const parts = await ensurePartsIndex(api);
+      const parts = await searchParts(api, args, 5);
       return [{
         group: "Parts — inline answer",
-        items: matchParts(args, parts).map((part) => ({
+        items: parts.map((part) => ({
           kind: "part",
           id: `part-${part.id}`,
           icon: "box",
           title: part.name || "Part",
-          subtitle: [part.oemCode || part.partNumber, part.sku].filter(Boolean).join(" · "),
+          subtitle: [part.oemNumber, part.internalCode].filter(Boolean).join(" · "),
           trailing: `${Number(part.availableQuantity || 0)} in stock`,
           run: () => {
             pushRecent("part", { id: part.id, name: part.name });
@@ -234,7 +230,7 @@ export function CommandPalette({ open, onClose, api, screens = [], onAction }) {
     }
 
     // Free search: screens + clients + parts.
-    const [clients, parts] = await Promise.all([ensureClientsIndex(api), ensurePartsIndex(api)]);
+    const [clients, parts] = await Promise.all([ensureClientsIndex(api), searchParts(api, args, 4).catch(() => [])]);
     return [
       {
         group: "Screens",
@@ -259,7 +255,7 @@ export function CommandPalette({ open, onClose, api, screens = [], onAction }) {
       },
       {
         group: "Parts",
-        items: matchParts(args, parts, 4).map((part) => ({
+        items: parts.map((part) => ({
           kind: "part",
           id: `part-${part.id}`,
           icon: "box",
@@ -274,23 +270,29 @@ export function CommandPalette({ open, onClose, api, screens = [], onAction }) {
   // Debounced query -> results (180ms, Report 03 §03).
   useEffect(() => {
     if (!open) return undefined;
+    let isCurrent = true;
     setLoading(true);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
       try {
         const groups = await buildResults(query);
+        if (!isCurrent) return;
         setResults(groups);
         setSelectedIndex(0);
       } catch (error) {
+        if (!isCurrent) return;
         setResults([{
           group: "Error",
           items: [{ kind: "error", id: "error", icon: "warn", title: error.message || "Search failed.", run: () => {} }]
         }]);
       } finally {
-        setLoading(false);
+        if (isCurrent) setLoading(false);
       }
     }, query ? DEBOUNCE_MS : 0);
-    return () => clearTimeout(debounceRef.current);
+    return () => {
+      isCurrent = false;
+      clearTimeout(debounceRef.current);
+    };
   }, [buildResults, open, query]);
 
   const flatItems = useMemo(() => results.flatMap((group) => group.items), [results]);
@@ -342,7 +344,7 @@ export function CommandPalette({ open, onClose, api, screens = [], onAction }) {
         h("div", { className: "ig-cluster", style: { marginTop: "8px" } },
           h("span", { className: "ig-label" }, "Price"),
           h(MoneyText, { value: inlineCard.salePrice, size: "lg" }),
-          (inlineCard.oemCode || inlineCard.partNumber) && h("span", { className: "ig-muted" }, `OEM ${inlineCard.oemCode || inlineCard.partNumber}`))),
+          inlineCard.oemNumber && h("span", { className: "ig-muted" }, `OEM ${inlineCard.oemNumber}`))),
       h("div", { className: "ig-palette-results", id: "ig-palette-listbox", role: "listbox" },
         loading && !results.length
           ? h("div", { className: "ig-stack", style: { padding: "12px" }, "aria-hidden": "true" },

@@ -167,7 +167,8 @@ BEGIN
                     THEN uc.ExpectedSellThroughRate
                     ELSE 0.8000
                 END, 2),
-            TotalExpectedRevenueBase = SUM(expected.ExpectedMarketPrice * rate.PartRateToBase) OVER (PARTITION BY p.UsedCarId)
+            TotalExpectedRevenueBase = SUM(expected.ExpectedMarketPrice * rate.PartRateToBase) OVER (PARTITION BY p.UsedCarId),
+            UnpricedParts = SUM(CASE WHEN expected.ExpectedMarketPrice <= 0 THEN 1 ELSE 0 END) OVER (PARTITION BY p.UsedCarId)
         FROM dbo.Parts p
         INNER JOIN dbo.UsedCars uc ON uc.Id = p.UsedCarId
         CROSS APPLY
@@ -226,8 +227,14 @@ BEGIN
     INNER JOIN Seeds s ON s.Id = p.Id
     CROSS APPLY
     (
+        -- Same rule as UsedVehiclePartPricingEngine: while the car still has unpriced parts, a priced
+        -- part's cost is capped at its own price until priced parts cover the vehicle cost.
         SELECT AllocationRatio = CASE
-            WHEN s.TotalExpectedRevenueBase > 0 AND s.ExpectedMarketPriceBase > 0 THEN s.ExpectedMarketPriceBase / s.TotalExpectedRevenueBase
+            WHEN s.TotalExpectedRevenueBase > 0 AND s.ExpectedMarketPriceBase > 0 THEN s.ExpectedMarketPriceBase /
+                CASE
+                    WHEN s.UnpricedParts > 0 AND s.EffectiveVehicleCostBase > s.TotalExpectedRevenueBase THEN s.EffectiveVehicleCostBase
+                    ELSE s.TotalExpectedRevenueBase
+                END
             ELSE 0
         END
     ) ratio
@@ -237,14 +244,22 @@ BEGIN
     ) allocated
     CROSS APPLY
     (
-        SELECT WholesalePrice = ROUND(allocated.AllocatedCost * 1.2000, 2)
+        SELECT
+            WholesalePrice = CASE
+                WHEN s.UnpricedParts > 0 AND allocated.AllocatedCost * 1.2000 > s.ExpectedMarketPrice THEN ROUND(s.ExpectedMarketPrice, 2)
+                ELSE ROUND(allocated.AllocatedCost * 1.2000, 2)
+            END,
+            FastSalePrice = CASE
+                WHEN s.UnpricedParts > 0 AND allocated.AllocatedCost * 1.1000 > s.ExpectedMarketPrice THEN ROUND(s.ExpectedMarketPrice, 2)
+                ELSE ROUND(allocated.AllocatedCost * 1.1000, 2)
+            END
     ) wholesale
     CROSS APPLY
     (
         SELECT
             CostAllocationPercent = ROUND(ratio.AllocationRatio * 100, 4),
             AllocatedCost = allocated.AllocatedCost,
-            FastSalePrice = ROUND(allocated.AllocatedCost * 1.1000, 2),
+            FastSalePrice = wholesale.FastSalePrice,
             WholesalePrice = wholesale.WholesalePrice,
             RecommendedPrice = CASE
                 WHEN s.ExpectedMarketPrice > wholesale.WholesalePrice THEN ROUND(s.ExpectedMarketPrice, 2)

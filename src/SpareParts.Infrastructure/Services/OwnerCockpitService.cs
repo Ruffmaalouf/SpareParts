@@ -655,44 +655,55 @@ ORDER BY Profit DESC, Revenue DESC, Name;";
             AccountingCurrencyContext currencyContext)
         {
             const string sql = @"
-WITH PartSegments AS
+-- The parts are sorted into segments once and kept: the totals below read them three times,
+-- and working them out each time took many seconds with tens of thousands of parts.
+SELECT
+    PartId = p.Id,
+    CategoryId = CASE WHEN p.UsedCarId IS NULL THEN p.CategoryId ELSE NULL END,
+    SegmentKey = CASE
+        WHEN p.UsedCarId IS NOT NULL THEN N'used-car-parts'
+        WHEN search.SearchText LIKE N'%engine%' OR search.SearchText LIKE N'%timing belt%' THEN N'engines'
+        WHEN search.SearchText LIKE N'%light%' OR search.SearchText LIKE N'%lamp%' THEN N'lights'
+        WHEN search.SearchText LIKE N'%bumper%' OR search.SearchText LIKE N'%body%' OR search.SearchText LIKE N'%exterior%' THEN N'bumpers'
+        WHEN search.SearchText LIKE N'%electrical%' OR search.SearchText LIKE N'%electronic%'
+          OR search.SearchText LIKE N'%sensor%' OR search.SearchText LIKE N'%module%'
+          OR search.SearchText LIKE N'%alternator%' OR search.SearchText LIKE N'%spark plug%'
+          OR search.SearchText LIKE N'% ecu %' THEN N'electronics'
+        ELSE CONCAT(N'category-', CONVERT(NVARCHAR(20), p.CategoryId))
+    END,
+    CategoryName = CASE
+        WHEN p.UsedCarId IS NOT NULL THEN N'Used-car parts'
+        WHEN search.SearchText LIKE N'%engine%' OR search.SearchText LIKE N'%timing belt%' THEN N'Engines'
+        WHEN search.SearchText LIKE N'%light%' OR search.SearchText LIKE N'%lamp%' THEN N'Lights'
+        WHEN search.SearchText LIKE N'%bumper%' OR search.SearchText LIKE N'%body%' OR search.SearchText LIKE N'%exterior%' THEN N'Bumpers / body'
+        WHEN search.SearchText LIKE N'%electrical%' OR search.SearchText LIKE N'%electronic%'
+          OR search.SearchText LIKE N'%sensor%' OR search.SearchText LIKE N'%module%'
+          OR search.SearchText LIKE N'%alternator%' OR search.SearchText LIKE N'%spark plug%'
+          OR search.SearchText LIKE N'% ecu %' THEN N'Electronics'
+        ELSE COALESCE(NULLIF(c.Name, N''), N'Uncategorized')
+    END,
+    UnitValueBase = COALESCE(NULLIF(p.AllocatedCost, 0), NULLIF(p.CostPrice, 0), NULLIF(p.AveragePrice, 0), 0)
+INTO #partSegments
+FROM dbo.Parts p
+LEFT JOIN dbo.Categories c ON c.Id = p.CategoryId
+CROSS APPLY
 (
-    SELECT
-        PartId = p.Id,
-        CategoryId = CASE WHEN p.UsedCarId IS NULL THEN p.CategoryId ELSE NULL END,
-        SegmentKey = CASE
-            WHEN p.UsedCarId IS NOT NULL THEN N'used-car-parts'
-            WHEN search.SearchText LIKE N'%engine%' OR search.SearchText LIKE N'%timing belt%' THEN N'engines'
-            WHEN search.SearchText LIKE N'%light%' OR search.SearchText LIKE N'%lamp%' THEN N'lights'
-            WHEN search.SearchText LIKE N'%bumper%' OR search.SearchText LIKE N'%body%' OR search.SearchText LIKE N'%exterior%' THEN N'bumpers'
-            WHEN search.SearchText LIKE N'%electrical%' OR search.SearchText LIKE N'%electronic%'
-              OR search.SearchText LIKE N'%sensor%' OR search.SearchText LIKE N'%module%'
-              OR search.SearchText LIKE N'%alternator%' OR search.SearchText LIKE N'%spark plug%'
-              OR search.SearchText LIKE N'% ecu %' THEN N'electronics'
-            ELSE CONCAT(N'category-', CONVERT(NVARCHAR(20), p.CategoryId))
-        END,
-        CategoryName = CASE
-            WHEN p.UsedCarId IS NOT NULL THEN N'Used-car parts'
-            WHEN search.SearchText LIKE N'%engine%' OR search.SearchText LIKE N'%timing belt%' THEN N'Engines'
-            WHEN search.SearchText LIKE N'%light%' OR search.SearchText LIKE N'%lamp%' THEN N'Lights'
-            WHEN search.SearchText LIKE N'%bumper%' OR search.SearchText LIKE N'%body%' OR search.SearchText LIKE N'%exterior%' THEN N'Bumpers / body'
-            WHEN search.SearchText LIKE N'%electrical%' OR search.SearchText LIKE N'%electronic%'
-              OR search.SearchText LIKE N'%sensor%' OR search.SearchText LIKE N'%module%'
-              OR search.SearchText LIKE N'%alternator%' OR search.SearchText LIKE N'%spark plug%'
-              OR search.SearchText LIKE N'% ecu %' THEN N'Electronics'
-            ELSE COALESCE(NULLIF(c.Name, N''), N'Uncategorized')
-        END,
-        UnitValueBase = COALESCE(NULLIF(p.AllocatedCost, 0), NULLIF(p.CostPrice, 0), NULLIF(p.AveragePrice, 0), 0)
-    FROM dbo.Parts p
-    LEFT JOIN dbo.Categories c ON c.Id = p.CategoryId
-    CROSS APPLY
-    (
-        SELECT SearchText = LOWER(CONCAT(N' ', ISNULL(c.Name, N''), N' ', ISNULL(p.Name, N''), N' ', ISNULL(p.OEMNumber, N''), N' '))
-    ) search
-    WHERE p.IsActive = 1
-      AND (@TenantId = 0 OR p.TenantId = @TenantId)
-),
-StockBySegment AS
+    SELECT SearchText = LOWER(CONCAT(N' ', ISNULL(c.Name, N''), N' ', ISNULL(p.Name, N''), N' ', ISNULL(p.OEMNumber, N''), N' ')) COLLATE Latin1_General_100_BIN2
+) search
+WHERE p.IsActive = 1
+  AND (@TenantId = 0 OR p.TenantId = @TenantId);
+
+SELECT ti.PartId, LastSoldAt = MAX(t.TransactionDate)
+INTO #lastSales
+FROM dbo.Transactions t
+INNER JOIN dbo.TransactionTypes tt ON tt.Id = t.TransactionTypeId AND tt.TypeKey = @SaleTypeKey
+INNER JOIN dbo.TransactionItems ti ON ti.TransactionId = t.Id
+WHERE ti.PartId IS NOT NULL
+  AND t.IsReturn = 0
+  AND (@TenantId = 0 OR t.TenantId = @TenantId)
+GROUP BY ti.PartId;
+
+WITH StockBySegment AS
 (
     SELECT
         ps.SegmentKey,
@@ -708,18 +719,9 @@ StockBySegment AS
              AND (lastSale.LastSoldAt IS NULL OR lastSale.LastSoldAt < @DeadStockCutoff)
             THEN CAST(s.Quantity AS DECIMAL(19, 4)) * ps.UnitValueBase ELSE 0 END), 0)
             / CASE WHEN @CounterRateToBase > 0 THEN @CounterRateToBase ELSE 1 END, 4)
-    FROM PartSegments ps
+    FROM #partSegments ps
     LEFT JOIN dbo.Stock s ON s.PartId = ps.PartId AND (@TenantId = 0 OR s.TenantId = @TenantId)
-    OUTER APPLY
-    (
-        SELECT LastSoldAt = MAX(t.TransactionDate)
-        FROM dbo.Transactions t
-        INNER JOIN dbo.TransactionTypes tt ON tt.Id = t.TransactionTypeId AND tt.TypeKey = @SaleTypeKey
-        INNER JOIN dbo.TransactionItems ti ON ti.TransactionId = t.Id
-        WHERE ti.PartId = ps.PartId
-          AND t.IsReturn = 0
-          AND (@TenantId = 0 OR t.TenantId = @TenantId)
-    ) lastSale
+    LEFT JOIN #lastSales lastSale ON lastSale.PartId = ps.PartId
     GROUP BY ps.SegmentKey
 ),
 SalesBySegment AS
@@ -741,7 +743,7 @@ SalesBySegment AS
     FROM dbo.Transactions t
     INNER JOIN dbo.TransactionTypes tt ON tt.Id = t.TransactionTypeId AND tt.TypeKey = @SaleTypeKey
     INNER JOIN dbo.TransactionItems ti ON ti.TransactionId = t.Id
-    INNER JOIN PartSegments ps ON ps.PartId = ti.PartId
+    INNER JOIN #partSegments ps ON ps.PartId = ti.PartId
     OUTER APPLY
     (
         SELECT SUM(ABS(CAST(sm.Quantity AS DECIMAL(19, 4))) * sm.UnitCost) AS MovementCost
@@ -769,7 +771,7 @@ SELECT
     StockValue = ISNULL(MAX(stock.StockValue), 0),
     DeadStockUnits = ISNULL(MAX(stock.DeadStockUnits), 0),
     DeadStockValue = ISNULL(MAX(stock.DeadStockValue), 0)
-FROM PartSegments ps
+FROM #partSegments ps
 LEFT JOIN SalesBySegment sales ON sales.SegmentKey = ps.SegmentKey
 LEFT JOIN StockBySegment stock ON stock.SegmentKey = ps.SegmentKey
 GROUP BY ps.SegmentKey

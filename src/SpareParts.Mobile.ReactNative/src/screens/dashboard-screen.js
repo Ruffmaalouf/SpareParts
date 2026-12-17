@@ -426,7 +426,7 @@ function DashboardScreen({ api, onNavigate }) {
   const [messages, setMessages] = useState([]);
   const [appConstants, setAppConstants] = useState([]);
   const [currencyRates, setCurrencyRates] = useState([]);
-  const [parts, setParts] = useState([]);
+  const [partsSummary, setPartsSummary] = useState(null);
   const [status, setStatus] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -438,18 +438,18 @@ function DashboardScreen({ api, onNavigate }) {
     setIsLoading(true);
     setStatus(t("dashboard.loading", "Loading dashboard..."));
     try {
-      const [dashboardData, recentMessages, nextAppConstants, nextCurrencies, nextParts] = await Promise.all([
+      const [dashboardData, recentMessages, nextAppConstants, nextCurrencies, nextPartsSummary] = await Promise.all([
         api.get("/api/owner-cockpit"),
         api.get("/api/communications/recent?take=5"),
         api.get("/api/appconstants"),
         api.get("/api/currencies"),
-        (api.list ? api.list("/api/parts") : api.get("/api/parts")).catch(() => [])
+        api.get("/api/parts/summary?mostInStock=8").catch(() => null)
       ]);
       setDashboard(dashboardData);
       setMessages(Array.isArray(recentMessages) ? recentMessages : []);
       setAppConstants(Array.isArray(nextAppConstants) ? nextAppConstants : []);
       setCurrencyRates(Array.isArray(nextCurrencies) ? nextCurrencies : []);
-      setParts(Array.isArray(nextParts) ? nextParts : (nextParts?.items || nextParts?.rows || []));
+      setPartsSummary(nextPartsSummary);
       setStatus(t("dashboard.loaded", "Dashboard loaded."));
     } catch (error) {
       setStatus(error.message || t("dashboard.loadError", "Could not load dashboard."));
@@ -467,8 +467,8 @@ function DashboardScreen({ api, onNavigate }) {
   });
   const money = (value) => displayMoneyFromCounter(value, displayContext);
 
-  const lowStock = parts.filter((p) => Number(p.availableQuantity || 0) <= Number(p.minStock || 0)).length;
-  const available = parts.filter((p) => Number(p.availableQuantity || 0) > 0).length;
+  const lowStock = partsSummary?.lowStock || 0;
+  const available = partsSummary?.available || 0;
 
   const weekly = (() => {
     const src = dashboard?.salesByDay || dashboard?.weeklySales || dashboard?.salesTrend;
@@ -483,7 +483,7 @@ function DashboardScreen({ api, onNavigate }) {
   const chartH = 130;
   const chart = ckChartPaths(weekly, chartW, chartH);
 
-  const hotParts = parts.slice().sort((a, b) => Number(b.availableQuantity || 0) - Number(a.availableQuantity || 0)).slice(0, 8);
+  const hotParts = partsSummary?.mostInStock || [];
 
   const kpis = [
     { label: t("dashboard.sales", "Sales Today"), value: money(dashboard?.todaySalesAmount), color: CK.red, sub: t("dashboard.vsYesterday", "vs yesterday"), route: "invoices" },

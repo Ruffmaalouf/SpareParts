@@ -14,12 +14,18 @@ namespace SpareParts.Api.Controllers
         private readonly UsedCarsService _service;
         private readonly UsedCarImagesService _imagesService;
         private readonly UsedCarTwinService _twinService;
+        private readonly UsedCarCatalogService _catalogService;
 
-        public UsedCarsController(UsedCarsService service, UsedCarImagesService imagesService, UsedCarTwinService twinService)
+        public UsedCarsController(
+            UsedCarsService service,
+            UsedCarImagesService imagesService,
+            UsedCarTwinService twinService,
+            UsedCarCatalogService catalogService)
         {
             _service = service;
             _imagesService = imagesService;
             _twinService = twinService;
+            _catalogService = catalogService;
         }
 
         [HttpGet]
@@ -36,6 +42,29 @@ namespace SpareParts.Api.Controllers
         [Authorize(Policy = AuthorizationPolicies.AdminOrManager)]
         public ActionResult<UsedCarStateEventDto> CreateStateEvent(int id, [FromBody] CreateUsedCarStateEventRequest request)
             => Ok(_twinService.AddStateEvent(id, request, CurrentUserId));
+
+        [HttpGet("catalog")]
+        public ActionResult<UsedCarCatalogOverviewDto> GetCatalogOverview()
+            => Ok(_catalogService.GetOverview());
+
+        [HttpGet("catalog/search")]
+        public ActionResult<UsedCarCatalogSearchResultDto> SearchCatalog([FromQuery] string? q)
+            => Ok(_catalogService.Search(q));
+
+        [HttpGet("{id:int}/catalog/groups")]
+        public ActionResult<IEnumerable<UsedCarCatalogGroupDto>> GetCatalogGroups(int id)
+            => Ok(_catalogService.GetGroups(id));
+
+        [HttpGet("{id:int}/catalog/diagrams")]
+        public ActionResult<IEnumerable<UsedCarCatalogDiagramDto>> GetCatalogDiagrams(int id, [FromQuery] string? groupCode)
+            => Ok(_catalogService.GetDiagrams(id, groupCode));
+
+        [HttpGet("{id:int}/catalog/parts")]
+        public ActionResult<IEnumerable<UsedCarCatalogPartDto>> GetCatalogParts(
+            int id,
+            [FromQuery] string? groupCode,
+            [FromQuery] string? diagramCode)
+            => Ok(_catalogService.GetParts(id, groupCode, diagramCode));
 
         [HttpGet("wholesale-sales")]
         public ActionResult<IEnumerable<UsedCarWholesaleSaleDto>> GetWholesaleSales()

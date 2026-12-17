@@ -29,20 +29,6 @@ async function readError(response) {
   }
 }
 
-function buildPagedPath(path, page, pageSize) {
-  const [pathname, query = ""] = String(path || "").split("?");
-  const params = new URLSearchParams(query);
-  params.set("page", String(page));
-  params.set("pageSize", String(pageSize));
-  const nextQuery = params.toString();
-  return nextQuery ? `${pathname}?${nextQuery}` : pathname;
-}
-
-function isPartsCollectionPath(path) {
-  const normalized = String(path || "").split("?")[0].replace(/\/+$/, "");
-  return /^\/?api\/parts$/i.test(normalized);
-}
-
 export class ApiClient {
   constructor(apiBaseUrl, token, onUnauthorized = null, onPlanLocked = null) {
     this.apiBaseUrl = normalizeBaseUrl(apiBaseUrl);
@@ -101,32 +87,6 @@ export class ApiClient {
 
   get(path) {
     return this.request(path);
-  }
-
-  async getAllPages(path, pageSize = 5000) {
-    const rows = [];
-    let page = 1;
-
-    while (true) {
-      const response = await this.requestResponse(buildPagedPath(path, page, pageSize));
-      const batch = await this.readResponse(response);
-      const items = Array.isArray(batch) ? batch : batch ? [batch] : [];
-      rows.push(...items);
-
-      const totalCount = Number.parseInt(response.headers.get("X-Total-Count") || "", 10);
-      const effectivePageSize = Number.parseInt(response.headers.get("X-Page-Size") || "", 10) || pageSize;
-      if (items.length === 0
-        || items.length < effectivePageSize
-        || (Number.isFinite(totalCount) && rows.length >= totalCount)) {
-        return rows;
-      }
-
-      page += 1;
-    }
-  }
-
-  list(path) {
-    return isPartsCollectionPath(path) ? this.getAllPages(path) : this.get(path);
   }
 
   post(path, body) {

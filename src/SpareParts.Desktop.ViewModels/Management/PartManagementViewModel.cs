@@ -2,6 +2,7 @@ using SpareParts.Desktop.Abstractions.Dialogs;
 using SpareParts.Desktop.Abstractions.Parts;
 using SpareParts.Desktop.Wpf.Helpers;
 using SpareParts.Desktop.Wpf.Pricing;
+using SpareParts.Desktop.Wpf.ViewModels;
 using SpareParts.Domain.Inventory;
 using SpareParts.Domain.MasterData;
 using System.Collections.ObjectModel;
@@ -11,6 +12,21 @@ namespace SpareParts.Desktop.Wpf.Management
 {
     public sealed class PartManagementViewModel : ManagementFeatureViewModelBase
     {
+        private const int PartsPageSize = 100;
+        private const string AllParts = "All";
+
+        private static readonly IReadOnlyDictionary<string, string> StatusByFilter = new Dictionary<string, string>
+        {
+            ["Available"] = PartSearchStatus.Available,
+            ["Reserved"] = PartSearchStatus.Reserved,
+            ["Sold"] = PartSearchStatus.Sold,
+            ["Low stock"] = PartSearchStatus.LowStock,
+            ["Donor parts"] = PartSearchStatus.Donor,
+            ["Demand matches"] = PartSearchStatus.Demand,
+            ["Action needed"] = PartSearchStatus.Action,
+            ["Margin watch"] = PartSearchStatus.MarginWatch
+        };
+
         private readonly IManagementFeatureContext _ctx;
         private readonly IFilePickerService _filePickerService;
         private readonly IUserNotificationService _notificationService;
@@ -32,6 +48,9 @@ namespace SpareParts.Desktop.Wpf.Management
         private SmartPricingCoachResult _pricingCoach = SmartPricingCoach.Evaluate(null);
         private bool _isGeneratingPartNotes;
         private bool _isImportingParts;
+        private PartsSummaryDto _summary = new();
+        private string _partFilterText = string.Empty;
+        private string _partAvailabilityFilter = AllParts;
 
         public PartManagementViewModel(
             IManagementFeatureContext context,
@@ -50,9 +69,20 @@ namespace SpareParts.Desktop.Wpf.Management
             ImportFromExcelCommand = new RelayCommand(_ => _ = ImportFromExcelAsync());
             GeneratePartNotesCommand = new RelayCommand(_ => _ = GeneratePartNotesAsync());
             GenerateListingCommand = new RelayCommand(_ => OpenPartListingPackage());
+            DuplicatePartDraftCommand = new RelayCommand(_ => DuplicateSelectedPartDraft());
+            PartList = new PartPageList(
+                request => _ctx.Coordinator.SearchPartsAsync(request),
+                BuildPartSearch,
+                PartsPageSize,
+                ex => _ctx.SetStatus($"✗ Could not load parts: {ex.Message}", false));
+            PartList.PageApplied += (_, isFirstPage) => OnPartPageApplied(isFirstPage);
         }
 
-        public ObservableCollection<PartDto> Parts { get; } = new BulkObservableCollection<PartDto>();
+        /// <summary>The parts of the current search, one page at a time.</summary>
+        public PartPageList PartList { get; }
+
+        public ObservableCollection<PartSearchItemDto> FilteredParts => PartList.Items;
+        public IReadOnlyList<string> PartAvailabilityFilters { get; } = [AllParts, .. StatusByFilter.Keys];
         public ObservableCollection<CategoryDto> Categories { get; } = new BulkObservableCollection<CategoryDto>();
         public ObservableCollection<BrandDto> BrandOptions { get; } = new BulkObservableCollection<BrandDto>();
         public ObservableCollection<CurrencyRateDto> CurrencyRates { get; } = new BulkObservableCollection<CurrencyRateDto>();
@@ -63,6 +93,7 @@ namespace SpareParts.Desktop.Wpf.Management
         public ICommand ImportFromExcelCommand { get; }
         public ICommand GeneratePartNotesCommand { get; }
         public ICommand GenerateListingCommand { get; }
+        public ICommand DuplicatePartDraftCommand { get; }
 
         public bool IsGeneratingPartNotes
         {
@@ -109,12 +140,87 @@ namespace SpareParts.Desktop.Wpf.Management
             Replace(CurrencyRates, currencyRates);
         }
 
-        public void LoadParts(
-            IEnumerable<PartDto> parts,
-            IEnumerable<PartRequestDto> _)
+        /// <summary>Loads the counts over every part and the first page of the current search.</summary>
+        public async Task LoadPartsAsync()
         {
-            Replace(Parts, parts);
+            var summaryTask = _ctx.Coordinator.GetPartsSummaryAsync();
+            await Task.WhenAll(summaryTask, PartList.LoadAsync());
+
+            _summary = summaryTask.Result;
+            OnPropertyChanged(nameof(TotalPartCount));
+            OnPropertyChanged(nameof(AvailablePartCount));
+            OnPropertyChanged(nameof(ReservedPartCount));
+            OnPropertyChanged(nameof(SoldPartCount));
+            OnPropertyChanged(nameof(LowStockPartCount));
+            OnPropertyChanged(nameof(DonorPartCount));
+            OnPropertyChanged(nameof(DemandMatchPartCount));
+            OnPropertyChanged(nameof(ActionNeededPartCount));
+            OnPropertyChanged(nameof(InventoryBoardSummary));
+            OnPropertyChanged(nameof(TodayFocusSummary));
         }
+
+        public string PartFilterText
+        {
+            get => _partFilterText;
+            set
+            {
+                if (SetProperty(ref _partFilterText, value ?? string.Empty))
+                {
+                    PartList.LoadSoon();
+                }
+            }
+        }
+
+        public string PartAvailabilityFilter
+        {
+            get => _partAvailabilityFilter;
+            set
+            {
+                if (SetProperty(ref _partAvailabilityFilter, string.IsNullOrWhiteSpace(value) ? AllParts : value))
+                {
+                    PartList.LoadSoon();
+                }
+            }
+        }
+
+        public int TotalPartCount => _summary.Total;
+        public int AvailablePartCount => _summary.Available;
+        public int ReservedPartCount => _summary.Reserved;
+        public int SoldPartCount => _summary.Sold;
+        public int LowStockPartCount => _summary.LowStock;
+        public int DonorPartCount => _summary.DonorParts;
+        public int DemandMatchPartCount => _summary.Demand;
+        public int ActionNeededPartCount => _summary.Action;
+
+        public string InventoryBoardSummary =>
+            $"{PartList.TotalCount:N0} match from {TotalPartCount:N0}. {AvailablePartCount:N0} available, {ReservedPartCount:N0} reserved, {LowStockPartCount:N0} low-stock, {DemandMatchPartCount:N0} with demand.";
+
+        public string TodayFocusSummary =>
+            $"{ActionNeededPartCount:N0} action parts: {DemandMatchPartCount:N0} demand matches, {LowStockPartCount:N0} low-stock, {_summary.MarginWatch:N0} margin watch.";
+
+        public string SelectedPartStockSummary => SelectedPart == null
+            ? "Select a part to review stock, reservation, and donor status."
+            : $"{SelectedPart.AvailableQuantity:N0} available, {SelectedPart.ReservedQuantity:N0} reserved, {SelectedPart.StockQuantity:N0} on hand.";
+
+        public string SelectedPartPriceSummary => SelectedPart == null
+            ? "No selected price."
+            : $"{SelectedPart.Currency} sale {SelectedPart.SalePrice:N2}, cost {SelectedPart.CostPrice:N2}, min stock {SelectedPart.MinStock:N0}.";
+
+        public string SelectedPartDonorSummary => SelectedPart?.UsedCarId is int usedCarId
+            ? $"Linked to donor car #{usedCarId}."
+            : "Standalone inventory item.";
+
+        public string SelectedPartDemandSummary => SelectedPart == null
+            ? "No selected demand signal."
+            : SelectedDemandCount == 0
+                ? "No active customer demand match."
+                : $"{SelectedDemandCount:N0} active customer demand match{(SelectedDemandCount == 1 ? string.Empty : "es")}.";
+
+        public string SelectedPartActionSummary => SelectedPart == null
+            ? "No selected action."
+            : GetPartActionLabel(SelectedPart, SelectedDemandCount);
+
+        private int SelectedDemandCount => (SelectedPart as PartSearchItemDto)?.DemandCount ?? 0;
 
         public string NewPartCode
         {
@@ -235,10 +341,17 @@ namespace SpareParts.Desktop.Wpf.Management
             get => _selectedPart;
             set
             {
-                if (!SetProperty(ref _selectedPart, value))
+                // The table drops its selection while its rows are swapped; the part being edited stays.
+                if ((value == null && PartList.IsApplying) || !SetProperty(ref _selectedPart, value))
                 {
                     return;
                 }
+
+                OnPropertyChanged(nameof(SelectedPartStockSummary));
+                OnPropertyChanged(nameof(SelectedPartPriceSummary));
+                OnPropertyChanged(nameof(SelectedPartDonorSummary));
+                OnPropertyChanged(nameof(SelectedPartDemandSummary));
+                OnPropertyChanged(nameof(SelectedPartActionSummary));
 
                 if (value != null)
                 {
@@ -299,6 +412,80 @@ namespace SpareParts.Desktop.Wpf.Management
             if (!result.Success) return;
             await _ctx.RefreshAsync();
             StartNew();
+        }
+
+        private PartSearchRequest BuildPartSearch() => new()
+        {
+            Q = PartPageList.ToQuery(PartFilterText),
+            Wide = true,
+            Status = StatusByFilter.GetValueOrDefault(PartAvailabilityFilter),
+            Sort = PartSearchSort.Urgent,
+            WithDemand = true
+        };
+
+        private void OnPartPageApplied(bool isFirstPage)
+        {
+            OnPropertyChanged(nameof(InventoryBoardSummary));
+            if (isFirstPage && PartList.Find(_selectedPart?.Id) is { } reloaded && !ReferenceEquals(reloaded, _selectedPart))
+            {
+                // Marks the row again without touching what is typed in the form.
+                _selectedPart = reloaded;
+                OnPropertyChanged(nameof(SelectedPart));
+            }
+        }
+
+        private void DuplicateSelectedPartDraft()
+        {
+            if (SelectedPart is not { } source)
+            {
+                _ctx.SetStatus("Select a part before creating a duplicate draft.", false);
+                return;
+            }
+
+            PopulateForm(source);
+            NewPartCode = string.IsNullOrWhiteSpace(source.InternalCode) ? string.Empty : $"{source.InternalCode}-COPY";
+            NewPartBarcode = string.Empty;
+            SelectedPart = null;
+            _ctx.SetStatus("Duplicate draft prepared. Review the code, barcode, donor link, and pricing before saving.", true);
+        }
+
+        private static string GetPartActionLabel(PartDto part, int demandCount)
+        {
+            var plural = demandCount == 1 ? string.Empty : "es";
+            if (demandCount > 0 && part.AvailableQuantity <= 0 && part.ReservedQuantity <= 0)
+            {
+                return $"Source now: {demandCount:N0} active demand match{plural} without ready stock.";
+            }
+
+            if (demandCount > 0 && part.AvailableQuantity > 0)
+            {
+                return $"Quote now: {demandCount:N0} demand match{plural} can be served from stock.";
+            }
+
+            if (part.AvailableQuantity <= part.MinStock)
+            {
+                return $"Reorder soon: available stock is at or below minimum ({part.MinStock:N0}).";
+            }
+
+            return IsMarginWatch(part)
+                ? "Margin watch: price is missing, below market, or too close to cost."
+                : "Ready: no urgent demand, source, stock, or margin signal.";
+        }
+
+        private static bool IsMarginWatch(PartDto part)
+        {
+            if (part.SalePrice <= 0m)
+            {
+                return true;
+            }
+
+            if (part.CostPrice > 0m && (part.SalePrice - part.CostPrice) / part.SalePrice < 0.22m)
+            {
+                return true;
+            }
+
+            var market = part.EstimatedMarketPrice is > 0m ? part.EstimatedMarketPrice.Value : part.AveragePrice ?? 0m;
+            return market > 0m && part.SalePrice < market * 0.9m;
         }
 
         private void OpenPartListingPackage()

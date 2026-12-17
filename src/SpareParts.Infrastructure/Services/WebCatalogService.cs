@@ -104,6 +104,7 @@ LEFT JOIN dbo.CarBrands cb ON cb.Id = cm.CarBrandId
 LEFT JOIN dbo.Location loc ON loc.LocationId = uc.LocationId
 WHERE p.IsActive = 1
   AND s.Quantity > 0
+  AND p.SalePrice > 0 -- parts without a price yet are staff-only, never orderable for free
   AND (@TenantId = 0 OR p.TenantId = @TenantId)
   AND (@Search IS NULL OR @Search = N''
        OR p.InternalCode LIKE N'%' + @Search + N'%'
@@ -209,6 +210,7 @@ INNER JOIN @PartIds ids ON ids.Id = p.Id
 INNER JOIN dbo.Stock s ON s.PartId = p.Id AND s.WarehouseId = @WarehouseId
 WHERE p.IsActive = 1
   AND s.Quantity > 0
+  AND p.SalePrice > 0
   AND (@TenantId = 0 OR p.TenantId = @TenantId);
 """,
             new

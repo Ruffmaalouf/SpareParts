@@ -287,8 +287,9 @@ user; feature-level entitlement (subscription plan limits/features) is handled s
   `getAllPages` (walks `page`/`pageSize` query params, reads `X-Total-Count`/`X-Page-Size`
   response headers, stops when a page is short or the running total meets the header count) —
   every other endpoint just does a single `get`. This exists because the parts catalog can exceed
-  a single page and several screens (`MechanicModeScreen`, `PartCompatibilityScreen`, dead code
-  `PartsScreen`) need the *full* set client-side for local filtering.
+  a single page and several screens (`PartCompatibilityScreen`, `RepairPrepScreen`, `UsedCarsScreen`)
+  need the *full* set client-side for local filtering. `PartsScreen` and `MechanicModeScreen` do not:
+  they ask `/api/parts/search` for one page of matches at a time.
 - `ApiError` carries `status`, `errorCode`, `currentPlan`, `requiredPlans`, `upgradeUrl` for the
   plan-lock flow to consume.
 
@@ -322,7 +323,7 @@ together through the same context).
 Static factory building WhatsApp/SMS send payloads (`salesInvoice`, `paymentReminder`,
 `partAvailability`, `freeText`) against the `CommunicationChannel`/`CommunicationRecipientKind`/
 `CommunicationTemplateKey` enums in `app-config.js`. Used by `InvoicesScreen`,
-`MechanicModeScreen`, `WhatsAppScreen`, `parts-screen.js` (dead code).
+`MechanicModeScreen`, `WhatsAppScreen`, `parts-screen.js`.
 
 ### `services/resource-service.js`, `services/accounting-service.js`
 
@@ -463,7 +464,7 @@ with an English fallback as the second argument — so even untranslated keys de
 | (pre-auth) | `login-screen.js` | Username/password login, Google/Facebook OAuth (`expo-auth-session`), API base URL field, animated hero background. Calls `/api/auth/login` or `/api/auth/external-login`. |
 | `dashboard` | `dashboard-screen.js` | Owner cockpit: KPI tiles, action queue (built from dashboard alerts + failed messages + currency margin rows via `buildActionQueue`), profit/loss panel, SVG-charted heatmap tiles, recent communications. Largest single screen file (~1000+ lines). |
 | `invoices` | `invoices-screen.js` | POS/Sales invoice list, send-invoice / payment-reminder via WhatsApp (`CommunicationPayloadFactory`). |
-| `parts` | `mechanic-mode-screen.js` (`MechanicModeScreen`) | The **live** parts workflow: scan/resolve a code, search parts, view live stock by warehouse, reserve stock against a part request (`AutoRelease`/`StaffReminder` expiration actions), take & send a part photo to a customer, create a quick part request. This is what the `"parts"` registry key actually renders — see §9.2 for the dead-code sibling. |
+| `parts` | `parts-screen.js` (`PartsScreen`) | Part search: name or number, brand chips, filter page (stock, condition, price, Today Focus), part page with price, stock, send/WhatsApp and listing. Uses `/api/parts/search`, `/api/parts/summary` and `PUT /api/parts/{id}/price`; its pieces are in `components/parts/`. It draws its own header (`ownHeaderScreenKeys` in `app-shell.js`). The wrench button and "Reserve, photo or request" open `mechanic-mode-screen.js` (`MechanicModeScreen`): scan/resolve a code, live stock by warehouse, reserve stock against a part request, take & send a part photo, create a quick part request. |
 | `compatibility` | `part-compatibility-screen.js` | SVG-rendered part↔vehicle fitment graph; matches parts against used-car records by OEM/brand/model heuristics; supports selecting a part and visually exploring compatible donor cars. |
 | `contacts` | `contacts-screen.js` | Read-only customer + supplier list with balances. |
 | `management` | `management-screen.js` | Workspace launcher + generic CRUD browser (see §3.3). |
@@ -471,6 +472,10 @@ with an English fallback as the second argument — so even untranslated keys de
 | `admin-billing` | `admin-billing-screen.js` | Super-admin-only (role 5) platform billing console: package editor (features/limits toggles), tenant subscription activation, payments (mark-paid), invoices, webhook event log. Tabs: Packages / Subscriptions / Payments / Invoices / Webhook Events. |
 | `settings` | `settings-screen.js` | Theme picker, language picker, sign-out confirmation. |
 | `used-cars` | `used-cars-screen.js` | Used-car inventory with photo gallery (pinch-zoom via `PanResponder`), linked-parts assignment, create/edit/delete. Largest secondary screen file. |
+| `part-passport` | `part-passport-screen.js` | Server-searched part list (100 per page) and the public passport draft of the chosen part: share, open, or prepare a WhatsApp message. Links start with `EXPO_PUBLIC_WEB_BASE_URL`. |
+| `stock-arrival` | `stock-arrival-screen.js` | Photo, waiting-customer, campaign and pricing lanes (rules in `core/arrival-board.js`, same as the website), campaign preview, latest purchases. |
+| `car-twin` | `car-twin-screen.js` | One vehicle's record: photo walk-around, turning generic car model (`core/car-model.js`, drawn with `react-native-svg`), parts, timeline, and recording state events. |
+| `referral` | `referral-screen.js` | The user's referral code and link (copy, WhatsApp), referred users and credits. |
 | `repair-prep` | `repair-prep-screen.js` | Kanban-style repair/prep board (persisted locally in `AsyncStorage` under a versioned key) layered over `/api/usedcars` data, with per-car task checklists and cost tracking. |
 | `dead-stock` | `dead-stock-screen.js` | Dormant-stock report with configurable dormant-days/row-count thresholds against `/api/parts/dead-stock`. |
 | `accounting` | `accounting-screen.js` | Trial balance / ledger / statement-of-account viewer with PDF export (`expo-print` + `expo-sharing`), multi-currency display conversion. |
@@ -485,12 +490,12 @@ cart-quantity clamp finding.
 
 ### 8.2 Generic module screens (via `createModuleScreen` + `featureModules` descriptor)
 
-The remaining ~55 registry keys are generic `ModuleScreen` instances, each described purely by its
+The remaining ~51 registry keys are generic `ModuleScreen` instances, each described purely by its
 `featureModules` entry (title, endpoint(s), capability bullets, optional `commandOnly`). Grouped by
 `navigationGroups` bucket:
 
-- **Operations**: `sales-returns`, `part-passport`, `part-requests`* , `purchase-parts`,
-  `used-car-purchases`, `used-car-wholesale`*, `stock-arrival`, `car-twin`, `stock`, `reorder`,
+- **Operations**: `sales-returns`, `part-requests`* , `purchase-parts`,
+  `used-car-purchases`, `used-car-wholesale`*, `stock`, `reorder`,
   `expiry-alerts`, `loyalty`, `warranty`, `shipments`, `mechanic-desk`, `garage-stock`,
   `part-reserve`, `part-reel`, `halfcut`, `escrow`, `listing-boost`, `live-inspection`,
   `part-genealogy`, `yard-tour`, `instant-offer`, `part-insurance` (`*` = has a bespoke
@@ -501,7 +506,7 @@ The remaining ~55 registry keys are generic `ModuleScreen` instances, each descr
   `voice-search`, `symptom-search`, `does-it-fit`, `condition-scanner`, `qr-tag`, `ar-finder`,
   `api-platform`, `kareem`.
 - **Marketplace**: `my-garage`, `needboard`, `watchlist`, `seller-reputation`,
-  `seller-verification`, `community-guard`, `referral`, `regional-demand`, `mechanic-trust`.
+  `seller-verification`, `community-guard`, `regional-demand`, `mechanic-trust`.
 - **Intelligence**: `car-crush`, `dismantler-forecast`, `negotiation`.
 
 Modules flagged `commandOnly: true` in `app-config.js` (e.g. `symptom-search`, `voice-search`,
@@ -522,17 +527,10 @@ correspond to POST/action-style API endpoints rather than browsable collections.
 only" layering rule. Both maps now live in `core/billing-labels.js` and both screens import from
 there. See the Round 2 report for the file diff.
 
-### 9.2 Still open: `screens/parts-screen.js` is dead code
+### 9.2 Resolved: `screens/parts-screen.js` is live again
 
-`parts-screen.js` exports a fully-built `PartsScreen` component (metrics grid, demand-matching
-against active part requests, listing-package generation modal, WhatsApp share, filters by status/
-condition/price). **It is not imported by `screens/screen-registry.js` or anywhere else in the
-codebase** — the `"parts"` registry key resolves to `MechanicModeScreen` instead (confirmed via
-repo-wide search: the only references to `PartsScreen` are its own function declaration and
-`module.exports` line in the file itself). This duplicates functionality already covered (in a
-different, scan/reserve-oriented UX) by `MechanicModeScreen`. Left in place per Ralph's standing
-instruction that file deletion requires explicit approval — flagged here as dead code awaiting a
-delete decision, not touched in Round 2.
+It used to be unreachable because the `"parts"` key opened `MechanicModeScreen`. Since the part search
+build (December 2026) the key opens `PartsScreen`, and `MechanicModeScreen` opens from inside it.
 
 ### 9.3 Still open (product decision, not a bug): cart quantity clamp in customer storefront
 

@@ -40,15 +40,6 @@ function isActivePartRequest(request) {
   return status === "open" || status === "contacted" || status === "reserved";
 }
 
-function marginWatchPart(part) {
-  const salePrice = Number(part?.salePrice || 0);
-  const costPrice = Number(part?.costPrice || 0);
-  const marketPrice = Number(part?.estimatedMarketPrice || part?.averagePrice || 0);
-  if (salePrice <= 0) return true;
-  if (costPrice > 0 && (salePrice - costPrice) / salePrice < 0.22) return true;
-  return marketPrice > 0 && salePrice < marketPrice * 0.9;
-}
-
 function isRedSignal(row) {
   return [
     row?.overallSignal,
@@ -179,7 +170,7 @@ export function DashboardView({ api, onView, user }) {
   const [recentMessages, setRecentMessages] = useState([]);
   const [appConstants, setAppConstants] = useState([]);
   const [currencyRates, setCurrencyRates] = useState([]);
-  const [parts, setParts] = useState([]);
+  const [partsSummary, setPartsSummary] = useState(null);
   const [partRequests, setPartRequests] = useState([]);
   const [status, setStatus] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -200,21 +191,21 @@ export function DashboardView({ api, onView, user }) {
         messages,
         nextAppConstants,
         nextCurrencies,
-        nextParts,
+        nextPartsSummary,
         nextPartRequests
       ] = await Promise.all([
         api.get("/api/owner-cockpit"),
         api.get("/api/communications/recent?take=6"),
         api.get("/api/appconstants"),
         api.get("/api/currencies"),
-        api.list("/api/parts").catch(() => []),
+        api.get("/api/parts/summary").catch(() => null),
         api.get("/api/partrequests?status=Active").catch(() => [])
       ]);
       setDashboard(dashboardData);
       setRecentMessages(messages);
       setAppConstants(Array.isArray(nextAppConstants) ? nextAppConstants : []);
       setCurrencyRates(Array.isArray(nextCurrencies) ? nextCurrencies : []);
-      setParts(asRows(nextParts));
+      setPartsSummary(nextPartsSummary);
       setPartRequests(asRows(nextPartRequests));
       setStatus("Dashboard loaded.");
     } catch (error) {
@@ -296,25 +287,22 @@ export function DashboardView({ api, onView, user }) {
     { key: "report-builder", badge: "Reports", title: "Build report", subtitle: "Open saved reports and schema tools." }
   ];
   const activePartRequests = partRequests.filter(isActivePartRequest);
-  const partById = new Map(parts.map((part) => [String(part.id), part]));
-  const quoteReadyRequests = activePartRequests.filter((request) => {
-    const part = partById.get(String(request.partId));
-    return request.isReadyToContact || Number(part?.availableQuantity || request.availableQuantity || 0) > 0;
-  });
-  const sourceGapRequests = activePartRequests.filter((request) => {
-    const part = partById.get(String(request.partId));
-    return !part || Number(part.availableQuantity || request.availableQuantity || 0) <= 0;
-  });
+  const quoteReadyRequests = activePartRequests.filter((request) =>
+    request.isReadyToContact || Number(request.availableQuantity || 0) > 0
+  );
+  const sourceGapRequests = activePartRequests.filter((request) =>
+    !request.partId || Number(request.availableQuantity || 0) <= 0
+  );
   const inventorySnapshot = {
-    total: parts.length,
-    available: parts.filter((part) => Number(part.availableQuantity || 0) > 0).length,
-    reserved: parts.filter((part) => Number(part.reservedQuantity || 0) > 0).length,
-    lowStock: parts.filter((part) => Number(part.availableQuantity || 0) <= Number(part.minStock || 0)).length,
-    donorParts: parts.filter((part) => part.usedCarId).length,
+    total: partsSummary?.total || 0,
+    available: partsSummary?.available || 0,
+    reserved: partsSummary?.reserved || 0,
+    lowStock: partsSummary?.lowStock || 0,
+    donorParts: partsSummary?.donorParts || 0,
     newRequests: activePartRequests.length,
     quoteReady: quoteReadyRequests.length,
     sourceGaps: sourceGapRequests.length,
-    marginWatch: parts.filter(marginWatchPart).length
+    marginWatch: partsSummary?.marginWatch || 0
   };
   const inventorySnapshotCards = [
     { key: "total", label: "Total parts", value: inventorySnapshot.total, view: "inventory" },
@@ -345,22 +333,13 @@ export function DashboardView({ api, onView, user }) {
   const chart = ckLinePath(weekly, 480, 168);
   const axisMax = Math.max(...weekly, 1);
 
-  const categoryTotals = new Map();
-  parts.forEach((part) => {
-    const name = part.categoryName || part.category || part.partType || "Other";
-    const value = Number(part.salePrice || 0) * Math.max(1, Number(part.availableQuantity || 0));
-    categoryTotals.set(name, (categoryTotals.get(name) || 0) + value);
-  });
   const catColors = ["#ff8a3d", "#4d8dff", "#b768ff", "#2bdb8f", "#ffc257", "#8c8c9c"];
   const catIcons = ["cog", "car", "tag", "link", "bolt", "box"];
-  const topCategories = [...categoryTotals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const topCategories = (partsSummary?.topCategories || []).map(({ name, value }) => [name, Number(value || 0)]);
   const catMax = topCategories.length ? topCategories[0][1] : 1;
   const catTotal = topCategories.reduce((sum, [, value]) => sum + value, 0) || 1;
 
-  const hotParts = parts
-    .slice()
-    .sort((a, b) => Number(b.availableQuantity || 0) - Number(a.availableQuantity || 0))
-    .slice(0, 5);
+  const hotParts = partsSummary?.mostInStock || [];
 
   const activity = (recentMessages.length
     ? recentMessages.slice(0, 4).map((message, index) => ({

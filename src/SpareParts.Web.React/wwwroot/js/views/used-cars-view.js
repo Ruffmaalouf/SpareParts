@@ -1,7 +1,12 @@
 import { h, useCallback, useEffect, useMemo, useRef, useState } from "../core/react-runtime.js";
 import { displayCurrencyContext, displayMoneyFromBase, initials, money } from "../core/formatters.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
+import { MoreParts } from "../components/parts/more-parts.js";
+import { usePartSearch } from "../components/parts/use-part-search.js";
 import { read } from "../admin/resource-utils.js";
+
+const partsPerPage = 100;
+const noPartsByCar = { cars: [], unassignedTopParts: [] };
 
 const emptyForm = {
   barcode: "",
@@ -207,7 +212,7 @@ function buildProfitProject(car) {
   };
 }
 
-function buildDonorAction(car, project, linkedParts, t) {
+function buildDonorAction(car, project, linkedCount, t) {
   if (read(car, "isWholesaleSold")) {
     return {
       key: "sold",
@@ -255,7 +260,7 @@ function buildDonorAction(car, project, linkedParts, t) {
     };
   }
 
-  if (linkedParts.length === 0 && project.partsRemovedCount === 0) {
+  if (linkedCount === 0 && project.partsRemovedCount === 0) {
     return {
       key: "link",
       tone: "danger",
@@ -290,17 +295,18 @@ function buildDonorAction(car, project, linkedParts, t) {
   };
 }
 
-function buildDonorProject(car, linkedParts, unassignedParts, t) {
+function buildDonorProject(car, carParts, unassignedTopParts, t) {
   const project = buildProfitProject(car);
-  const recommendations = buildPartRecommendations(linkedParts, unassignedParts);
+  const linkedCount = carParts?.partCount || 0;
+  const recommendations = buildPartRecommendations(carParts?.topParts || [], unassignedTopParts);
   return {
     car,
     project,
-    linkedParts,
+    linkedCount,
     recommendations,
     pushParts: buildPushParts(car, recommendations, project.breakEvenGap),
     estimatedDays: estimatedDaysToProfit(car, project, recommendations),
-    action: buildDonorAction(car, project, linkedParts, t)
+    action: buildDonorAction(car, project, linkedCount, t)
   };
 }
 
@@ -319,10 +325,10 @@ function donorSearchHaystack(entry) {
 }
 
 function matchesDonorFilter(entry, filter) {
-  const { car, project, linkedParts, action } = entry;
+  const { car, project, linkedCount, action } = entry;
   if (filter === "profit") return project.breakEvenGap <= 0;
   if (filter === "gap") return project.breakEvenGap > 0;
-  if (filter === "needs-linking") return linkedParts.length === 0 && project.partsRemovedCount === 0;
+  if (filter === "needs-linking") return linkedCount === 0 && project.partsRemovedCount === 0;
   if (filter === "action") return ["receive", "ship", "cost", "link", "harvest", "sell-stock", "quote"].includes(action.key);
   if (filter === "wholesale") return Boolean(read(car, "isWholesaleSold"));
   if (filter === "transit") return !read(car, "isReceived") || !read(car, "isShipped");
@@ -417,7 +423,7 @@ function DonorCockpit({
       ),
       focusEntries.length > 0
         ? focusEntries.map((entry) => {
-          const { car, project, action, linkedParts } = entry;
+          const { car, project, action, linkedCount } = entry;
           const displayMoney = (value) => displayMoneyFromBase(value, displayContextForCar(car));
           return h("button", {
             key: itemId(car),
@@ -428,7 +434,7 @@ function DonorCockpit({
             h("span", { className: `donor-action-pill ${action.tone}` }, action.label),
             h("strong", null, carTitle(car, t)),
             h("small", null, action.detail),
-            h("em", null, `${displayMoney(project.breakEvenGap)} ${t("usedCars.gap", "gap")} / ${linkedParts.length.toLocaleString()} ${t("usedCars.linked", "linked")}`)
+            h("em", null, `${displayMoney(project.breakEvenGap)} ${t("usedCars.gap", "gap")} / ${linkedCount.toLocaleString()} ${t("usedCars.linked", "linked")}`)
           );
         })
         : h("p", { className: "empty-state" }, t("usedCars.noFocusDonors", "No donor cars match this focus."))
@@ -437,7 +443,7 @@ function DonorCockpit({
 }
 
 function buildDonorPassportText(entry, displayMoney, t) {
-  const { car, project, linkedParts, action } = entry;
+  const { car, project, linkedCount, action } = entry;
   return [
     carTitle(car, t),
     `${t("usedCars.nextAction", "Next Action")}: ${action.label}`,
@@ -447,7 +453,7 @@ function buildDonorPassportText(entry, displayMoney, t) {
     `${t("usedCars.fullCost", "Full Cost")}: ${displayMoney(project.fullCost)}`,
     `${t("usedCars.recovered", "Recovered")}: ${project.recoveredPercent}%`,
     `${t("usedCars.breakEven", "Break Even")}: ${project.breakEvenGap > 0 ? displayMoney(project.breakEvenGap) : t("usedCars.done", "Done")}`,
-    `${t("usedCars.linkedParts", "Linked Parts")}: ${linkedParts.length.toLocaleString()}`,
+    `${t("usedCars.linkedParts", "Linked Parts")}: ${linkedCount.toLocaleString()}`,
     `${t("usedCars.remainingStock", "Remaining Stock")}: ${displayMoney(project.remainingStockValue)}`
   ].join("\n");
 }
@@ -455,7 +461,7 @@ function buildDonorPassportText(entry, displayMoney, t) {
 function DonorPassport({ entry, displayContext, t, onCopy, onWhatsapp }) {
   if (!entry) return null;
 
-  const { car, project, action, linkedParts, pushParts } = entry;
+  const { car, project, action, linkedCount, pushParts } = entry;
   const displayMoney = (value) => displayMoneyFromBase(value, displayContext);
 
   return h("article", { className: "panel donor-passport" },
@@ -479,7 +485,7 @@ function DonorPassport({ entry, displayContext, t, onCopy, onWhatsapp }) {
         h(DetailTile, { label: t("usedCars.fullCost", "Full Cost"), value: displayMoney(project.fullCost) }),
         h(DetailTile, { label: t("usedCars.breakEven", "Break Even"), value: project.breakEvenGap > 0 ? displayMoney(project.breakEvenGap) : t("usedCars.done", "Done") }),
         h(DetailTile, { label: t("usedCars.recovered", "Recovered"), value: `${project.recoveredPercent}%` }),
-        h(DetailTile, { label: t("usedCars.linkedParts", "Linked Parts"), value: linkedParts.length.toLocaleString() }),
+        h(DetailTile, { label: t("usedCars.linkedParts", "Linked Parts"), value: linkedCount.toLocaleString() }),
         h(DetailTile, { label: t("usedCars.remainingStock", "Remaining Stock"), value: displayMoney(project.remainingStockValue) }),
         h(DetailTile, { label: t("usedCars.saleStatus", "Sale Status"), value: read(car, "isWholesaleSold") ? t("usedCars.soldWholesale", "Sold wholesale") : t("usedCars.available", "Available") })
       ),
@@ -935,7 +941,7 @@ export function UsedCarsView({ api, t }) {
   const fileInputRef = useRef(null);
   const [cars, setCars] = useState([]);
   const [images, setImages] = useState([]);
-  const [parts, setParts] = useState([]);
+  const [partsByCar, setPartsByCar] = useState(noPartsByCar);
   const [suppliers, setSuppliers] = useState([]);
   const [carModels, setCarModels] = useState([]);
   const [locations, setLocations] = useState([]);
@@ -965,28 +971,22 @@ export function UsedCarsView({ api, t }) {
     () => images.find((image) => String(itemId(image)) === String(selectedImageId)) || images[0] || null,
     [images, selectedImageId]
   );
-  const selectedCarParts = useMemo(() =>
-    parts.filter((part) => String(read(part, "usedCarId") || "") === String(selectedId)),
-  [parts, selectedId]);
-  const unassignedParts = useMemo(() =>
-    parts.filter((part) => !read(part, "usedCarId")),
-  [parts]);
-  const partsByUsedCarId = useMemo(() => {
-    const grouped = new Map();
-    parts.forEach((part) => {
-      const usedCarId = String(read(part, "usedCarId") || "");
-      if (!usedCarId) return;
-      const current = grouped.get(usedCarId) || [];
-      current.push(part);
-      grouped.set(usedCarId, current);
-    });
-    return grouped;
-  }, [parts]);
+  const partText = partSearch.trim().slice(0, 100);
+  const assignedFilters = useMemo(() => ({ q: partText, usedCarId: selectedId }), [partText, selectedId]);
+  const availableFilters = useMemo(() => ({ q: partText, unassigned: true }), [partText]);
+  const assignedSearch = usePartSearch(api, assignedFilters, { pageSize: partsPerPage, enabled: Boolean(selectedCar) });
+  const availableSearch = usePartSearch(api, availableFilters, { pageSize: partsPerPage, enabled: Boolean(selectedCar) });
+  const assignedParts = assignedSearch.result;
+  const availableParts = availableSearch.result;
+  const partsByUsedCarId = useMemo(
+    () => new Map(partsByCar.cars.map((car) => [String(car.usedCarId), car])),
+    [partsByCar]
+  );
   const donorProjects = useMemo(() => cars
     .map((car) => buildDonorProject(
       car,
-      partsByUsedCarId.get(String(itemId(car))) || [],
-      unassignedParts,
+      partsByUsedCarId.get(String(itemId(car))),
+      partsByCar.unassignedTopParts,
       t
     ))
     .sort((left, right) => {
@@ -997,7 +997,7 @@ export function UsedCarsView({ api, t }) {
         || right.project.breakEvenGap - left.project.breakEvenGap
         || carTitle(left.car, t).localeCompare(carTitle(right.car, t));
     }),
-  [cars, partsByUsedCarId, t, unassignedParts]);
+  [cars, partsByCar, partsByUsedCarId, t]);
   const filteredDonorProjects = useMemo(() => {
     const query = carSearch.trim().toLowerCase();
     return donorProjects.filter((entry) =>
@@ -1014,8 +1014,8 @@ export function UsedCarsView({ api, t }) {
       readyForTeardown: summary.readyForTeardown + (isReadyForTeardown ? 1 : 0),
       profitUnlocked: summary.profitUnlocked + (entry.project.fullCost > 0 && entry.project.breakEvenGap <= 0 ? 1 : 0),
       gapOpen: summary.gapOpen + (entry.project.breakEvenGap > 0 ? 1 : 0),
-      needsLinking: summary.needsLinking + (entry.linkedParts.length === 0 && entry.project.partsRemovedCount === 0 ? 1 : 0),
-      linkedParts: summary.linkedParts + entry.linkedParts.length
+      needsLinking: summary.needsLinking + (entry.linkedCount === 0 && entry.project.partsRemovedCount === 0 ? 1 : 0),
+      linkedParts: summary.linkedParts + entry.linkedCount
     };
   }, {
     readyForTeardown: 0,
@@ -1024,17 +1024,7 @@ export function UsedCarsView({ api, t }) {
     needsLinking: 0,
     linkedParts: 0
   }), [donorProjects]);
-  const assignedParts = useMemo(() =>
-    selectedCarParts.filter((part) =>
-      [read(part, "internalCode"), read(part, "name"), read(part, "oemNumber")].join(" ").toLowerCase().includes(partSearch.toLowerCase())),
-  [partSearch, selectedCarParts]);
-  const availableParts = useMemo(() =>
-    unassignedParts.filter((part) =>
-      [read(part, "internalCode"), read(part, "name"), read(part, "oemNumber")].join(" ").toLowerCase().includes(partSearch.toLowerCase())),
-  [partSearch, unassignedParts]);
-  const nextPartRecommendations = useMemo(() =>
-    selectedCar ? buildPartRecommendations(selectedCarParts, unassignedParts) : [],
-  [selectedCar, selectedCarParts, unassignedParts]);
+  const nextPartRecommendations = selectedDonorProject?.recommendations || [];
   const breakEvenEntries = useMemo(() => donorProjects.slice()
     .sort((left, right) => {
       const leftProfitable = left.project.fullCost > 0 && left.project.breakEvenGap <= 0 ? 1 : 0;
@@ -1144,12 +1134,19 @@ export function UsedCarsView({ api, t }) {
 
   const loadParts = useCallback(async () => {
     try {
-      setParts(toArray(await api.list("/api/parts")));
+      setPartsByCar(await api.get("/api/parts/by-car"));
     } catch (error) {
-      setParts([]);
+      setPartsByCar(noPartsByCar);
       setStatus(error.message || t("usedCars.partsLoadError", "Could not load linked parts."));
     }
   }, [api, t]);
+
+  const refreshAssigned = assignedSearch.refresh;
+  const refreshAvailable = availableSearch.refresh;
+  const reloadParts = useCallback(
+    () => Promise.all([loadParts(), refreshAssigned(), refreshAvailable()]),
+    [loadParts, refreshAssigned, refreshAvailable]
+  );
 
   useEffect(() => {
     loadReferenceData();
@@ -1320,13 +1317,13 @@ export function UsedCarsView({ api, t }) {
   const setPartUsedCar = useCallback(async (partId, nextUsedCarId) => {
     try {
       await api.put(`/api/parts/${partId}/usedcar`, { usedCarId: nextUsedCarId });
-      await loadParts();
+      await reloadParts();
       await loadCars(selectedId);
       setStatus(nextUsedCarId ? t("usedCars.partAssigned", "Part assigned to used car.") : t("usedCars.partRemoved", "Part removed from used car."));
     } catch (error) {
       setStatus(error.message || t("usedCars.partUpdateError", "Could not update part assignment."));
     }
-  }, [api, loadCars, loadParts, selectedId, t]);
+  }, [api, loadCars, reloadParts, selectedId, t]);
 
   const copyDonorPassport = useCallback(async () => {
     if (!selectedPassportText) return;
@@ -1367,7 +1364,7 @@ export function UsedCarsView({ api, t }) {
       action: h("button", {
         className: "secondary-button",
         type: "button",
-        onClick: () => { loadCars(selectedId); loadParts(); },
+        onClick: () => { loadCars(selectedId); reloadParts(); },
         disabled: isLoading
       }, isLoading ? t("common.loading", "Loading") : t("common.refresh", "Refresh"))
     }),
@@ -1445,7 +1442,7 @@ export function UsedCarsView({ api, t }) {
           h("h3", null, t("usedCars.inventory", "Inventory")),
           h("div", { className: "used-car-list-frame" },
             filteredDonorProjects.map((entry, index) => {
-              const { car, project, action, linkedParts } = entry;
+              const { car, project, action, linkedCount } = entry;
               const active = String(itemId(car)) === String(selectedId);
               return h("button", {
                 key: itemId(car) || index,
@@ -1457,7 +1454,7 @@ export function UsedCarsView({ api, t }) {
                 h("div", null,
                   h("strong", null, carTitle(car, t)),
                   h("small", null, `${read(car, "supplierName") || t("usedCars.supplier", "Supplier")} / ${read(car, "barcode") || "-"}`),
-                  h("small", { className: `donor-row-action ${action.tone}` }, `${action.label} / ${project.recoveredPercent}% / ${linkedParts.length} linked`)
+                  h("small", { className: `donor-row-action ${action.tone}` }, `${action.label} / ${project.recoveredPercent}% / ${linkedCount} linked`)
                 ),
                 h("b", null, carPrice(car))
               );
@@ -1560,27 +1557,29 @@ export function UsedCarsView({ api, t }) {
               h("input", { value: partSearch, onChange: (event) => setPartSearch(event.target.value), placeholder: "Search by code, name, or OEM" }),
               h("div", { className: "part-list-columns" },
                 h("section", null,
-                  h("h4", null, `${t("usedCars.remove", "Remove")} (${assignedParts.length})`),
+                  h("h4", null, `${t("usedCars.remove", "Remove")} (${assignedParts.totalCount.toLocaleString()})`),
                   h("div", { className: "part-list-frame" },
-                    assignedParts.map((part) => h(PartRow, {
+                    assignedParts.items.map((part) => h(PartRow, {
                       key: itemId(part),
                       part,
                       actionTitle: t("usedCars.remove", "Remove"),
                       onClick: () => setPartUsedCar(itemId(part), null)
                     })),
-                    assignedParts.length === 0 && h("p", { className: "empty-state" }, t("usedCars.noLinkedParts", "No parts linked to this car."))
+                    assignedParts.items.length === 0 && h("p", { className: "empty-state" }, assignedSearch.error || t("usedCars.noLinkedParts", "No parts linked to this car.")),
+                    h(MoreParts, { shown: assignedParts.items.length, total: assignedParts.totalCount, isBusy: assignedSearch.isSearching, onMore: assignedSearch.showMore })
                   )
                 ),
                 h("section", null,
-                  h("h4", null, `${t("usedCars.assign", "Assign")} (${availableParts.length})`),
+                  h("h4", null, `${t("usedCars.assign", "Assign")} (${availableParts.totalCount.toLocaleString()})`),
                   h("div", { className: "part-list-frame" },
-                    availableParts.map((part) => h(PartRow, {
+                    availableParts.items.map((part) => h(PartRow, {
                       key: itemId(part),
                       part,
                       actionTitle: t("usedCars.assign", "Assign"),
                       onClick: () => setPartUsedCar(itemId(part), itemId(selectedCar))
                     })),
-                    availableParts.length === 0 && h("p", { className: "empty-state" }, t("usedCars.noAvailableParts", "No available parts match this search."))
+                    availableParts.items.length === 0 && h("p", { className: "empty-state" }, availableSearch.error || t("usedCars.noAvailableParts", "No available parts match this search.")),
+                    h(MoreParts, { shown: availableParts.items.length, total: availableParts.totalCount, isBusy: availableSearch.isSearching, onMore: availableSearch.showMore })
                   )
                 )
               )

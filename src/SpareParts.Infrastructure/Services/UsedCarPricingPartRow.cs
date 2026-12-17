@@ -8,4 +8,6 @@ internal sealed class UsedCarPricingPartRow
     public decimal? AveragePrice { get; set; }
     public decimal SalePrice { get; set; }
     public string Currency { get; set; } = "USD";
+    public string? PricingStatus { get; set; }
+    public decimal AllocatedCost { get; set; }
 }

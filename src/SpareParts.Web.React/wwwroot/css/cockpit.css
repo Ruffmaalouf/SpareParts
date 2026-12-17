@@ -367,7 +367,7 @@
   .ck-shell::after{display:none;}
   .ck-main{border-radius:0;}
   .ck-rail{position:fixed;left:0;top:0;height:100vh;transform:translateX(-100%);transition:transform .25s ease;z-index:50;border-radius:0;}
-  .ck-sidebar{position:fixed;left:80px;top:0;height:100vh;width:240px;max-width:78vw;transform:translateX(-120%);transition:transform .25s ease;z-index:49;}
+  .ck-sidebar{position:fixed;left:80px;top:0;height:100vh;width:240px;max-width:78vw;transform:translateX(calc(-100% - 80px));transition:transform .25s ease;z-index:49;}
   .ck-shell.is-nav-open .ck-rail{transform:translateX(0);}
   .ck-shell.is-nav-open .ck-sidebar{transform:translateX(0);}
   .ck-shell.is-nav-open .ck-nav-overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:48;}

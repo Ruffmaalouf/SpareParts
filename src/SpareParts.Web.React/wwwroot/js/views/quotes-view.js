@@ -1,6 +1,8 @@
 import { h, useCallback, useEffect, useMemo, useState } from "../core/react-runtime.js";
 import { money, dateTime, escapeHtml } from "../core/formatters.js";
 import { DataTable, PageHeader, StatusLine } from "../components/shared.js";
+import { PartPicker } from "../components/parts/part-picker.js";
+import { partLabel } from "../components/parts/part-format.js";
 
 const statusOptions = ["Draft", "Sent", "Accepted", "Declined", "Expired", "Converted", "All"];
 
@@ -24,10 +26,6 @@ function defaultExpiryValue() {
 function toNumber(value) {
   const parsed = Number.parseFloat(String(value || "").replace(/,/g, ""));
   return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function partLabel(part) {
-  return [part.internalCode, part.name].filter(Boolean).join(" - ") || `Part #${part.id}`;
 }
 
 function statusBadgeClass(status) {
@@ -57,10 +55,9 @@ export function QuotesView({ api }) {
   const [quotes, setQuotes] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
-  const [parts, setParts] = useState([]);
   const [form, setForm] = useState(() => createEmptyForm());
   const [draftItems, setDraftItems] = useState([]);
-  const [selectedPartId, setSelectedPartId] = useState("");
+  const [selectedPart, setSelectedPart] = useState(null);
   const [lineQty, setLineQty] = useState("1");
   const [linePrice, setLinePrice] = useState("");
   const [statusFilter, setStatusFilter] = useState("Draft");
@@ -76,16 +73,14 @@ export function QuotesView({ api }) {
     setStatus("Loading quotes...");
     try {
       const statusQuery = statusFilter === "All" ? "" : `?status=${encodeURIComponent(statusFilter)}`;
-      const [nextQuotes, nextCustomers, nextWarehouses, nextParts] = await Promise.all([
+      const [nextQuotes, nextCustomers, nextWarehouses] = await Promise.all([
         api.get(`/api/quotes${statusQuery}`),
         api.get("/api/customers?page=1&pageSize=5000"),
-        api.get("/api/warehouses"),
-        api.list("/api/parts")
+        api.get("/api/warehouses")
       ]);
       setQuotes(Array.isArray(nextQuotes) ? nextQuotes : []);
       setCustomers(Array.isArray(nextCustomers) ? nextCustomers : []);
       setWarehouses(Array.isArray(nextWarehouses) ? nextWarehouses : []);
-      setParts(Array.isArray(nextParts) ? nextParts : []);
       if (!form.warehouseId) {
         const main = (Array.isArray(nextWarehouses) ? nextWarehouses : []).find((w) => w.isMain) || nextWarehouses[0];
         if (main) setForm((current) => ({ ...current, warehouseId: String(main.id) }));
@@ -114,16 +109,19 @@ export function QuotesView({ api }) {
     }));
   }, [customers]);
 
-  const choosePart = useCallback((partId) => {
-    const part = parts.find((p) => String(p.id) === String(partId));
-    setSelectedPartId(partId);
-    setLinePrice(part ? String(part.salePrice || 0) : "");
-  }, [parts]);
+  const choosePart = useCallback((part) => {
+    setSelectedPart(part);
+    setLinePrice(part?.salePrice > 0 ? String(part.salePrice) : "");
+  }, []);
 
   const addLine = useCallback(() => {
-    const part = parts.find((p) => String(p.id) === String(selectedPartId));
+    const part = selectedPart;
     if (!part) {
       setStatus("Choose a part to add.");
+      return;
+    }
+    if (!linePrice.trim()) {
+      setStatus("This part has no price yet. Enter the unit price.");
       return;
     }
     const qty = Math.max(1, Math.trunc(toNumber(lineQty)));
@@ -141,11 +139,11 @@ export function QuotesView({ api }) {
       }
       return [...current, { partId: part.id, description: partLabel(part), quantity: qty, unitPrice: price }];
     });
-    setSelectedPartId("");
+    setSelectedPart(null);
     setLineQty("1");
     setLinePrice("");
     setStatus(`${partLabel(part)} added.`);
-  }, [linePrice, lineQty, parts, selectedPartId]);
+  }, [linePrice, lineQty, selectedPart]);
 
   const removeLine = useCallback((partId) => {
     setDraftItems((current) => current.filter((item) => item.partId !== partId));
@@ -387,12 +385,9 @@ ${quote.notes ? `<p><strong>Notes:</strong> ${escapeHtml(quote.notes)}</p>` : ""
           )
         ),
         h("div", { className: "invoice-line-builder" },
-          h("label", null,
-            "Part",
-            h("select", { value: selectedPartId, onChange: (e) => choosePart(e.target.value) },
-              h("option", { value: "" }, "Choose part"),
-              parts.map((part) => h("option", { key: part.id, value: part.id }, partLabel(part)))
-            )
+          h("div", { className: "m3-picker-field" },
+            h("span", null, "Part"),
+            h(PartPicker, { api, part: selectedPart, onSelect: choosePart, label: "Part", warehouseId: form.warehouseId })
           ),
           h("label", null,
             "Qty",

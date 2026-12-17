@@ -1,6 +1,7 @@
 import { h, useCallback, useEffect, useMemo, useState } from "../core/react-runtime.js";
 import { displayCurrencyContext, displayMoneyFromBase, initials, money } from "../core/formatters.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
+import { findParts } from "../components/parts/part-lookup.js";
 import { read } from "../admin/resource-utils.js";
 
 const storageKey = "spareparts.repairPrepBoard.v1";
@@ -162,9 +163,12 @@ function CostLine({ label, value, displayContext }) {
   );
 }
 
+const linkedPartsShown = 8;
+const noLinkedParts = { items: [], totalCount: 0 };
+
 export function RepairPrepBoardView({ api, t }) {
   const [cars, setCars] = useState([]);
-  const [parts, setParts] = useState([]);
+  const [linkedParts, setLinkedParts] = useState(noLinkedParts);
   const [images, setImages] = useState([]);
   const [appConstants, setAppConstants] = useState([]);
   const [currencyRates, setCurrencyRates] = useState([]);
@@ -209,15 +213,13 @@ export function RepairPrepBoardView({ api, t }) {
     setIsLoading(true);
     setStatus("Loading repair board...");
     try {
-      const [nextCars, nextParts, nextCurrencies, nextAppConstants] = await Promise.all([
+      const [nextCars, nextCurrencies, nextAppConstants] = await Promise.all([
         api.get("/api/usedcars"),
-        api.list("/api/parts"),
         api.get("/api/currencies"),
         api.get("/api/appconstants")
       ]);
       const carRows = toArray(nextCars);
       setCars(carRows);
-      setParts(toArray(nextParts));
       setCurrencyRates(toArray(nextCurrencies));
       setAppConstants(toArray(nextAppConstants));
       setBoardState((current) => {
@@ -238,7 +240,6 @@ export function RepairPrepBoardView({ api, t }) {
       setStatus(`${carRows.length} cars loaded for repair prep.`);
     } catch (error) {
       setCars([]);
-      setParts([]);
       setStatus(error.message || "Could not load the repair board.");
     } finally {
       setIsLoading(false);
@@ -248,6 +249,18 @@ export function RepairPrepBoardView({ api, t }) {
   useEffect(() => {
     loadBoard();
   }, [loadBoard]);
+
+  useEffect(() => {
+    const carId = itemId(selectedCar);
+    setLinkedParts(noLinkedParts);
+    if (!carId) return undefined;
+
+    let isCurrent = true;
+    findParts(api, { usedCarId: carId }, linkedPartsShown)
+      .then((result) => { if (isCurrent) setLinkedParts(result); })
+      .catch((error) => { if (isCurrent) setStatus(error.message || "Could not load the linked parts."); });
+    return () => { isCurrent = false; };
+  }, [api, selectedCar]);
 
   useEffect(() => {
     let cancelled = false;
@@ -342,9 +355,6 @@ export function RepairPrepBoardView({ api, t }) {
   const selectedRecord = selectedCar ? mergedBoardState[String(itemId(selectedCar))] : null;
   const selectedTasks = selectedRecord?.tasks || [];
   const selectedCurrency = selectedDisplayContext.code || read(selectedCar, "priceCurrency") || "USD";
-  const linkedParts = selectedCar
-    ? parts.filter((part) => String(read(part, "usedCarId") || "") === String(itemId(selectedCar)))
-    : [];
   const progress = taskProgress(selectedTasks);
   const totalPrepCost = taskCost(selectedTasks);
   const activeColumn = columns.find((column) => column.key === selectedRecord?.status);
@@ -530,17 +540,17 @@ export function RepairPrepBoardView({ api, t }) {
             h("section", { className: "prep-inspector-section" },
               h("header", null,
                 h("h3", null, "Linked Parts"),
-                h("span", null, linkedParts.length)
+                h("span", null, linkedParts.totalCount.toLocaleString())
               ),
               h("div", { className: "prep-part-list" },
-                linkedParts.slice(0, 8).map((part) =>
+                linkedParts.items.map((part) =>
                   h("div", { key: itemId(part), className: "prep-part-row" },
                     h("strong", null, read(part, "internalCode") || `#${itemId(part)}`),
                     h("span", null, read(part, "name") || "Part"),
                     h("b", null, money(read(part, "costPrice", "averagePrice"), read(part, "currency") || selectedCurrency))
                   )
                 ),
-                linkedParts.length === 0 && h("p", { className: "empty-state" }, "No linked parts yet.")
+                linkedParts.totalCount === 0 && h("p", { className: "empty-state" }, "No linked parts yet.")
               )
             )
           )

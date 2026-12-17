@@ -1,4 +1,6 @@
+using SpareParts.Desktop.Wpf.Helpers;
 using SpareParts.Desktop.Wpf.Management;
+using SpareParts.Desktop.Wpf.ViewModels;
 using SpareParts.Domain.Inventory;
 using Microsoft.Win32;
 using SpareParts.Desktop.Abstractions.Dialogs;
@@ -15,11 +17,13 @@ namespace SpareParts.Desktop.Wpf
 {
     public partial class UsedCarPartsWindow : Window, INotifyPropertyChanged
     {
+        private const int PartsPageSize = 100;
+
         private readonly ManagementCoordinator _coordinator;
         private readonly UsedCarWorkspaceRequest _request;
         private readonly IFilePickerService _filePickerService;
         private readonly IUserNotificationService _notificationService;
-        private readonly List<PartDto> _allParts = new();
+        private int _recommendationVersion;
         private PartDto? _selectedAvailablePart;
         private PartDto? _selectedAssignedPart;
         private string _searchText = string.Empty;
@@ -35,6 +39,10 @@ namespace SpareParts.Desktop.Wpf
             InitializeComponent();
             _coordinator = coordinator;
             _request = request;
+            AvailableList = new PartPageList(coordinator.SearchPartsAsync, BuildAvailableSearch, PartsPageSize, ShowSearchError);
+            AssignedList = new PartPageList(coordinator.SearchPartsAsync, BuildAssignedSearch, PartsPageSize, ShowSearchError);
+            AvailableList.PageApplied += (_, _) => OnAvailablePartsChanged();
+            AssignedList.PageApplied += (_, _) => OnAssignedPartsChanged();
             _filePickerService = filePickerService;
             _notificationService = notificationService;
             DataContext = this;
@@ -42,9 +50,13 @@ namespace SpareParts.Desktop.Wpf
             Loaded += async (_, _) => await LoadPartsAsync();
         }
 
-        public ObservableCollection<PartDto> AvailableParts { get; } = new();
+        public PartPageList AvailableList { get; }
 
-        public ObservableCollection<PartDto> AssignedParts { get; } = new();
+        public PartPageList AssignedList { get; }
+
+        public ObservableCollection<PartSearchItemDto> AvailableParts => AvailableList.Items;
+
+        public ObservableCollection<PartSearchItemDto> AssignedParts => AssignedList.Items;
 
         public ObservableCollection<UsedCarPartRecommendation> RecommendedParts { get; } = new();
 
@@ -64,7 +76,10 @@ namespace SpareParts.Desktop.Wpf
 
                 _searchText = value;
                 OnPropertyChanged(nameof(SearchText));
-                ApplyPartsFilter();
+                OnPropertyChanged(nameof(SearchSummary));
+                AvailableList.LoadSoon();
+                AssignedList.LoadSoon();
+                RefreshRecommendationsSoonAsync().SafeFireAndForget(ShowSearchError);
             }
         }
 
@@ -73,7 +88,7 @@ namespace SpareParts.Desktop.Wpf
             get => _selectedAvailablePart;
             set
             {
-                if (_selectedAvailablePart == value)
+                if (_selectedAvailablePart == value || (value == null && AvailableList.IsApplying))
                 {
                     return;
                 }
@@ -90,7 +105,7 @@ namespace SpareParts.Desktop.Wpf
             get => _selectedAssignedPart;
             set
             {
-                if (_selectedAssignedPart == value)
+                if (_selectedAssignedPart == value || (value == null && AssignedList.IsApplying))
                 {
                     return;
                 }
@@ -114,9 +129,9 @@ namespace SpareParts.Desktop.Wpf
 
         public bool CanImportParts => !_isBusy;
 
-        public string AvailableSummary => $"{AvailableParts.Count} unassigned part(s) available to link.";
+        public string AvailableSummary => $"{AvailableList.TotalCount:N0} unassigned part(s) available to link.";
 
-        public string AssignedSummary => $"{AssignedParts.Count} part(s) currently linked to this used car.";
+        public string AssignedSummary => $"{AssignedList.TotalCount:N0} part(s) currently linked to this used car.";
 
         public string RecommendationSummary => HasRecommendedParts
             ? $"{RecommendedParts.Count} high-value next part(s) from the current list."
@@ -272,22 +287,29 @@ namespace SpareParts.Desktop.Wpf
             Close();
         }
 
-        private void SelectRecommendation_Click(object sender, RoutedEventArgs e)
+        private async void SelectRecommendation_Click(object sender, RoutedEventArgs e)
         {
             if ((sender as FrameworkElement)?.DataContext is not UsedCarPartRecommendation recommendation)
             {
                 return;
             }
 
-            if (recommendation.IsAssigned)
+            try
             {
-                SelectedAssignedPart = AssignedParts.FirstOrDefault(part => part.Id == recommendation.PartId);
-                SelectedAvailablePart = null;
-                return;
-            }
+                if (recommendation.IsAssigned)
+                {
+                    SelectedAssignedPart = await AssignedList.ShowPartAsync(recommendation.PartId);
+                    SelectedAvailablePart = null;
+                    return;
+                }
 
-            SelectedAvailablePart = AvailableParts.FirstOrDefault(part => part.Id == recommendation.PartId);
-            SelectedAssignedPart = null;
+                SelectedAvailablePart = await AvailableList.ShowPartAsync(recommendation.PartId);
+                SelectedAssignedPart = null;
+            }
+            catch (Exception ex)
+            {
+                ShowSearchError(ex);
+            }
         }
 
         private async Task LoadPartsAsync()
@@ -296,14 +318,10 @@ namespace SpareParts.Desktop.Wpf
             {
                 SetBusy(true, "Refreshing linked parts...");
 
-                var parts = await _coordinator.GetAllPartsAsync();
-
-                _allParts.Clear();
-                _allParts.AddRange(parts
-                    .OrderBy(part => part.InternalCode, StringComparer.OrdinalIgnoreCase)
-                    .ThenBy(part => part.Name, StringComparer.OrdinalIgnoreCase));
-
-                ApplyPartsFilter();
+                await Task.WhenAll(
+                    AvailableList.LoadAsync(),
+                    AssignedList.LoadAsync(),
+                    RefreshRecommendationsAsync(++_recommendationVersion));
                 FooterStatus = "Parts ready.";
             }
             catch (Exception ex)
@@ -317,41 +335,58 @@ namespace SpareParts.Desktop.Wpf
             }
         }
 
-        private void ApplyPartsFilter()
+        private PartSearchRequest BuildAvailableSearch() => new()
         {
-            var filtered = _allParts.Where(MatchesSearch).ToList();
+            Q = PartPageList.ToQuery(SearchText),
+            Unassigned = true,
+            Sort = PartSearchSort.Code
+        };
 
-            ReplaceCollection(
-                AvailableParts,
-                filtered.Where(part => part.UsedCarId == null));
+        private PartSearchRequest BuildAssignedSearch() => new()
+        {
+            Q = PartPageList.ToQuery(SearchText),
+            UsedCarId = _request.UsedCarId,
+            Sort = PartSearchSort.Code
+        };
 
-            ReplaceCollection(
-                AssignedParts,
-                filtered.Where(part => part.UsedCarId == _request.UsedCarId));
-
-            if (SelectedAvailablePart is not null && AvailableParts.All(part => part.Id != SelectedAvailablePart.Id))
-            {
-                SelectedAvailablePart = null;
-            }
-
-            if (SelectedAssignedPart is not null && AssignedParts.All(part => part.Id != SelectedAssignedPart.Id))
-            {
-                SelectedAssignedPart = null;
-            }
-
+        private void OnAvailablePartsChanged()
+        {
+            SelectedAvailablePart = AvailableList.Find(SelectedAvailablePart?.Id);
             OnPropertyChanged(nameof(HasAvailableParts));
-            OnPropertyChanged(nameof(HasAssignedParts));
             OnPropertyChanged(nameof(AvailableSummary));
-            OnPropertyChanged(nameof(AssignedSummary));
-            OnPropertyChanged(nameof(SearchSummary));
-            RefreshRecommendations();
         }
 
-        private void RefreshRecommendations()
+        private void OnAssignedPartsChanged()
         {
-            var recommendations = AssignedParts
+            SelectedAssignedPart = AssignedList.Find(SelectedAssignedPart?.Id);
+            OnPropertyChanged(nameof(HasAssignedParts));
+            OnPropertyChanged(nameof(AssignedSummary));
+        }
+
+        private void ShowSearchError(Exception ex)
+            => FooterStatus = $"Could not load parts: {ex.Message}";
+
+        private async Task RefreshRecommendationsSoonAsync()
+        {
+            var version = ++_recommendationVersion;
+            await Task.Delay(200);
+            if (version == _recommendationVersion)
+            {
+                await RefreshRecommendationsAsync(version);
+            }
+        }
+
+        private async Task RefreshRecommendationsAsync(int version)
+        {
+            var (assigned, available) = await LoadRecommendationCandidatesAsync();
+            if (version != _recommendationVersion)
+            {
+                return;
+            }
+
+            var recommendations = assigned
                 .Select(part => UsedCarPartRecommendation.FromPart(part, isAssigned: true))
-                .Concat(AvailableParts.Select(part => UsedCarPartRecommendation.FromPart(part, isAssigned: false)))
+                .Concat(available.Select(part => UsedCarPartRecommendation.FromPart(part, isAssigned: false)))
                 .Where(recommendation => recommendation.QuantityAvailable > 0 && recommendation.SalePrice > 0m)
                 .OrderByDescending(recommendation => recommendation.Score)
                 .ThenByDescending(recommendation => recommendation.MarginValue)
@@ -364,23 +399,29 @@ namespace SpareParts.Desktop.Wpf
             OnPropertyChanged(nameof(RecommendationSummary));
         }
 
-        private bool MatchesSearch(PartDto part)
+        /// <summary>The best parts over everything, or the priced parts in stock that match what is typed.</summary>
+        private async Task<(IReadOnlyList<PartDto> Assigned, IReadOnlyList<PartDto> Available)> LoadRecommendationCandidatesAsync()
         {
             if (string.IsNullOrWhiteSpace(SearchText))
             {
-                return true;
+                var byCar = await _coordinator.GetPartsByCarAsync();
+                var car = byCar.Cars.FirstOrDefault(item => item.UsedCarId == _request.UsedCarId);
+                return (car?.TopParts ?? [], byCar.UnassignedTopParts);
             }
 
-            var term = SearchText.Trim();
-
-            return Contains(part.InternalCode, term)
-                || Contains(part.Name, term)
-                || Contains(part.OEMNumber, term);
+            var assignedTask = _coordinator.SearchPartsAsync(OnlySellable(BuildAssignedSearch()));
+            var availableTask = _coordinator.SearchPartsAsync(OnlySellable(BuildAvailableSearch()));
+            await Task.WhenAll(assignedTask, availableTask);
+            return (assignedTask.Result.Items, availableTask.Result.Items);
         }
 
-        private static bool Contains(string? source, string term)
-            => !string.IsNullOrWhiteSpace(source)
-                && source.Contains(term, StringComparison.OrdinalIgnoreCase);
+        private static PartSearchRequest OnlySellable(PartSearchRequest request)
+        {
+            request.InStock = true;
+            request.WithPrice = true;
+            request.PageSize = PartSearchRequest.MaxPageSize;
+            return request;
+        }
 
         private static void ReplaceCollection<T>(ObservableCollection<T> target, IEnumerable<T> items)
         {

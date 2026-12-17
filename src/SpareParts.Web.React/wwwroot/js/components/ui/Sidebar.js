@@ -24,7 +24,7 @@ const cockpitGroups = [
   { key: "sales", label: "Sales", items: [{ key: "invoices", label: "POS / Sales" }, { key: "sales-returns", label: "Sales Returns" }] },
   { key: "parts", label: "Parts & Inventory", items: [{ key: "inventory", label: "Parts & Inventory" }, { key: "part-requests", label: "Part Requests" }] },
   { key: "compatibility", label: "Compatibility", items: [{ key: "compatibility", label: "Compatibility Search" }, { key: "does-it-fit", label: "Vehicle Fitment" }] },
-  { key: "donor", label: "Donor & Vehicles", items: [{ key: "used-cars", label: "Donor Cars" }, { key: "stock", label: "Warehouse" }, { key: "stock-arrival", label: "Stock Arrival" }] },
+  { key: "donor", label: "Donor & Vehicles", items: [{ key: "used-cars", label: "Donor Cars" }, { key: "parts-catalog", label: "Parts Catalog" }, { key: "stock", label: "Warehouse" }, { key: "stock-arrival", label: "Stock Arrival" }] },
   { key: "finance", label: "Finance", items: [{ key: "billing", label: "Billing & Subscription" }, { key: "report-builder", label: "Reports" }, { key: "accounting", label: "Accounting" }] },
   { key: "users", label: "Users & Settings", items: [{ key: "management", label: "Users & Roles" }, { key: "settings", label: "Settings" }] }
 ];
@@ -33,7 +33,7 @@ const keyIcon = {
   dashboard: "grid", "ignition-dashboard": "bolt", "client-workspace": "users",
   invoices: "cart", "sales-returns": "return", inventory: "box",
   "part-requests": "clipboard", compatibility: "search", "does-it-fit": "car",
-  "used-cars": "car", stock: "warehouse", "stock-arrival": "pkg", billing: "doc",
+  "used-cars": "car", "parts-catalog": "bookmark", stock: "warehouse", "stock-arrival": "pkg", billing: "doc",
   "report-builder": "trend", accounting: "bank", management: "users", settings: "cog"
 };
 

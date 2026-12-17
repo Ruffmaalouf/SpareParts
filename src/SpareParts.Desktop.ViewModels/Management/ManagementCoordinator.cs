@@ -42,7 +42,6 @@ namespace SpareParts.Desktop.Wpf.Management
             var brandsTask = _crudApi.GetAllAsync<BrandDto>("api/brands");
             var carBrandsTask = _carCatalogApi.GetCarBrandsAsync();
             var categoriesTask = _crudApi.GetAllAsync<CategoryDto>("api/categories");
-            var partsTask = _crudApi.GetAllAsync<PartDto>("api/parts?page=1&pageSize=5000");
             var partRequestsTask = _crudApi.GetAllAsync<PartRequestDto>("api/partrequests");
             var carModelsTask = _crudApi.GetAllAsync<CarModelDto>("api/carmodels");
             var locationsTask = _crudApi.GetAllAsync<LocationDto>("api/locations");
@@ -60,7 +59,6 @@ namespace SpareParts.Desktop.Wpf.Management
                 brandsTask,
                 carBrandsTask,
                 categoriesTask,
-                partsTask,
                 partRequestsTask,
                 carModelsTask,
                 locationsTask,
@@ -79,7 +77,6 @@ namespace SpareParts.Desktop.Wpf.Management
                 Brands = brandsTask.Result,
                 CarBrands = carBrandsTask.Result,
                 Categories = categoriesTask.Result,
-                Parts = partsTask.Result,
                 PartRequests = partRequestsTask.Result,
                 CarModels = carModelsTask.Result,
                 Locations = locationsTask.Result,
@@ -414,8 +411,14 @@ namespace SpareParts.Desktop.Wpf.Management
                     ExpirationAction = PartReservationExpirationAction.Normalize(expirationAction)
                 });
 
-        public Task<List<PartDto>> GetAllPartsAsync()
-            => _crudApi.GetAllAsync<PartDto>("api/parts?page=1&pageSize=5000");
+        public Task<PartSearchResultDto> SearchPartsAsync(PartSearchRequest request)
+            => _partsApi.SearchPartsAsync(request);
+
+        public Task<PartsSummaryDto> GetPartsSummaryAsync()
+            => _partsApi.GetPartsSummaryAsync();
+
+        public Task<PartsByCarDto> GetPartsByCarAsync()
+            => _partsApi.GetPartsByCarAsync();
 
         public IReadOnlyList<ExcelImportTargetOption> GetExcelImportTargets()
             => _excelImportCoordinator.GetTargets();

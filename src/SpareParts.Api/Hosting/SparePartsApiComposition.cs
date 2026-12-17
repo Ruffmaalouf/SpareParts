@@ -130,7 +130,8 @@ public static class SparePartsApiComposition
         nameof(Phase3FeatureCodesMigration),
         nameof(SalesReturnTypeMigration),
         nameof(PartImageEnrichmentMigration),
-        nameof(UsedCarVinMigration)
+        nameof(UsedCarVinMigration),
+        nameof(UsedCarCatalogPartsMigration)
     ];
 
     private static readonly Dictionary<ServiceCapability, string[]> ControllerMap = new()
@@ -489,6 +490,9 @@ public static class SparePartsApiComposition
             RegisterVisualPartSearchService(services);
 
             services.AddScoped<PartsService>();
+            services.AddScoped<PartSearchService>();
+            services.AddScoped<PartsByCarService>();
+            services.AddScoped<RelatedPartsService>();
             services.AddScoped<PartRequestsService>();
             services.AddHostedService<PartReservationClockHostedService>();
             services.AddHostedService<ReservationExpiryHostedService>();
@@ -533,6 +537,7 @@ public static class SparePartsApiComposition
             services.AddScoped<UsedCarsService>();
             services.AddScoped<UsedCarImagesService>();
             services.AddScoped<UsedCarTwinService>();
+            services.AddScoped<UsedCarCatalogService>();
             services.AddScoped<CurrenciesService>();
             services.AddScoped<AppConstantsService>();
             services.AddScoped<ExcelImportService>();
@@ -749,6 +754,7 @@ public static class SparePartsApiComposition
         SchemaMigrationLedger.RunOnce(factory, nameof(SalesReturnTypeMigration), SalesReturnTypeMigration.EnsureApplied);
         SchemaMigrationLedger.RunOnce(factory, nameof(PartImageEnrichmentMigration), PartImageEnrichmentMigration.EnsureApplied);
         SchemaMigrationLedger.RunOnce(factory, nameof(UsedCarVinMigration), UsedCarVinMigration.EnsureApplied);
+        SchemaMigrationLedger.RunOnce(factory, nameof(UsedCarCatalogPartsMigration), UsedCarCatalogPartsMigration.EnsureApplied);
 
         // TenantIdIndexMigration (fix #3) intentionally runs unguarded by the ledger too: it is
         // itself fully idempotent (IF NOT EXISTS on sys.indexes) and cheap once indexes exist, and

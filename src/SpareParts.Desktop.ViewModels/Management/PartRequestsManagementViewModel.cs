@@ -1,4 +1,5 @@
 using SpareParts.Desktop.Wpf.Helpers;
+using SpareParts.Desktop.Wpf.ViewModels;
 using SpareParts.Domain.BusinessPartners;
 using SpareParts.Domain.Inventory;
 using System.Collections.ObjectModel;
@@ -8,9 +9,12 @@ namespace SpareParts.Desktop.Wpf.Management;
 
 public sealed class PartRequestsManagementViewModel : ManagementFeatureViewModelBase
 {
+    private const int PartChoicesPageSize = 100;
+
     private readonly IManagementFeatureContext _ctx;
+    private PartSearchItemDto? _matchedPart;
+    private string _partSearchText = string.Empty;
     private PartRequestDto? _selectedRequest;
-    private int? _newRequestPartId;
     private int? _newRequestCustomerId;
     private string _newRequestCustomerName = string.Empty;
     private string _newRequestCustomerPhone = string.Empty;
@@ -25,7 +29,11 @@ public sealed class PartRequestsManagementViewModel : ManagementFeatureViewModel
 
     public ObservableCollection<PartRequestDto> Requests { get; } = new BulkObservableCollection<PartRequestDto>();
     public ObservableCollection<CustomerDto> Customers { get; } = new BulkObservableCollection<CustomerDto>();
-    public ObservableCollection<PartDto> Parts { get; } = new BulkObservableCollection<PartDto>();
+
+    /// <summary>The parts to choose from: the first matches of <see cref="PartSearchText"/>.</summary>
+    public PartPageList PartChoices { get; }
+
+    public ObservableCollection<PartSearchItemDto> Parts => PartChoices.Items;
     public IReadOnlyList<string> ReservationExpirationActions { get; } =
     [
         PartReservationExpirationAction.AutoRelease,
@@ -75,17 +83,38 @@ public sealed class PartRequestsManagementViewModel : ManagementFeatureViewModel
         }
     }
 
-    public int? NewRequestPartId
+    /// <summary>The catalog part this request is for.</summary>
+    public PartSearchItemDto? MatchedPart
     {
-        get => _newRequestPartId;
+        get => _matchedPart;
         set
         {
-            if (!SetProperty(ref _newRequestPartId, value))
+            // The box drops its choice while its list is swapped; the matched part stays.
+            if ((value == null && PartChoices.IsApplying) || !SetProperty(ref _matchedPart, value))
             {
                 return;
             }
 
-            ApplySelectedPart(value);
+            OnPropertyChanged(nameof(NewRequestPartId));
+            if (value != null)
+            {
+                NewRequestPartName = value.Name;
+                NewRequestOem = value.OEMNumber ?? string.Empty;
+            }
+        }
+    }
+
+    public int? NewRequestPartId => MatchedPart?.Id;
+
+    public string PartSearchText
+    {
+        get => _partSearchText;
+        set
+        {
+            if (SetProperty(ref _partSearchText, value ?? string.Empty))
+            {
+                PartChoices.LoadSoon();
+            }
         }
     }
 
@@ -177,6 +206,12 @@ public sealed class PartRequestsManagementViewModel : ManagementFeatureViewModel
         MarkFulfilledCommand = new RelayCommand(_ => _ = UpdateStatusAsync(PartRequestStatus.Fulfilled));
         CancelCommand = new RelayCommand(_ => _ = UpdateStatusAsync(PartRequestStatus.Cancelled));
         ReopenCommand = new RelayCommand(_ => _ = UpdateStatusAsync(PartRequestStatus.Open));
+        PartChoices = new PartPageList(
+            request => _ctx.Coordinator.SearchPartsAsync(request),
+            () => new PartSearchRequest { Q = PartPageList.ToQuery(PartSearchText) },
+            PartChoicesPageSize,
+            ex => _ctx.SetStatus($"✗ Could not load parts: {ex.Message}", false));
+        PartChoices.PageApplied += (_, _) => KeepMatchedPart();
     }
 
     public void Load(IEnumerable<PartRequestDto> requests)
@@ -185,15 +220,15 @@ public sealed class PartRequestsManagementViewModel : ManagementFeatureViewModel
         OnRequestCountsChanged();
     }
 
-    public void LoadReferenceData(IEnumerable<CustomerDto> customers, IEnumerable<PartDto> parts)
-    {
-        Replace(Customers, customers);
-        Replace(Parts, parts);
-    }
+    public void LoadReferenceData(IEnumerable<CustomerDto> customers)
+        => Replace(Customers, customers);
+
+    public Task LoadPartsAsync() => PartChoices.LoadAsync();
 
     public void StartNew()
     {
-        NewRequestPartId = null;
+        PartSearchText = string.Empty;
+        MatchedPart = null;
         NewRequestCustomerId = null;
         NewRequestCustomerName = string.Empty;
         NewRequestCustomerPhone = string.Empty;
@@ -250,16 +285,15 @@ public sealed class PartRequestsManagementViewModel : ManagementFeatureViewModel
         }
     }
 
-    private void ApplySelectedPart(int? partId)
+    private void KeepMatchedPart()
     {
-        var part = partId is int id ? Parts.FirstOrDefault(item => item.Id == id) : null;
-        if (part == null)
+        if (_matchedPart == null)
         {
             return;
         }
 
-        NewRequestPartName = part.Name;
-        NewRequestOem = part.OEMNumber ?? string.Empty;
+        _matchedPart = PartChoices.Keep(_matchedPart);
+        OnPropertyChanged(nameof(MatchedPart));
     }
 
     private void ApplySelectedCustomer(int? customerId)

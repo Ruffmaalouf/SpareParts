@@ -3,6 +3,7 @@ const { ScreenRegistry } = require("../core/screen-registry");
 const { AccountingScreen } = require("./accounting-screen");
 const { AdminBillingScreen } = require("./admin-billing-screen");
 const { BillingScreen } = require("./billing-screen");
+const { CarTwinScreen } = require("./car-twin-screen");
 const { ClientWorkspaceScreen } = require("./client-workspace-screen");
 const { ContactsScreen } = require("./contacts-screen");
 const { DashboardScreen } = require("./dashboard-screen");
@@ -10,10 +11,14 @@ const { DeadStockScreen } = require("./dead-stock-screen");
 const { IgnitionDashboardScreen } = require("./ignition-dashboard-screen");
 const { InvoicesScreen } = require("./invoices-screen");
 const { ManagementScreen } = require("./management-screen");
-const { MechanicModeScreen } = require("./mechanic-mode-screen");
 const { PartCompatibilityScreen } = require("./part-compatibility-screen");
+const { PartPassportScreen } = require("./part-passport-screen");
+const { PartsCatalogScreen } = require("./parts-catalog-screen");
+const { PartsScreen } = require("./parts-screen");
+const { ReferralScreen } = require("./referral-screen");
 const { RepairPrepScreen } = require("./repair-prep-screen");
 const { SettingsScreen } = require("./settings-screen");
+const { StockArrivalScreen } = require("./stock-arrival-screen");
 const { UsedCarsScreen } = require("./used-cars-screen");
 const { WhatsAppScreen } = require("./whatsapp-screen");
 const { createModuleScreen } = require("./module-screen");
@@ -30,8 +35,9 @@ const screenRegistry = new ScreenRegistry([
   { key: "client-workspace", label: "Client Workspace", component: ClientWorkspaceScreen },
   { key: "invoices", label: "POS / Sales", component: InvoicesScreen },
   { key: "sales-returns", label: "Sales Returns", component: createModuleScreen(moduleByKey("sales-returns")) },
-  { key: "parts", label: "Parts", component: MechanicModeScreen },
-  { key: "part-passport", label: "Part Passport", component: createModuleScreen(moduleByKey("part-passport")) },
+  // Mechanic Mode (reserve, photo, quick request) opens from inside the Parts screen.
+  { key: "parts", label: "Parts", component: PartsScreen },
+  { key: "part-passport", label: "Part Passport", component: PartPassportScreen },
   { key: "compatibility", label: "Compatibility", component: PartCompatibilityScreen },
   { key: "contacts", label: "Contacts", component: ContactsScreen },
   { key: "management", label: "Management", component: ManagementScreen },
@@ -41,9 +47,10 @@ const screenRegistry = new ScreenRegistry([
   { key: "purchase-parts", label: "Part Purchases", component: createModuleScreen(moduleByKey("purchase-parts")) },
   { key: "used-car-purchases", label: "Used Car Purchases", component: createModuleScreen(moduleByKey("used-car-purchases")) },
   { key: "used-car-wholesale", label: "Used Car Wholesale", component: createModuleScreen(moduleByKey("used-car-wholesale")) },
-  { key: "stock-arrival", label: "Stock Arrival", component: createModuleScreen(moduleByKey("stock-arrival")) },
+  { key: "stock-arrival", label: "Stock Arrival", component: StockArrivalScreen },
   { key: "used-cars", label: "Used Cars", component: UsedCarsScreen },
-  { key: "car-twin", label: "Vehicle Digital Twin", component: createModuleScreen(moduleByKey("car-twin")) },
+  { key: "car-twin", label: "Vehicle Digital Twin", component: CarTwinScreen },
+  { key: "parts-catalog", label: "Parts Catalog", component: PartsCatalogScreen },
   { key: "repair-prep", label: "Repair / Prep", component: RepairPrepScreen },
   { key: "stock", label: "Stock", component: createModuleScreen(moduleByKey("stock")) },
   { key: "dead-stock", label: "Dead Stock", component: DeadStockScreen },
@@ -80,7 +87,7 @@ const screenRegistry = new ScreenRegistry([
   { key: "escrow", label: "Escrow / Protection", component: createModuleScreen(moduleByKey("escrow")) },
   { key: "market-price", label: "Market Price Index", component: createModuleScreen(moduleByKey("market-price")) },
   { key: "listing-boost", label: "Boost Listings", component: createModuleScreen(moduleByKey("listing-boost")) },
-  { key: "referral", label: "Referral Program", component: createModuleScreen(moduleByKey("referral")) },
+  { key: "referral", label: "Referral Program", component: ReferralScreen },
   { key: "voice-search", label: "Voice Search", component: createModuleScreen(moduleByKey("voice-search")) },
   { key: "does-it-fit", label: "Does It Fit?", component: createModuleScreen(moduleByKey("does-it-fit")) },
   { key: "price-genius", label: "PriceGenius AI", component: createModuleScreen(moduleByKey("price-genius")) },

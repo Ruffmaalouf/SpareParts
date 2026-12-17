@@ -17,6 +17,7 @@ using WpfApplication = System.Windows.Application;
 
 namespace SpareParts.ManagementTests;
 
+[Collection(WpfApplicationCollection.Name)]
 public sealed class WpfSurfaceSmokeTests
 {
     public static IEnumerable<object[]> ParameterlessFeatureControls()
@@ -25,10 +26,13 @@ public sealed class WpfSurfaceSmokeTests
         yield return [typeof(PartCompatibilityControl), "Part compatibility"];
         yield return [typeof(DeadStockResurrectionControl), "Dead stock recovery"];
         yield return [typeof(StockArrivalTheaterControl), "Stock arrival theater"];
+        yield return [typeof(PartFinderControl), "Part finder"];
+        yield return [typeof(SaleCartControl), "Sale cart"];
         yield return [typeof(PartPurchasesControl), "Part purchases"];
         yield return [typeof(UsedCarPurchasesControl), "Used car purchases"];
         yield return [typeof(UsedCarWholesaleControl), "Used car wholesale"];
         yield return [typeof(RepairPrepBoardControl), "Repair prep board"];
+        yield return [typeof(PartsCatalogControl), "Parts catalog"];
         yield return [typeof(ReportBuilderControl), "Report builder"];
         yield return [typeof(WhatsAppInboxControl), "WhatsApp inbox"];
         yield return [typeof(BusinessAssistantControl), "Business assistant"];
@@ -51,10 +55,15 @@ public sealed class WpfSurfaceSmokeTests
         yield return ["src/SpareParts.Desktop.Wpf/Controls/Inventory/PartCompatibilityControl.xaml", "part compatibility"];
         yield return ["src/SpareParts.Desktop.Wpf/Controls/Inventory/DeadStockResurrectionControl.xaml", "dead stock recovery"];
         yield return ["src/SpareParts.Desktop.Wpf/Controls/Inventory/StockArrivalTheaterControl.xaml", "stock arrival theater"];
+        yield return ["src/SpareParts.Desktop.Wpf/Controls/Sales/PartFinderControl.xaml", "part finder"];
+        yield return ["src/SpareParts.Desktop.Wpf/Controls/Sales/SaleCartControl.xaml", "sale cart"];
+        yield return ["src/SpareParts.Desktop.Wpf/Controls/Sales/SaleInvoiceControl.xaml", "sale invoice"];
+        yield return ["src/SpareParts.Desktop.Wpf/Controls/Sales/SaleMessageControl.xaml", "sale message"];
         yield return ["src/SpareParts.Desktop.Wpf/Controls/Purchases/PartPurchasesControl.xaml", "part purchases"];
         yield return ["src/SpareParts.Desktop.Wpf/Controls/Purchases/UsedCarPurchasesControl.xaml", "used car purchases"];
         yield return ["src/SpareParts.Desktop.Wpf/Controls/UsedCars/UsedCarWholesaleControl.xaml", "used car wholesale"];
         yield return ["src/SpareParts.Desktop.Wpf/Controls/UsedCars/RepairPrepBoardControl.xaml", "repair prep board"];
+        yield return ["src/SpareParts.Desktop.Wpf/Controls/UsedCars/PartsCatalogControl.xaml", "parts catalog"];
         yield return ["src/SpareParts.Desktop.Wpf/Controls/Reports/ReportBuilderControl.xaml", "report builder"];
         yield return ["src/SpareParts.Desktop.Wpf/Controls/Communications/WhatsAppInboxControl.xaml", "whatsapp inbox"];
         yield return ["src/SpareParts.Desktop.Wpf/Controls/BusinessAssistant/BusinessAssistantControl.xaml", "business assistant"];

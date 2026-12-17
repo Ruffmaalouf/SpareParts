@@ -33,6 +33,7 @@ export const screenRegistry = new ScreenRegistry([
   { key: "stock-arrival", label: "Stock Arrival", load: () => import("./stock-arrival-theater-view.js").then((m) => m.StockArrivalTheaterView) },
   { key: "used-cars", label: "Used Cars", load: () => import("./used-cars-view.js").then((m) => m.UsedCarsView) },
   { key: "car-twin", label: "Vehicle Digital Twin", load: () => import("./car-twin-workspace-view.js").then((m) => m.CarTwinWorkspaceView) },
+  { key: "parts-catalog", label: "Parts Catalog", load: () => import("./parts-catalog-view.js").then((m) => m.PartsCatalogView) },
   { key: "repair-prep", label: "Repair / Prep", load: () => import("./repair-prep-board-view.js").then((m) => m.RepairPrepBoardView) },
   { key: "stock", label: "Stock", load: () => import("./module-workspace-view.js").then((m) => m.createModuleView(moduleByKey("stock"))) },
   { key: "dead-stock", label: "Dead Stock", load: () => import("./dead-stock-view.js").then((m) => m.DeadStockView) },

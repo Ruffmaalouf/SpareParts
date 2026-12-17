@@ -3,6 +3,8 @@ import { asRows, escapeHtml, money } from "../core/formatters.js";
 import { CommunicationPayloadFactory } from "../services/communication-payload-factory.js";
 import { PricingCoachSignal, smartPricingCoach, waitingCustomersByPart } from "../services/pricing-coach.js";
 import { StatusLine } from "../components/shared.js";
+import { findParts } from "../components/parts/part-lookup.js";
+import { usePartSearch } from "../components/parts/use-part-search.js";
 import { PageHeader } from "../components/ui/PageHeader.js";
 import { StatsCard } from "../components/ui/StatsCard.js";
 import { PartCard } from "../components/ui/PartCard.js";
@@ -21,6 +23,21 @@ const conditionLabels = new Map([
   [3, "Rebuilt"]
 ]);
 const conditionOptions = ["All", "New", "Used", "Rebuilt"];
+const conditionValues = { New: 1, Used: 2, Rebuilt: 3 };
+const statusByAvailability = {
+  Available: "available",
+  Reserved: "reserved",
+  Sold: "sold",
+  Damaged: "damaged",
+  "Low stock": "lowstock",
+  "Donor parts": "donor",
+  "Demand matches": "demand",
+  "Quote ready": "quoteready",
+  "Source needed": "source",
+  "Margin watch": "margin"
+};
+const partsPerPage = 150;
+const radarSize = 6;
 const availabilityOptions = [
   "All",
   "Available",
@@ -86,24 +103,13 @@ function normalizePhone(value) {
   return String(value || "").replace(/[^\d]/g, "");
 }
 
-function quoteLineTotal(item) {
-  return Math.max(1, Number(item.quantity || 1)) * Number(item.part?.salePrice || 0);
+function priceFilter(value) {
+  const price = value === "" ? NaN : Number(value);
+  return Number.isFinite(price) ? price : null;
 }
 
-function buildPartSearchText(part, donor) {
-  return [
-    part.internalCode,
-    part.barcode,
-    part.name,
-    part.oemNumber,
-    conditionLabel(part),
-    part.currency,
-    part.notes,
-    part.usedCarId ? `donor ${part.usedCarId}` : "",
-    donorLabel(part, donor),
-    donorLocation(donor),
-    donor?.supplierName
-  ].filter(Boolean).join(" ").toLowerCase();
+function quoteLineTotal(item) {
+  return Math.max(1, Number(item.quantity || 1)) * Number(item.part?.salePrice || 0);
 }
 
 function normalizeText(value) {
@@ -125,36 +131,6 @@ function isActiveRequest(request) {
 
 function requestCustomerLabel(request) {
   return readValue(request, "customerName") || readValue(request, "customerPhone") || "Customer";
-}
-
-function requestMatchesPart(request, part, donor) {
-  const requestPartId = readValue(request, "partId");
-  if (requestPartId && String(requestPartId) === String(part.id)) return true;
-
-  const requestOem = normalizeText(readValue(request, "requestedOemNumber"));
-  const partOem = normalizeText(part.oemNumber);
-  if (requestOem && partOem && (partOem.includes(requestOem) || requestOem.includes(partOem))) return true;
-
-  const requestedNameTokens = normalizeText(readValue(request, "requestedPartName"))
-    .split(" ")
-    .filter((token) => token.length >= 3);
-  if (requestedNameTokens.length === 0) return false;
-
-  const partText = normalizeText([
-    part.internalCode,
-    part.name,
-    part.oemNumber,
-    part.notes,
-    donorLabel(part, donor),
-    donorLocation(donor),
-    donor?.supplierName
-  ].filter(Boolean).join(" "));
-  const vehicleTokens = normalizeText(readValue(request, "vehicleDetails"))
-    .split(" ")
-    .filter((token) => token.length >= 3);
-  const allTokens = [...requestedNameTokens, ...vehicleTokens.slice(0, 4)];
-  const matches = allTokens.filter((token) => partText.includes(token)).length;
-  return matches >= Math.min(2, requestedNameTokens.length);
 }
 
 function marginWatch(part) {
@@ -364,7 +340,8 @@ function PartListingModal({ pkg, onClose }) {
 }
 
 export function InventoryView({ api, onView }) {
-  const [parts, setParts] = useState([]);
+  const [summary, setSummary] = useState(null);
+  const [radarParts, setRadarParts] = useState([]);
   const [partRequests, setPartRequests] = useState([]);
   const [usedCars, setUsedCars] = useState([]);
   const [filter, setFilter] = useState("");
@@ -385,16 +362,31 @@ export function InventoryView({ api, onView }) {
   const [listingPackage, setListingPackage] = useState(null);
   const [generatingListingId, setGeneratingListingId] = useState(null);
 
+  const partFilters = useMemo(() => ({
+    q: filter.trim().slice(0, 100),
+    wide: true,
+    withDemand: true,
+    condition: conditionValues[conditionFilter],
+    status: statusByAvailability[availabilityFilter],
+    location: locationFilter.trim().slice(0, 100),
+    minPrice: priceFilter(minPrice),
+    maxPrice: priceFilter(maxPrice)
+  }), [availabilityFilter, conditionFilter, filter, locationFilter, maxPrice, minPrice]);
+  const { result, isSearching, error: searchError, refresh } = usePartSearch(api, partFilters, { pageSize: partsPerPage });
+  const displayedParts = result.items;
+
   const load = useCallback(async () => {
     setIsLoading(true);
     setStatus("Loading inventory...");
     try {
-      const [nextParts, nextRequests, nextUsedCars] = await Promise.all([
-        api.list("/api/parts"),
+      const [nextSummary, nextRadar, nextRequests, nextUsedCars] = await Promise.all([
+        api.get("/api/parts/summary"),
+        findParts(api, { sort: "urgent" }, radarSize),
         api.get("/api/partrequests?status=Active").catch(() => []),
         api.get("/api/usedcars").catch(() => [])
       ]);
-      setParts(asRows(nextParts));
+      setSummary(nextSummary);
+      setRadarParts(nextRadar.items);
       setPartRequests(asRows(nextRequests));
       setUsedCars(asRows(nextUsedCars));
       setStatus("Inventory loaded.");
@@ -407,6 +399,11 @@ export function InventoryView({ api, onView }) {
   }, [api]);
 
   useEffect(() => { load(); }, [load]);
+
+  const reload = useCallback(() => {
+    load();
+    refresh();
+  }, [load, refresh]);
 
   const donorById = useMemo(
     () => new Map(usedCars.map((car) => [String(car.id), car])),
@@ -423,100 +420,32 @@ export function InventoryView({ api, onView }) {
     [partRequests]
   );
 
+  // The server says which requests each part matches; the requests themselves are already here.
   const demandByPart = useMemo(() => {
-    const groups = new Map();
-    parts.forEach((part) => {
-      const donor = donorById.get(String(part.usedCarId));
-      const matches = activeRequests.filter((request) => requestMatchesPart(request, part, donor));
-      if (matches.length > 0) {
-        groups.set(String(part.id), matches);
-      }
-    });
+    const requestsById = new Map(activeRequests.map((request) => [String(readValue(request, "id")), request]));
+    return new Map([...displayedParts, ...radarParts].map((part) => [
+      String(part.id),
+      part.requestIds.map((id) => requestsById.get(String(id))).filter(Boolean)
+    ]));
+  }, [activeRequests, displayedParts, radarParts]);
 
-    return groups;
-  }, [activeRequests, donorById, parts]);
+  const demandProfiles = useMemo(() => new Map([...displayedParts, ...radarParts].map((part) => {
+    const key = String(part.id);
+    return [key, buildDemandProfile(part, demandByPart.get(key) || [], waitingByPart.get(key) || 0)];
+  })), [demandByPart, displayedParts, radarParts, waitingByPart]);
 
-  const demandProfiles = useMemo(() => {
-    const profiles = new Map();
-    parts.forEach((part) => {
-      const key = String(part.id);
-      profiles.set(key, buildDemandProfile(part, demandByPart.get(key) || [], waitingByPart.get(key) || 0));
-    });
+  const procurementRadar = useMemo(() => radarParts
+    .map((part) => ({ part, profile: demandProfiles.get(String(part.id)) }))
+    .filter((item) => item.profile.score > 0), [demandProfiles, radarParts]);
 
-    return profiles;
-  }, [demandByPart, parts, waitingByPart]);
-
-  const procurementRadar = useMemo(() => parts
-    .map((part) => ({
-      part,
-      profile: demandProfiles.get(String(part.id)) || buildDemandProfile(part)
-    }))
-    .filter((item) => item.profile.score > 0)
-    .sort((left, right) => right.profile.score - left.profile.score || String(left.part.name).localeCompare(String(right.part.name)))
-    .slice(0, 6), [demandProfiles, parts]);
-
-  const demandSummary = useMemo(() => {
-    const matchedRequestIds = new Set();
-    demandByPart.forEach((requests) => {
-      requests.forEach((request) => matchedRequestIds.add(String(readValue(request, "id"))));
-    });
-
-    return {
-      active: activeRequests.length,
-      matched: matchedRequestIds.size,
-      quoteReady: parts.filter((part) => demandProfiles.get(String(part.id))?.quoteReady).length,
-      sourceNeeded: parts.filter((part) => demandProfiles.get(String(part.id))?.sourceNeeded).length,
-      marginWatch: parts.filter((part) => demandProfiles.get(String(part.id))?.marginWatch).length,
-      unmatched: activeRequests.filter((request) => !matchedRequestIds.has(String(readValue(request, "id")))).length
-    };
-  }, [activeRequests, demandByPart, demandProfiles, parts]);
-
-  const visibleParts = useMemo(() => {
-    const query = filter.trim().toLowerCase();
-    const locationQuery = locationFilter.trim().toLowerCase();
-    const min = minPrice === "" ? null : Number(minPrice);
-    const max = maxPrice === "" ? null : Number(maxPrice);
-
-    return parts.filter((part) => {
-      const donor = donorById.get(String(part.usedCarId));
-      const searchText = buildPartSearchText(part, donor);
-      const statusValue = stockStatus(part);
-      const available = Number(part.availableQuantity || 0);
-      const minStock = Number(part.minStock || 0);
-      const salePrice = Number(part.salePrice || 0);
-      const profile = demandProfiles.get(String(part.id)) || buildDemandProfile(part);
-      const demandText = (demandByPart.get(String(part.id)) || [])
-        .map((request) => [
-          readValue(request, "customerName"),
-          readValue(request, "customerPhone"),
-          readValue(request, "requestedPartName"),
-          readValue(request, "requestedOemNumber"),
-          readValue(request, "vehicleDetails"),
-          readValue(request, "notes")
-        ].filter(Boolean).join(" "))
-        .join(" ")
-        .toLowerCase();
-
-      if (query && !searchText.includes(query) && !demandText.includes(query)) return false;
-      if (conditionFilter !== "All" && conditionLabel(part) !== conditionFilter) return false;
-      if (locationQuery && !donorLocation(donor).toLowerCase().includes(locationQuery)) return false;
-      if (min !== null && Number.isFinite(min) && salePrice < min) return false;
-      if (max !== null && Number.isFinite(max) && salePrice > max) return false;
-
-      if (availabilityFilter === "Available") return available > 0;
-      if (availabilityFilter === "Reserved") return Number(part.reservedQuantity || 0) > 0;
-      if (availabilityFilter === "Sold") return statusValue === "Sold";
-      if (availabilityFilter === "Damaged") return statusValue === "Damaged";
-      if (availabilityFilter === "Low stock") return available <= minStock;
-      if (availabilityFilter === "Donor parts") return Boolean(part.usedCarId);
-      if (availabilityFilter === "Demand matches") return profile.matchCount > 0;
-      if (availabilityFilter === "Quote ready") return profile.quoteReady;
-      if (availabilityFilter === "Source needed") return profile.sourceNeeded;
-      if (availabilityFilter === "Margin watch") return profile.marginWatch;
-      return true;
-    });
-  }, [availabilityFilter, conditionFilter, demandByPart, demandProfiles, donorById, filter, locationFilter, maxPrice, minPrice, parts]);
-  const displayedParts = useMemo(() => visibleParts.slice(0, 150), [visibleParts]);
+  const demandSummary = {
+    active: activeRequests.length,
+    matched: summary?.matchedRequests || 0,
+    quoteReady: summary?.quoteReady || 0,
+    sourceNeeded: summary?.sourceNeeded || 0,
+    marginWatch: summary?.marginWatch || 0,
+    unmatched: Math.max(0, activeRequests.length - (summary?.matchedRequests || 0))
+  };
 
   const quoteRows = useMemo(() => Object.values(quoteItems), [quoteItems]);
   const quoteSubtotal = useMemo(
@@ -533,14 +462,14 @@ export function InventoryView({ api, onView }) {
     notes: quoteNotes
   }), [name, quoteDiscount, quoteNotes, quoteRows, quoteValidUntil]);
   const quoteWhatsAppLink = `https://wa.me/${normalizePhone(phone)}?text=${encodeURIComponent(quoteMessage)}`;
-  const stockSummary = useMemo(() => ({
-    total: parts.length,
-    available: parts.filter((part) => Number(part.availableQuantity || 0) > 0).length,
-    reserved: parts.filter((part) => Number(part.reservedQuantity || 0) > 0).length,
-    sold: parts.filter((part) => stockStatus(part) === "Sold").length,
-    lowStock: parts.filter((part) => Number(part.availableQuantity || 0) <= Number(part.minStock || 0)).length,
-    donor: parts.filter((part) => part.usedCarId).length
-  }), [parts]);
+  const stockSummary = {
+    total: summary?.total || 0,
+    available: summary?.available || 0,
+    reserved: summary?.reserved || 0,
+    sold: summary?.sold || 0,
+    lowStock: summary?.lowStock || 0,
+    donor: summary?.donorParts || 0
+  };
 
   const sendAvailability = useCallback(async (part) => {
     if (!phone.trim()) {
@@ -673,7 +602,7 @@ export function InventoryView({ api, onView }) {
       title: "Smart Parts Inventory",
       kicker: "Catalog",
       subtitle: "Search stock, donor links, reservations, and quote-ready parts in one workspace.",
-      action: h("button", { className: "secondary-button", onClick: load, disabled: isLoading }, "Refresh")
+      action: h("button", { className: "secondary-button", onClick: reload, disabled: isLoading }, "Refresh")
     }),
     h("section", { className: "inventory-summary-grid stats-card-grid" },
       h(StatsCard, { label: "Total parts", value: stockSummary.total, onClick: () => setAvailabilityFilter("All") }),
@@ -803,7 +732,7 @@ export function InventoryView({ api, onView }) {
             )
           )
         ),
-        h(StatusLine, { status }),
+        h(StatusLine, { status: searchError || status }),
         viewMode === "cards"
           ? h("section", { className: "inventory-card-grid" },
             displayedParts.map((part) => {
@@ -841,7 +770,7 @@ export function InventoryView({ api, onView }) {
                 ]
               });
             }),
-            displayedParts.length === 0 && h(EmptyState, { title: "No parts match this search.", tone: "neutral" })
+            displayedParts.length === 0 && h(EmptyState, { title: isSearching ? "Searching parts..." : "No parts match this search.", tone: "neutral" })
           )
           : h("section", { className: "table-panel" },
             h(DataTable, {
@@ -897,11 +826,11 @@ export function InventoryView({ api, onView }) {
               ],
               rows: displayedParts,
               getRowKey: (part) => part.id,
-              emptyText: "No parts found."
+              emptyText: isSearching ? "Searching parts..." : "No parts found."
             })
           ),
-        visibleParts.length > displayedParts.length && h("p", { className: "inventory-list-note" },
-          `Showing the first ${displayedParts.length} of ${visibleParts.length} matching parts. Refine the filter to find a specific row.`
+        result.totalCount > displayedParts.length && h("p", { className: "inventory-list-note" },
+          `Showing the first ${displayedParts.length} of ${result.totalCount.toLocaleString()} matching parts. Refine the filter to find a specific row.`
         )
       ),
       h("aside", { className: "quote-draft-panel" },

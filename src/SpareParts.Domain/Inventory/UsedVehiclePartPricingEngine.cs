@@ -47,14 +47,28 @@ namespace SpareParts.Domain.Inventory
                         .ToList());
             }
 
+            // While some of the car's parts have no price yet, the priced ones must not carry the whole
+            // car: their cost is capped at their own price until priced parts cover the vehicle cost.
+            var hasUnpricedParts = rows.Any(row => row.ExpectedMarketPrice <= 0m);
+            var allocationBase = hasUnpricedParts
+                ? Math.Max(totalExpectedRevenue, effectiveVehicleCost)
+                : totalExpectedRevenue;
+
             var pricedRows = rows.Select(row =>
             {
-                var allocationRatio = row.ExpectedMarketPriceBase / totalExpectedRevenue;
+                var allocationRatio = row.ExpectedMarketPriceBase / allocationBase;
                 var allocatedCostBase = effectiveVehicleCost * allocationRatio;
                 var allocatedCost = RoundMoney(allocatedCostBase / row.RateToBase);
                 var minimumPrice = allocatedCost;
                 var fastSalePrice = RoundMoney(allocatedCost * (1m + FastSaleMarkupRate));
                 var wholesalePrice = RoundMoney(allocatedCost * (1m + WholesaleMarkupRate));
+                if (hasUnpricedParts)
+                {
+                    var marketPrice = RoundMoney(row.ExpectedMarketPrice);
+                    fastSalePrice = Math.Min(fastSalePrice, marketPrice);
+                    wholesalePrice = Math.Min(wholesalePrice, marketPrice);
+                }
+
                 var recommendedPrice = RoundMoney(Math.Max(row.ExpectedMarketPrice, wholesalePrice));
 
                 return new UsedVehiclePartPricingRow(

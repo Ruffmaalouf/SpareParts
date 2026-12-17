@@ -7,6 +7,7 @@ using SpareParts.Domain.Transactions;
 using SpareParts.Infrastructure.Data;
 using SpareParts.Infrastructure.Interfaces;
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 
 namespace SpareParts.Infrastructure.Services;
 
@@ -398,6 +399,27 @@ ORDER BY
         session.Commit();
     }
 
+    /// <summary>Sets only the sale price; stock and every other field of the part stay as they are.</summary>
+    public void SetSalePrice(int id, decimal salePrice, int userId)
+    {
+        using var session = new DbSession(_factory, _tenantContext.TenantId);
+        EnsurePartExists(session, id);
+
+        session.Connection.Execute(
+            """
+UPDATE dbo.Parts
+SET SalePrice = @SalePrice,
+    ModifiedAt = @Now,
+    ModifiedByUserId = @UserId
+WHERE Id = @Id AND (@TenantId = 0 OR TenantId = @TenantId);
+""",
+            new { Id = id, SalePrice = salePrice, Now = DateTime.UtcNow, UserId = userId, session.TenantId },
+            session.Transaction);
+
+        UsedCarPartPricingAllocator.RepriceUsedCarParts(session, LoadPartUsedCarId(session, id), userId);
+        session.Commit();
+    }
+
     public void Delete(int id)
     {
         using var session = new DbSession(_factory, _tenantContext.TenantId);
@@ -423,9 +445,11 @@ ORDER BY
                 p.SalePrice,
                 ISNULL(NULLIF(p.Currency, N''), N'USD') AS Currency,
                 p.UsedCarId,
-                uc.Car AS UsedCarName
+                NULLIF(LTRIM(RTRIM(CONCAT(uc.ModelYear, N' ', cb.Name, N' ', cm.Name))), N'') AS UsedCarName
             FROM dbo.Parts p
             LEFT JOIN dbo.UsedCars uc ON uc.Id = p.UsedCarId
+            LEFT JOIN dbo.CarModels cm ON cm.Id = uc.CarModelId
+            LEFT JOIN dbo.CarBrands cb ON cb.Id = cm.CarBrandId
             WHERE p.Id = @PartId AND p.IsActive = 1;
             """,
             new { PartId = partId },
@@ -445,7 +469,10 @@ ORDER BY
 
         session.Commit();
 
-        var priceText = $"{row.Currency} {row.SalePrice:N0}";
+        var priceFormat = decimal.Truncate(row.SalePrice) == row.SalePrice ? "N0" : "N2";
+        var priceText = row.SalePrice > 0
+            ? $"{row.Currency} {row.SalePrice.ToString(priceFormat, CultureInfo.InvariantCulture)}"
+            : "Price on request";
         var conditionText = row.Condition.ToString();
         var title = $"{row.Name} ({row.OEMNumber}) - {conditionText} - {priceText}";
         var sourceLine = string.IsNullOrWhiteSpace(row.UsedCarName)

@@ -24,11 +24,13 @@ namespace SpareParts.Desktop.Wpf.ViewModels;
 
 public sealed class BarcodeModeViewModel : INotifyPropertyChanged
 {
+    private const int VisiblePartCount = 250;
+
     private readonly IPartsApiClient _partsApi;
     private readonly ISalesApiClient _salesApi;
     private readonly ICrudApiClient _crudApi;
     private readonly IWarehouseApiClient _warehouseApi;
-    private readonly List<PartDto> _allParts = new();
+    private readonly PartPageList _parts;
 
     private bool _isLoading;
     private string _statusMessage = "Scan or select a part to start.";
@@ -56,6 +58,12 @@ public sealed class BarcodeModeViewModel : INotifyPropertyChanged
         _salesApi = salesApi;
         _crudApi = crudApi;
         _warehouseApi = warehouseApi;
+        _parts = new PartPageList(
+            partsApi.SearchPartsAsync,
+            () => new PartSearchRequest { Q = PartPageList.ToQuery(PartFilterText), Sort = PartSearchSort.Code },
+            VisiblePartCount,
+            ex => SetStatus($"Could not search parts: {ex.Message}", false));
+        _parts.PageApplied += (_, _) => SelectedPart = _parts.Find(SelectedPart?.Id) ?? SelectedPart;
 
         LoadCommand = new RelayCommand(_ => LoadAsync().SafeFireAndForget(HandleBackgroundException));
         ResolveScanCommand = new RelayCommand(_ => ResolveScanAsync().SafeFireAndForget(HandleBackgroundException));
@@ -73,7 +81,7 @@ public sealed class BarcodeModeViewModel : INotifyPropertyChanged
         DetachUsedCarCommand = new RelayCommand(_ => DetachSelectedPartFromUsedCarAsync().SafeFireAndForget(HandleBackgroundException));
     }
 
-    public ObservableCollection<PartDto> Parts { get; } = new();
+    public ObservableCollection<PartSearchItemDto> Parts => _parts.Items;
     public ObservableCollection<ScanLookupResultDto> ScanResults { get; } = new();
     public ObservableCollection<VisualPartMatchDto> VisualMatches { get; } = new();
     public ObservableCollection<BarcodeStockRow> StockRows { get; } = new();
@@ -113,12 +121,10 @@ public sealed class BarcodeModeViewModel : INotifyPropertyChanged
         get => _partFilterText;
         set
         {
-            if (!SetProperty(ref _partFilterText, value))
+            if (SetProperty(ref _partFilterText, value ?? string.Empty))
             {
-                return;
+                _parts.LoadSoon();
             }
-
-            ApplyPartFilter();
         }
     }
 
@@ -145,7 +151,8 @@ public sealed class BarcodeModeViewModel : INotifyPropertyChanged
         get => _selectedPart;
         set
         {
-            if (!SetProperty(ref _selectedPart, value))
+            // The table drops its selection while its rows are swapped; the chosen part stays.
+            if ((value == null && _parts.IsApplying) || !SetProperty(ref _selectedPart, value))
             {
                 return;
             }
@@ -241,15 +248,11 @@ public sealed class BarcodeModeViewModel : INotifyPropertyChanged
 
         try
         {
-            var partsTask = _partsApi.GetPartsAsync();
+            var partsTask = _parts.LoadAsync();
             var warehousesTask = _warehouseApi.GetWarehousesAsync();
             var usedCarsTask = _crudApi.GetAllAsync<UsedCarDto>("api/usedcars");
 
             await Task.WhenAll(partsTask, warehousesTask, usedCarsTask);
-
-            _allParts.Clear();
-            _allParts.AddRange(partsTask.Result.OrderBy(part => part.InternalCode));
-            ApplyPartFilter();
 
             Replace(Warehouses, warehousesTask.Result.OrderByDescending(item => item.IsMain).ThenBy(item => item.Name));
             Replace(UsedCars, usedCarsTask.Result.OrderByDescending(item => item.Id));
@@ -259,7 +262,7 @@ public sealed class BarcodeModeViewModel : INotifyPropertyChanged
             FromWarehouseId ??= defaultWarehouse?.Id;
             ToWarehouseId ??= Warehouses.FirstOrDefault(item => item.Id != FromWarehouseId)?.Id ?? defaultWarehouse?.Id;
 
-            SetStatus($"AR search workspace loaded with {Parts.Count:N0} part(s).", true);
+            SetStatus($"AR search workspace loaded with {Parts.Count:N0} of {_parts.TotalCount:N0} part(s).", true);
         }
         catch (ApiClientException ex)
         {
@@ -381,8 +384,7 @@ public sealed class BarcodeModeViewModel : INotifyPropertyChanged
         switch (result.TargetType)
         {
             case ScanTargetTypes.Part:
-                SelectPartById(result.TargetId);
-                SetStatus($"Part opened from scan: {result.DisplayText}.", true);
+                OpenScannedPartAsync(result).SafeFireAndForget(HandleBackgroundException);
                 break;
             case ScanTargetTypes.Warehouse:
                 SellWarehouseId = result.TargetId;
@@ -421,21 +423,31 @@ public sealed class BarcodeModeViewModel : INotifyPropertyChanged
         SelectScanResult(scanRow);
     }
 
-    private void SelectPartById(int partId)
+    private async Task OpenScannedPartAsync(ScanLookupResultDto result)
     {
-        var part = _allParts.FirstOrDefault(item => item.Id == partId);
-        if (part == null)
+        if (await SelectPartByIdAsync(result.TargetId))
         {
-            SetStatus("The scanned part is not in the loaded part list. Refresh and try again.", false);
-            return;
+            SetStatus($"Part opened from scan: {result.DisplayText}.", true);
+        }
+    }
+
+    private async Task<bool> SelectPartByIdAsync(int partId)
+    {
+        if (_parts.Find(partId) == null && PartFilterText.Length > 0)
+        {
+            SetProperty(ref _partFilterText, string.Empty, nameof(PartFilterText));
+            await _parts.LoadAsync();
         }
 
-        if (!Parts.Contains(part))
+        var part = await _parts.ShowPartAsync(partId);
+        if (part == null)
         {
-            PartFilterText = string.Empty;
+            SetStatus("The scanned part is no longer in the inventory.", false);
+            return false;
         }
 
         SelectedPart = part;
+        return true;
     }
 
     private void GenerateSelectedLabel()
@@ -662,13 +674,8 @@ public sealed class BarcodeModeViewModel : INotifyPropertyChanged
 
     private async Task RefreshAfterPartMutationAsync(int partId)
     {
-        var previousFilter = PartFilterText;
-        var parts = await _partsApi.GetPartsAsync();
-        _allParts.Clear();
-        _allParts.AddRange(parts.OrderBy(part => part.InternalCode));
-        PartFilterText = previousFilter;
-        ApplyPartFilter();
-        SelectPartById(partId);
+        await _parts.LoadAsync();
+        await SelectPartByIdAsync(partId);
     }
 
     private bool TryGetActionPart(out PartDto part)
@@ -688,20 +695,6 @@ public sealed class BarcodeModeViewModel : INotifyPropertyChanged
 
         part = SelectedPart;
         return true;
-    }
-
-    private void ApplyPartFilter()
-    {
-        var filter = PartFilterText.Trim();
-        var matches = string.IsNullOrWhiteSpace(filter)
-            ? _allParts
-            : _allParts.Where(part =>
-                Contains(part.InternalCode, filter) ||
-                Contains(part.Name, filter) ||
-                Contains(part.Barcode, filter) ||
-                Contains(part.OEMNumber, filter));
-
-        Replace(Parts, matches.Take(250));
     }
 
     private void PrintLabels()
@@ -878,10 +871,6 @@ public sealed class BarcodeModeViewModel : INotifyPropertyChanged
 
     private void HandleBackgroundException(Exception ex)
         => SetStatus(ex.Message, false);
-
-    private static bool Contains(string? value, string filter)
-        => !string.IsNullOrWhiteSpace(value)
-           && value.Contains(filter, StringComparison.OrdinalIgnoreCase);
 
     private static void Replace<T>(ObservableCollection<T> collection, IEnumerable<T> items)
     {

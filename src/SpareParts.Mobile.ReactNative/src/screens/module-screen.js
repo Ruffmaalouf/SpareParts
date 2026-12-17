@@ -4,6 +4,8 @@ const ImagePicker = require("expo-image-picker");
 const { asRows, money, rowAmount, rowSubtitle, rowTitle, shortDateTime } = require("../core/formatters");
 const { EmptyState, Field, ListRow, Panel, PrimaryButton, ScreenHeader, ScreenScroll, SecondaryButton, StatusText } = require("../components/ui");
 const { BottomSheet, Card, PartListCard, SectionHeader, StatusPill, StickyActionBar, StickyActionBarSpacer } = require("../components/ui/index");
+const { MoreParts } = require("../components/parts/more-parts");
+const { usePartSearch } = require("../components/parts/use-part-search");
 const { useTheme } = require("../theme/theme-context");
 
 const { useCallback, useEffect, useMemo, useState } = React;
@@ -76,10 +78,13 @@ function splitEndpoints(endpoint) {
     .filter(Boolean);
 }
 
-function loadModuleRows(api, endpoint) {
-  const normalized = String(endpoint || "").split("?")[0].replace(/\/+$/, "");
-  return /^\/?api\/parts$/i.test(normalized) ? api.getAllPages(endpoint) : api.get(endpoint);
+// The parts list is too long to load whole, so its preview comes a page at a time.
+function isPartsList(endpoint) {
+  return /^\/?api\/parts$/i.test(String(endpoint || "").split("?")[0].replace(/\/+$/, ""));
 }
+
+const partsPerPage = 100;
+const allParts = {};
 
 function visualMatchTitle(match) {
   return [read(match, "internalCode"), read(match, "partName")].filter(Boolean).join(" - ") || `Part #${read(match, "partId")}`;
@@ -1492,18 +1497,22 @@ function ModuleScreen({ api, module, onNavigate }) {
   const previewEndpoint = module.previewEndpoint || module.endpoint;
   const canPreview = Boolean(previewEndpoint) && !module.commandOnly && !previewEndpoint.endsWith("/ask") && !previewEndpoint.endsWith("/resolve");
   const moduleTitle = t(`screens.${module.key}`, module.title);
-  const [rows, setRows] = useState([]);
+  const isParts = canPreview && isPartsList(previewEndpoint);
+  const partSearch = usePartSearch(api, allParts, { pageSize: partsPerPage, enabled: isParts });
+  const [loadedRows, setRows] = useState([]);
+  const rows = isParts ? partSearch.result.items : loadedRows;
+  const rowCount = isParts ? partSearch.result.totalCount : loadedRows.length;
   const [status, setStatus] = useState(canPreview ? "" : t("module.mappedCommand", "Mapped to a command endpoint."));
   const [isLoading, setIsLoading] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(-1);
 
   const load = useCallback(async () => {
-    if (!canPreview) return;
+    if (!canPreview || isParts) return;
     setIsLoading(true);
     setStatus(t("module.loading", "Loading {title}...", { title: moduleTitle.toLowerCase() }));
     try {
-      setRows(asRows(await loadModuleRows(api, previewEndpoint)));
+      setRows(asRows(await api.get(previewEndpoint)));
       setStatus(t("module.loaded", "{title} loaded.", { title: moduleTitle }));
     } catch (error) {
       setRows([]);
@@ -1511,7 +1520,7 @@ function ModuleScreen({ api, module, onNavigate }) {
     } finally {
       setIsLoading(false);
     }
-  }, [api, canPreview, moduleTitle, previewEndpoint, t]);
+  }, [api, canPreview, isParts, moduleTitle, previewEndpoint, t]);
 
   useEffect(() => {
     if (!canPreview) {
@@ -1562,12 +1571,15 @@ function ModuleScreen({ api, module, onNavigate }) {
     onPress: () => openRow(row, index)
   }), [openRow]);
 
+  const partStatus = partSearch.error || (partSearch.isSearching
+    ? t("module.loading", "Loading {title}...", { title: moduleTitle.toLowerCase() })
+    : t("module.loaded", "{title} loaded.", { title: moduleTitle }));
   const moduleListHeader = useMemo(() => el(View, { style: { paddingTop: 16, gap: 14 } },
-    el(ScreenHeader, { title: moduleTitle, actionTitle: canPreview ? t("common.refresh", "Refresh") : null, onAction: load, loading: isLoading }),
+    el(ScreenHeader, { title: moduleTitle, actionTitle: canPreview ? t("common.refresh", "Refresh") : null, onAction: isParts ? partSearch.refresh : load, loading: isLoading || (isParts && partSearch.isSearching) }),
     el(ModuleSummary, { module, moduleTitle, t }),
-    el(StatusText, { value: status }),
-    canPreview && el(SectionHeader, { title: t("module.preview", "Preview"), subtitle: `${rows.length}` })
-  ), [canPreview, isLoading, load, module, moduleTitle, rows.length, status, t]);
+    el(StatusText, { value: isParts ? partStatus : status }),
+    canPreview && el(SectionHeader, { title: t("module.preview", "Preview"), subtitle: rowCount.toLocaleString() })
+  ), [canPreview, isLoading, isParts, load, module, moduleTitle, partSearch.isSearching, partSearch.refresh, partStatus, rowCount, status, t]);
 
   const moduleListEmpty = useMemo(() => canPreview
     ? el(EmptyState, { text: t("module.noRows", "No {title} rows returned.", { title: moduleTitle.toLowerCase() }) })
@@ -1607,7 +1619,10 @@ function ModuleScreen({ api, module, onNavigate }) {
       renderItem: renderModuleRow,
       ListHeaderComponent: moduleListHeader,
       ListEmptyComponent: moduleListEmpty,
-      ListFooterComponent: StickyActionBarSpacer
+      ListFooterComponent: el(View, null,
+        isParts && el(MoreParts, { shown: rows.length, total: rowCount, onMore: partSearch.showMore }),
+        el(StickyActionBarSpacer)
+      )
     }),
     el(BottomSheet, {
       visible: Boolean(selectedRow),
