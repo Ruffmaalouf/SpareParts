@@ -56,8 +56,12 @@ app.Use(async (context, next) =>
 });
 
 app.UseDefaultFiles();
+var staticContentTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+staticContentTypes.Mappings[".glb"] = "model/gltf-binary";
+staticContentTypes.Mappings[".gltf"] = "model/gltf+json";
 app.UseStaticFiles(new StaticFileOptions
 {
+    ContentTypeProvider = staticContentTypes,
     OnPrepareResponse = context =>
     {
         context.Context.Response.Headers.CacheControl = "no-store, no-cache, max-age=0";

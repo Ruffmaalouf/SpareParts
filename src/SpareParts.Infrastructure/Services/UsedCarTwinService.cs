@@ -109,12 +109,39 @@ public sealed class UsedCarTwinService
                      p.Name,
                      p.InternalCode,
                      p.OEMNumber AS OemNumber,
+                     p.CategoryId,
+                     CategoryName = ISNULL(category.Name, N''),
                      p.Condition,
                      p.CreatedAt AS ListedAt,
-                     RemainingQuantity = ISNULL((SELECT SUM(CAST(st.Quantity AS DECIMAL(19, 4))) FROM dbo.Stock st WHERE st.PartId = p.Id), 0),
+                     RemainingQuantity = ISNULL(stock.Quantity, 0),
+                     ReservedQuantity = ISNULL(stock.ReservedQuantity, 0),
+                     AvailableQuantity = ISNULL(stock.Quantity - stock.ReservedQuantity, 0),
+                     p.SalePrice,
+                     MarketValue = COALESCE(NULLIF(p.EstimatedMarketPrice, 0), NULLIF(p.AveragePrice, 0), NULLIF(p.RecommendedPrice, 0), p.SalePrice),
+                     p.Currency,
+                     ImageUrl = CASE WHEN ISJSON(p.ImageUrls) = 1 THEN JSON_VALUE(p.ImageUrls, '$[0]') ELSE NULL END,
+                     storage.StorageLocation,
                      sale.SoldAt,
                      sale.SoldAmountBase
               FROM dbo.Parts p
+              LEFT JOIN dbo.Categories category ON category.Id = p.CategoryId
+              OUTER APPLY
+              (
+                  SELECT Quantity = SUM(CAST(ISNULL(st.Quantity, 0) AS DECIMAL(19, 4))),
+                         ReservedQuantity = SUM(CAST(ISNULL(st.ReservedQuantity, 0) AS DECIMAL(19, 4)))
+                  FROM dbo.Stock st
+                  WHERE st.PartId = p.Id
+              ) stock
+              OUTER APPLY
+              (
+                  SELECT TOP (1)
+                         StorageLocation = CONCAT(w.Name, CASE WHEN location.Code IS NULL THEN N'' ELSE CONCAT(N' / ', location.Code) END)
+                  FROM dbo.Stock st
+                  INNER JOIN dbo.Warehouses w ON w.Id = st.WarehouseId
+                  LEFT JOIN dbo.Locations location ON location.Id = st.LocationId
+                  WHERE st.PartId = p.Id
+                  ORDER BY CASE WHEN st.Quantity > 0 THEN 0 ELSE 1 END, st.Quantity DESC, st.Id
+              ) storage
               OUTER APPLY
               (
                   SELECT TOP (1)
@@ -138,13 +165,32 @@ public sealed class UsedCarTwinService
             Name = row.Name,
             InternalCode = row.InternalCode,
             OemNumber = row.OemNumber,
+            CategoryId = row.CategoryId,
+            CategoryName = row.CategoryName,
             Condition = ((SpareParts.Domain.Inventory.PartCondition)row.Condition).ToString(),
             ListedAt = row.ListedAt,
             RemainingQuantity = row.RemainingQuantity,
+            ReservedQuantity = row.ReservedQuantity,
+            AvailableQuantity = row.AvailableQuantity,
+            SalePrice = row.SalePrice,
+            MarketValue = row.MarketValue,
+            Currency = row.Currency,
+            ImageUrl = row.ImageUrl,
+            StorageLocation = row.StorageLocation,
+            TwinZone = UsedCarTwinZoneResolver.Resolve(row.Name, row.CategoryName),
+            TwinStatus = ResolveTwinStatus(row),
             IsSold = row.SoldAt.HasValue,
             SoldAt = row.SoldAt,
             SoldAmountBase = row.SoldAmountBase
         };
+
+    private static string ResolveTwinStatus(UsedCarTwinPartRow row)
+    {
+        if (row.SoldAt.HasValue) return "Sold";
+        if (row.AvailableQuantity > 0) return "Available";
+        if (row.ReservedQuantity > 0) return "Reserved";
+        return "Harvested";
+    }
 
     private static List<UsedCarStateEventDto> LoadStateEvents(System.Data.IDbConnection conn, int usedCarId)
         => conn.Query<UsedCarStateEventDto>(

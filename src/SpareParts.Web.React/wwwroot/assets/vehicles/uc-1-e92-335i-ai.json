@@ -1,0 +1,26 @@
+{
+  "vehicleId": 1,
+  "barcode": "UC-1",
+  "vehicle": "2010 BMW 335i (E92)",
+  "generator": "Tencent Hunyuan3D-2mv Turbo",
+  "generatedAt": "2026-08-25",
+  "sourceImageIds": [166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177],
+  "conditioningViews": {
+    "primary": 169,
+    "front": 170,
+    "back": 171,
+    "left": 166,
+    "right": 168
+  },
+  "mesh": {
+    "format": "glb",
+    "faces": 469542,
+    "vertices": 128462,
+    "textured": false
+  },
+  "limitations": [
+    "Unseen surfaces are inferred by the AI model.",
+    "The collision dent was smoothed by reconstruction and remains represented by inventory damage overlays.",
+    "The mesh is an exterior shell, not a scan of hidden engine, interior, or underbody components."
+  ]
+}

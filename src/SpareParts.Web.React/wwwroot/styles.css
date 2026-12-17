@@ -11516,6 +11516,360 @@ html[dir="rtl"] .report-hero-meta {
 .model3d-legend-sold { background: #35c46a; }
 .model3d-legend-remaining { background: #e0a830; }
 
+/* Component-aware vehicle digital twin */
+.twin-screen {
+  --twin-green: #52b76a;
+  --twin-amber: #d59b38;
+  --twin-blue: #4e9dcc;
+  --twin-red: #b73d48;
+  --twin-sold: #d66a45;
+  gap: 12px;
+}
+
+.twin-sync-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 42px;
+  border: 1px solid color-mix(in srgb, var(--line) 86%, transparent);
+  border-radius: var(--r2);
+  background: color-mix(in srgb, var(--surface) 96%, black);
+}
+
+.twin-sync-strip span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 14px;
+  color: var(--muted);
+  font-size: 12px;
+  border-right: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+}
+
+.twin-sync-strip span:last-child { border-right: 0; }
+.twin-sync-strip b { color: var(--twin-green); }
+
+.twin-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(238px, 286px) minmax(520px, 1fr) minmax(270px, 320px);
+  gap: 12px;
+  min-height: min(780px, calc(100vh - 210px));
+}
+
+.twin-panel,
+.twin-insight-card {
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--line) 86%, transparent);
+  border-radius: var(--r2);
+  background: color-mix(in srgb, var(--surface) 97%, black);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .18);
+}
+
+.twin-vehicle-rail {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 11px;
+  padding: 13px;
+  overflow: hidden;
+}
+
+.twin-vehicle-list {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 3px;
+}
+
+.twin-vehicle-card {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
+  border-radius: var(--r2);
+  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+  color: var(--text);
+  padding: 11px 12px;
+  text-align: left;
+  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+
+.twin-vehicle-card:hover { transform: translateX(2px); }
+.twin-vehicle-card:hover,
+.twin-vehicle-card.active {
+  border-color: color-mix(in srgb, var(--accent) 72%, var(--line));
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface-2));
+}
+
+.twin-vehicle-card span,
+.twin-vehicle-card small { color: var(--muted); font-size: 10px; }
+.twin-vehicle-card span { color: color-mix(in srgb, var(--accent) 84%, white); font-weight: 900; letter-spacing: .06em; }
+.twin-vehicle-card strong { font-size: 12px; line-height: 1.35; }
+
+.twin-stage {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 55% 45%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 40%),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 98%, black), color-mix(in srgb, var(--input) 78%, black));
+}
+
+.twin-stage-content { position: relative; min-height: 100%; }
+
+.twin-stage-heading {
+  position: absolute;
+  z-index: 4;
+  top: 16px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.twin-stage-heading span { color: var(--muted); font-size: 10px; font-weight: 900; letter-spacing: .1em; }
+.twin-stage-heading h3 { margin: 4px 0 0; font-size: 19px; }
+.twin-stage-badges { display: flex; align-items: center; gap: 8px; }
+.twin-stage-badges b,
+.twin-stage-badges span {
+  border: 1px solid color-mix(in srgb, var(--twin-green) 48%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--twin-green) 12%, var(--surface));
+  color: color-mix(in srgb, var(--twin-green) 88%, white);
+  padding: 5px 9px;
+  font-size: 10px;
+}
+
+.twin-stage-badges span { border-color: var(--line); background: var(--surface-2); color: var(--muted); }
+.twin-model-viewer { position: relative; min-height: 620px; }
+
+.twin-model-canvas {
+  height: 620px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+  background-size: 32px 32px;
+  cursor: grab;
+}
+
+.twin-model-canvas:active { cursor: grabbing; }
+
+.twin-viewer-tools {
+  position: absolute;
+  z-index: 5;
+  top: 76px;
+  left: 14px;
+  display: grid;
+  gap: 5px;
+}
+
+.twin-viewer-tools button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  color: var(--text);
+  font-size: 15px;
+  box-shadow: 0 5px 18px rgba(0,0,0,.22);
+}
+
+.twin-viewer-tools button:last-child { font-size: 9px; font-weight: 900; }
+.twin-viewer-hint { position: absolute; right: 15px; bottom: 11px; color: var(--muted); font-size: 10px; }
+.twin-ai-model-badge {
+  position: absolute;
+  left: 15px;
+  bottom: 10px;
+  z-index: 3;
+  padding: 5px 8px;
+  border: 1px solid rgba(102, 187, 119, 0.45);
+  border-radius: 4px;
+  background: rgba(10, 15, 12, 0.82);
+  color: #80d292;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+}
+.twin-ai-model-badge.loading { color: #d9b36c; border-color: rgba(217, 179, 108, 0.45); }
+.twin-ai-model-badge.fallback { color: #df7b70; border-color: rgba(223, 123, 112, 0.45); }
+
+.twin-part-inspector {
+  position: absolute;
+  z-index: 5;
+  left: 18px;
+  bottom: 56px;
+  display: grid;
+  grid-template-columns: 96px minmax(150px, 1fr);
+  width: min(460px, calc(100% - 36px));
+  border: 1px solid color-mix(in srgb, var(--twin-amber) 64%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .42);
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+}
+
+.twin-part-inspector.tone-available { border-color: color-mix(in srgb, var(--twin-green) 64%, var(--line)); }
+.twin-part-inspector.tone-damaged { border-color: color-mix(in srgb, var(--twin-red) 72%, var(--line)); }
+.twin-part-inspector > img,
+.twin-part-image-placeholder { width: 96px; height: 88px; object-fit: cover; background: var(--input); }
+.twin-part-image-placeholder { display: grid; place-items: center; color: var(--muted); font-size: 10px; font-weight: 900; letter-spacing: .12em; }
+.twin-part-inspector-copy { padding: 11px 12px 7px; }
+.twin-part-inspector-copy span { color: var(--twin-amber); font-size: 9px; font-weight: 900; letter-spacing: .08em; }
+.twin-part-inspector-copy h4 { margin: 4px 0; font-size: 15px; }
+.twin-part-inspector-copy p { margin: 0; color: var(--muted); font-size: 10px; }
+.twin-part-inspector dl { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); }
+.twin-part-inspector dl div { padding: 8px 10px; border-right: 1px solid var(--line); }
+.twin-part-inspector dl div:last-child { border-right: 0; }
+.twin-part-inspector dt { color: var(--muted); font-size: 8px; text-transform: uppercase; letter-spacing: .08em; }
+.twin-part-inspector dd { margin: 3px 0 0; font-size: 10px; font-weight: 800; overflow-wrap: anywhere; }
+
+.twin-stage-legend {
+  position: absolute;
+  z-index: 4;
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.twin-stage-legend span { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 9px; }
+.twin-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #6b7280; }
+.status-available { color: var(--twin-green) !important; }
+.status-harvested { color: var(--twin-amber) !important; }
+.status-reserved { color: var(--twin-blue) !important; }
+.status-sold { color: var(--twin-sold) !important; }
+.status-damaged { color: var(--twin-red) !important; }
+.twin-status-dot.status-available { background: var(--twin-green); }
+.twin-status-dot.status-harvested { background: var(--twin-amber); }
+.twin-status-dot.status-reserved { background: var(--twin-blue); }
+.twin-status-dot.status-sold { background: var(--twin-sold); }
+.twin-status-dot.status-damaged { background: var(--twin-red); }
+
+.twin-stage-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.twin-stage-summary .passport-admin-detail { min-height: 66px; }
+
+.twin-insights {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.twin-insights > h3 { margin: 2px 4px 4px; font-size: 14px; }
+.twin-insight-card { padding: 12px; }
+.twin-insight-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.twin-insight-card header strong { font-size: 12px; }
+.twin-insight-card header span { color: var(--muted); font-size: 10px; }
+.twin-progress-card { text-align: center; }
+.twin-progress-ring {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  margin: 6px auto 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, var(--surface) 55%, transparent 57%), conic-gradient(var(--twin-sold) var(--twin-progress), color-mix(in srgb, var(--line) 62%, transparent) 0);
+}
+.twin-progress-ring b { font-size: 24px; }
+.twin-progress-card small { color: var(--muted); font-size: 9px; }
+
+.twin-component-list { display: grid; gap: 3px; max-height: 278px; overflow: auto; }
+.twin-component-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  padding: 6px 7px;
+  text-align: left;
+}
+.twin-component-list button:hover,
+.twin-component-list button.active { border-color: var(--line); background: var(--surface-2); }
+.twin-component-list button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.twin-component-list button b { border: 1px solid currentColor; border-radius: 4px; padding: 2px 4px; font-size: 7px; letter-spacing: .05em; text-transform: uppercase; }
+
+.twin-market-metric { display: flex; justify-content: space-between; gap: 8px; margin-top: 9px; color: var(--muted); font-size: 10px; }
+.twin-market-metric b { color: var(--text); }
+.twin-market-bar { height: 6px; margin-top: 5px; border-radius: 999px; background: color-mix(in srgb, var(--line) 72%, transparent); overflow: hidden; }
+.twin-market-bar i { display: block; height: 100%; border-radius: inherit; background: var(--twin-green); }
+.twin-market-bar.sold i { background: var(--twin-sold); }
+.twin-status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.twin-status-grid div { display: flex; justify-content: space-between; gap: 8px; padding: 7px; border-radius: 5px; background: var(--surface-2); }
+.twin-status-grid span { color: var(--muted); font-size: 9px; }
+.twin-status-grid b { font-size: 11px; }
+
+.twin-operations-grid { display: grid; grid-template-columns: minmax(260px, .9fr) minmax(300px, 1.1fr) minmax(340px, 1fr); gap: 12px; }
+.twin-operations-grid > * { padding: 14px; }
+.twin-operations-grid h3 { margin: 0 0 12px; font-size: 14px; }
+.twin-photo-panel .spin-viewer-image { height: 220px; }
+.twin-timeline-panel .timeline { max-height: 280px; overflow: auto; }
+.twin-event-form { align-content: start; }
+.twin-event-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.twin-event-fields label { display: grid; gap: 5px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.twin-event-fields label.wide { grid-column: 1 / -1; }
+.twin-event-form > button { margin-top: 10px; width: 100%; }
+
+@media (max-width: 1450px) {
+  .twin-workspace-grid { grid-template-columns: minmax(220px, 260px) minmax(480px, 1fr) minmax(250px, 285px); }
+  .twin-model-canvas { height: 560px; }
+  .twin-model-viewer { min-height: 560px; }
+}
+
+@media (max-width: 1180px) {
+  .twin-workspace-grid { grid-template-columns: 240px minmax(0, 1fr); }
+  .twin-insights { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .twin-insights > h3 { grid-column: 1 / -1; }
+  .twin-operations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .twin-event-form { grid-column: 1 / -1; }
+}
+
+@media (max-width: 820px) {
+  .twin-sync-strip,
+  .twin-workspace-grid,
+  .twin-operations-grid { grid-template-columns: 1fr; }
+  .twin-sync-strip span { border-right: 0; border-bottom: 1px solid var(--line); }
+  .twin-vehicle-list { max-height: 260px; }
+  .twin-insights { grid-column: auto; grid-template-columns: 1fr 1fr; }
+  .twin-model-canvas { height: 520px; }
+  .twin-model-viewer { min-height: 520px; }
+  .twin-stage-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .twin-insights { grid-template-columns: 1fr; }
+  .twin-part-inspector { grid-template-columns: 72px minmax(0, 1fr); }
+  .twin-part-inspector > img,
+  .twin-part-image-placeholder { width: 72px; }
+  .twin-part-inspector dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .twin-stage-badges { display: none; }
+  .twin-stage-legend { gap: 7px; flex-wrap: wrap; }
+  .twin-stage-summary,
+  .twin-event-fields { grid-template-columns: 1fr; }
+}
+
 .passport-admin-detail,
 .passport-admin-readiness,
 .passport-admin-link-field {
