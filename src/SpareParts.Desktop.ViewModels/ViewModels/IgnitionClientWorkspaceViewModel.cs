@@ -3,6 +3,7 @@ using SpareParts.Desktop.Wpf.Helpers;
 using SpareParts.Domain.Inventory;
 using SpareParts.Domain.Sales;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -240,16 +241,35 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             }
         }
 
-        public async Task SearchAsync()
+        /// <summary>Fills the list when the screen opens, like the website does. A list that is already there stays.</summary>
+        public Task OpenAsync() => HasSearchResults ? Task.CompletedTask : LoadListAsync();
+
+        private Task LoadListAsync() => FillListAsync(
+            () => _api.GetFirstClientsAsync(),
+            count => count == 0 ? "No clients yet." : $"{count:N0} client(s) loaded.");
+
+        public Task SearchAsync()
         {
             var query = SearchText?.Trim() ?? string.Empty;
+            if (query.Length == 0)
+            {
+                return LoadListAsync();
+            }
+
             if (query.Length < 2)
             {
                 Status = "Type at least 2 characters to search clients.";
                 StatusBrush = Brushes.LightGray;
-                return;
+                return Task.CompletedTask;
             }
 
+            return FillListAsync(
+                () => _api.SearchClientsAsync(query),
+                count => count == 0 ? $"No clients matched \"{query}\"." : $"{count:N0} client(s) matched \"{query}\".");
+        }
+
+        private async Task FillListAsync(Func<Task<List<IgnitionClientSearchResultDto>>> load, Func<int, string> describe)
+        {
             if (IsSearching)
             {
                 return;
@@ -258,16 +278,14 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             IsSearching = true;
             try
             {
-                var results = await _api.SearchClientsAsync(query);
+                var results = await load();
                 SearchResults.Clear();
                 foreach (var result in results)
                 {
                     SearchResults.Add(result);
                 }
 
-                Status = results.Count == 0
-                    ? $"No clients matched \"{query}\"."
-                    : $"{results.Count:N0} client(s) matched \"{query}\".";
+                Status = describe(results.Count);
                 StatusBrush = Brushes.LightGray;
                 OnPropertyChanged(nameof(HasSearchResults));
             }

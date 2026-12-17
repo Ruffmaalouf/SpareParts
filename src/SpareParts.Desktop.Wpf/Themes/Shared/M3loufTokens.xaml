@@ -2,8 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--
         M3LOUF "carbon" look from the shop card: carbon weave, brushed chrome, German tricolour, red.
-        Merged only by the screens that use it (the sale screen), so the app themes stay as they are.
-        Same values as the website's css/m3louf/parts.css.
+        The app theme (Themes/M3loufTheme.xaml) builds on these, so every screen has them.
+        Same values as the website's css/m3louf files.
     -->
 
     <!-- The app theme gives every plain TextBlock a fixed colour; here text takes the colour of the button it sits in. -->
@@ -88,11 +88,12 @@
         </DrawingBrush.Drawing>
     </DrawingBrush>
 
-    <!-- Type. Each family falls back to a face every Windows 10/11 machine has. -->
-    <FontFamily x:Key="M3FontDisplay">Saira, Bahnschrift, Segoe UI</FontFamily>
-    <FontFamily x:Key="M3FontNumber">Barlow Condensed, Bahnschrift, Segoe UI</FontFamily>
-    <FontFamily x:Key="M3FontBody">Barlow, Segoe UI</FontFamily>
-    <FontFamily x:Key="M3FontMono">JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
+    <!-- Type: the website's fonts, packed in Assets/Fonts. Each falls back to a face every Windows 10/11 machine has. -->
+    <FontFamily x:Key="M3FontTitle">/SpareParts.Desktop.Wpf;component/Assets/Fonts/#Saira Expanded, Bahnschrift, Segoe UI</FontFamily>
+    <FontFamily x:Key="M3FontDisplay">/SpareParts.Desktop.Wpf;component/Assets/Fonts/#Saira SemiExpanded, Bahnschrift, Segoe UI</FontFamily>
+    <FontFamily x:Key="M3FontNumber">/SpareParts.Desktop.Wpf;component/Assets/Fonts/#Barlow, Bahnschrift, Segoe UI</FontFamily>
+    <FontFamily x:Key="M3FontBody">/SpareParts.Desktop.Wpf;component/Assets/Fonts/#Barlow, Segoe UI</FontFamily>
+    <FontFamily x:Key="M3FontMono">/SpareParts.Desktop.Wpf;component/Assets/Fonts/#JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
 
     <!-- Line icons (24 x 24 grid) -->
     <Geometry x:Key="M3IconSearch">M 17.5,11 A 6.5,6.5 0 1 1 4.5,11 A 6.5,6.5 0 0 1 17.5,11 Z M 20,20 L 15.8,15.8</Geometry>

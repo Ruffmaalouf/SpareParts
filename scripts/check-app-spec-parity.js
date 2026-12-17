@@ -125,6 +125,8 @@ function hasSymbol(source, symbol) {
 function evaluateWpfCoverage(context) {
   const directMappings = {
     dashboard: ["HomePage"],
+    "ignition-dashboard": ["CommandCenter"],
+    "client-workspace": ["Clients"],
     invoices: ["Pos"],
     "sales-returns": ["SalesReturns"],
     parts: ["StockManagement"],
@@ -225,8 +227,8 @@ function evaluateWpfCoverage(context) {
     ],
     settings: [
       {
-        file: "src/SpareParts.Desktop.Wpf/Windows/MainWindow.xaml.cs",
-        token: "ThemeMenuItem_Click"
+        file: "src/SpareParts.Desktop.ViewModels/Shell/ShellViewModel.cs",
+        token: "Settings"
       }
     ]
   };
@@ -337,7 +339,7 @@ async function main() {
       "src/SpareParts.Desktop.ViewModels/Management/CustomerManagementViewModel.cs": read("src/SpareParts.Desktop.ViewModels/Management/CustomerManagementViewModel.cs"),
       "src/SpareParts.Desktop.ViewModels/Management/SupplierManagementViewModel.cs": read("src/SpareParts.Desktop.ViewModels/Management/SupplierManagementViewModel.cs"),
       "src/SpareParts.Desktop.Wpf/Windows/MainWindow.xaml": wpfXamlSource,
-      "src/SpareParts.Desktop.Wpf/Windows/MainWindow.xaml.cs": read("src/SpareParts.Desktop.Wpf/Windows/MainWindow.xaml.cs"),
+      "src/SpareParts.Desktop.ViewModels/Shell/ShellViewModel.cs": read("src/SpareParts.Desktop.ViewModels/Shell/ShellViewModel.cs"),
       "src/SpareParts.Desktop.Wpf/Windows/LoginWindow.xaml.cs": read("src/SpareParts.Desktop.Wpf/Windows/LoginWindow.xaml.cs")
     }
   };

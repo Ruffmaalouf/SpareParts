@@ -1,0 +1,21 @@
+<UserControl x:Class="SpareParts.Desktop.Wpf.ShellToast"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m3="clr-namespace:SpareParts.Desktop.Wpf;assembly=SpareParts.Desktop.Controls"
+             HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="400" Visibility="Collapsed">
+    <!-- The newest app message for a few seconds, bottom right, as on the website. DataContext: a StatusMessage. -->
+    <m3:CutBorder Cut="14" Background="#FA141416" BorderBrush="{StaticResource M3Line3}" BorderThickness="1" Padding="0" ClipContent="True">
+        <DockPanel>
+            <Rectangle DockPanel.Dock="Left" Width="3">
+                <Rectangle.Style>
+                    <Style TargetType="Rectangle">
+                        <Setter Property="Fill" Value="{StaticResource M3Red}"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding IsSuccess}" Value="True"><Setter Property="Fill" Value="{StaticResource M3Ok}"/></DataTrigger></Style.Triggers>
+                    </Style>
+                </Rectangle.Style>
+            </Rectangle>
+            <Button DockPanel.Dock="Right" Style="{StaticResource M3IconButton}" Width="28" Height="28" m3:M3.Icon="close" Margin="10 13 14 13" VerticalAlignment="Center" ToolTip="Hide" AutomationProperties.Name="Hide this message" Click="HideButton_Click"/>
+            <TextBlock Text="{Binding Text}" FontSize="13.5" FontWeight="Medium" TextWrapping="Wrap" MaxHeight="76" TextTrimming="CharacterEllipsis" Margin="16 14 0 14" VerticalAlignment="Center"/>
+        </DockPanel>
+    </m3:CutBorder>
+</UserControl>

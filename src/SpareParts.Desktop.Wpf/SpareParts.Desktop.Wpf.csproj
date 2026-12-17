@@ -68,6 +68,8 @@
     <Resource Include="Assets\Logos\toyota.png" />
     <Resource Include="Assets\Logos\volkswagen.png" />
     <Resource Include="Assets\MaaloufLogo.png" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <Resource Include="Assets\M3louf\*.*" />
   </ItemGroup>
 
 </Project>

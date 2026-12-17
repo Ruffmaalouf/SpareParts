@@ -74,6 +74,8 @@ namespace SpareParts.Desktop.Wpf
         Kareem,
         ArFinder,
         PriceReport,
-        ApiPlatform
+        ApiPlatform,
+        CommandCenter,
+        Clients
     }
 }

@@ -44,7 +44,7 @@ namespace SpareParts.Desktop.Wpf
         public bool IsIdle => !_isLoading;
 
         private string _statusDot = "●";
-        private string _statusText = "Connecting to API…";
+        private string _statusText = "Connecting to the server…";
         private string _serviceStatusText = string.Empty;
         private Brush _statusBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0x9E, 0x9E, 0xA5));
 
@@ -90,7 +90,7 @@ namespace SpareParts.Desktop.Wpf
             LoginCommand = new RelayCommand(pwd => ExecuteLoginAsync(pwd as string ?? string.Empty));
             CheckApiAsync().SafeFireAndForget(ex =>
             {
-                StatusText = "Unable to check service endpoints.";
+                StatusText = "Cannot check the server.";
                 StatusBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0xE5, 0x39, 0x35));
                 ServiceStatusText = $"Health-check failed: {ex.Message}";
             });
@@ -169,7 +169,7 @@ namespace SpareParts.Desktop.Wpf
         // ── Ping API health indicator ─────────────────────────────────────────
         private async Task CheckApiAsync()
         {
-            StatusText = "Checking service endpoints…";
+            StatusText = "Connecting to the server…";
             StatusBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0x9E, 0x9E, 0xA5));
             ServiceStatusText = string.Empty;
 
@@ -181,12 +181,14 @@ namespace SpareParts.Desktop.Wpf
 
             if (onlineCount == statuses.Count)
             {
-                StatusText = "All API endpoints are online";
-                StatusBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0x4C, 0xAF, 0x50)); // green
+                StatusText = "Connected to the server";
+                StatusBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0x46, 0xD0, 0x8A)); // green
             }
             else
             {
-                StatusText = $"{onlineCount}/{statuses.Count} API endpoints online";
+                StatusText = onlineCount == 0
+                    ? "Cannot reach the server"
+                    : $"Connected, but {statuses.Count - onlineCount} of {statuses.Count} services are not answering";
                 StatusBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0xE5, 0x39, 0x35)); // red
             }
         }
