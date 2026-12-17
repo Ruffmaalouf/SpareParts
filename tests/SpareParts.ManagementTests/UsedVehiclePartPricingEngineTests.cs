@@ -87,4 +87,65 @@ public sealed class UsedVehiclePartPricingEngineTests
         Assert.Equal(1200m, row.WholesalePrice);
         Assert.Equal(1200m, row.RecommendedPrice);
     }
+
+    [Fact]
+    public void Calculate_never_charges_the_whole_car_to_the_first_priced_part()
+    {
+        var result = UsedVehiclePartPricingEngine.Calculate(
+            vehicleTotalCost: 3953.45m,
+            expectedSellThroughRate: 0.80m,
+            parts:
+            [
+                new UsedVehiclePartPricingInput(1, null, null, 200m),
+                new UsedVehiclePartPricingInput(2, null, null, 0m),
+                new UsedVehiclePartPricingInput(3, null, null, 0m)
+            ]);
+
+        var priced = Assert.Single(result.Rows, row => row.PartId == 1);
+        var unpriced = Assert.Single(result.Rows, row => row.PartId == 2);
+
+        Assert.Equal(200m, priced.AllocatedCost);
+        Assert.Equal(200m, priced.MinimumSellPrice);
+        Assert.Equal(200m, priced.FastSalePrice);
+        Assert.Equal(200m, priced.WholesalePrice);
+        Assert.Equal(200m, priced.RecommendedPrice);
+        Assert.Equal("Allocated", priced.PricingStatus);
+        Assert.Equal(0m, unpriced.AllocatedCost);
+        Assert.Equal(0m, unpriced.RecommendedPrice);
+        Assert.Equal("NeedsExpectedPrice", unpriced.PricingStatus);
+    }
+
+    [Fact]
+    public void Calculate_shares_the_full_cost_once_priced_parts_cover_the_vehicle()
+    {
+        var result = UsedVehiclePartPricingEngine.Calculate(
+            vehicleTotalCost: 1000m,
+            expectedSellThroughRate: 1m,
+            parts:
+            [
+                new UsedVehiclePartPricingInput(1, null, null, 1500m),
+                new UsedVehiclePartPricingInput(2, null, null, 500m),
+                new UsedVehiclePartPricingInput(3, null, null, 0m)
+            ]);
+
+        Assert.Equal(750m, Assert.Single(result.Rows, row => row.PartId == 1).AllocatedCost);
+        Assert.Equal(250m, Assert.Single(result.Rows, row => row.PartId == 2).AllocatedCost);
+        Assert.Equal(1000m, result.Rows.Sum(row => row.AllocatedCost));
+    }
+
+    [Fact]
+    public void Calculate_caps_cost_in_the_part_currency_while_parts_are_unpriced()
+    {
+        var usdToLbp = 89500m;
+        var result = UsedVehiclePartPricingEngine.Calculate(
+            vehicleTotalCost: 4000m * usdToLbp,
+            expectedSellThroughRate: 1m,
+            parts:
+            [
+                new UsedVehiclePartPricingInput(1, null, null, 200m, usdToLbp),
+                new UsedVehiclePartPricingInput(2, null, null, 0m, usdToLbp)
+            ]);
+
+        Assert.Equal(200m, Assert.Single(result.Rows, row => row.PartId == 1).AllocatedCost);
+    }
 }

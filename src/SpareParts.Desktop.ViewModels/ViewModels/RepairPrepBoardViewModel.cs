@@ -16,6 +16,9 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 {
     public sealed class RepairPrepBoardViewModel : INotifyPropertyChanged
     {
+        private const int LinkedPartsPageSize = 50;
+
+        private readonly IPartsApiClient _partsApi;
         private readonly ICrudApiClient _crudApi;
         private RepairPrepCarRow? _selectedCar;
         private string _filterText = string.Empty;
@@ -25,9 +28,16 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         private string _newTaskTitle = string.Empty;
         private decimal _newTaskCost;
 
-        public RepairPrepBoardViewModel(ICrudApiClient crudApi)
+        public RepairPrepBoardViewModel(IPartsApiClient partsApi, ICrudApiClient crudApi)
         {
+            _partsApi = partsApi;
             _crudApi = crudApi;
+            LinkedPartList = new PartPageList(
+                partsApi.SearchPartsAsync,
+                () => new PartSearchRequest { UsedCarId = SelectedCar?.Id, Sort = PartSearchSort.Code },
+                LinkedPartsPageSize,
+                HandleBackgroundException);
+            LinkedPartList.PageApplied += ShowLinkedParts;
             LoadCommand = new RelayCommand(_ => LoadAsync().SafeFireAndForget(HandleBackgroundException));
             RefreshCommand = LoadCommand;
             MoveSelectedToStatusCommand = new RelayCommand(MoveSelectedToStatus);
@@ -46,6 +56,10 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public ObservableCollection<RepairPrepCarRow> Cars { get; } = new();
         public ObservableCollection<RepairPrepTaskRow> SelectedTasks { get; } = new();
         public ObservableCollection<RepairPrepLinkedPartRow> SelectedLinkedParts { get; } = new();
+
+        /// <summary>The parts of the selected car, one page at a time.</summary>
+        public PartPageList LinkedPartList { get; }
+
         public ObservableCollection<MetricTile> MetricTiles { get; } = new();
 
         public ICommand LoadCommand { get; }
@@ -194,15 +208,12 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             try
             {
                 var carsTask = _crudApi.GetAllAsync<UsedCarDto>("/api/usedcars");
-                var partsTask = _crudApi.GetAllAsync<PartDto>("/api/parts?page=1&pageSize=5000");
-                await Task.WhenAll(carsTask, partsTask);
+                var partsByCarTask = _partsApi.GetPartsByCarAsync();
+                await Task.WhenAll(carsTask, partsByCarTask);
 
-                var partsByCar = partsTask.Result
-                    .Where(part => part.UsedCarId.HasValue)
-                    .GroupBy(part => part.UsedCarId!.Value)
-                    .ToDictionary(group => group.Key, group => group.ToList());
+                var partCounts = partsByCarTask.Result.Cars.ToDictionary(car => car.UsedCarId, car => car.PartCount);
                 var rows = carsTask.Result
-                    .Select(car => RepairPrepCarRow.From(car, partsByCar.TryGetValue(car.Id, out var parts) ? parts : new List<PartDto>()))
+                    .Select(car => RepairPrepCarRow.From(car, partCounts.GetValueOrDefault(car.Id)))
                     .OrderBy(row => row.StatusSortOrder)
                     .ThenByDescending(row => row.FullCost)
                     .ToList();
@@ -316,7 +327,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         private void RefreshSelectedDetails()
         {
             SelectedTasks.Clear();
-            SelectedLinkedParts.Clear();
+            LinkedPartList.Clear();
 
             if (SelectedCar == null)
             {
@@ -329,9 +340,22 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 SelectedTasks.Add(task);
             }
 
-            foreach (var part in SelectedCar.LinkedParts)
+            if (SelectedCar.LinkedPartCount > 0)
             {
-                SelectedLinkedParts.Add(part);
+                LinkedPartList.LoadAsync().SafeFireAndForget(HandleBackgroundException);
+            }
+        }
+
+        private void ShowLinkedParts(IReadOnlyList<PartSearchItemDto> parts, bool isFirstPage)
+        {
+            if (isFirstPage)
+            {
+                SelectedLinkedParts.Clear();
+            }
+
+            foreach (var part in parts)
+            {
+                SelectedLinkedParts.Add(RepairPrepLinkedPartRow.From(part));
             }
         }
 

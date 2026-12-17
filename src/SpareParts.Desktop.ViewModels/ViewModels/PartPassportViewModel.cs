@@ -17,8 +17,10 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 {
     public sealed class PartPassportViewModel : INotifyPropertyChanged
     {
+        private const int VisiblePartCount = 120;
+
+        private readonly PartPageList _parts;
         private readonly IPartsApiClient _partsApi;
-        private readonly List<PartDto> _allParts = new();
         private string _filterText = string.Empty;
         private string _status = "Open Part Passport to choose an inventory part.";
         private Brush _statusBrush = Brushes.LightGray;
@@ -28,6 +30,12 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public PartPassportViewModel(IPartsApiClient partsApi)
         {
             _partsApi = partsApi;
+            _parts = new PartPageList(
+                partsApi.SearchPartsAsync,
+                () => new PartSearchRequest { Q = PartPageList.ToQuery(FilterText) },
+                VisiblePartCount,
+                ex => SetStatus($"Could not search passport inventory: {ex.Message}", Brushes.IndianRed));
+            _parts.PageApplied += (_, _) => SelectedPart = _parts.Find(SelectedPart?.Id) ?? SelectedPart;
             RefreshCommand = new RelayCommand(_ => LoadAsync().SafeFireAndForget(HandleBackgroundException));
             CopyLinkCommand = new RelayCommand(_ => CopyLink());
             OpenPublicCardCommand = new RelayCommand(_ => OpenPublicCard());
@@ -36,7 +44,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
-        public ObservableCollection<PartDto> VisibleParts { get; } = new();
+        public ObservableCollection<PartSearchItemDto> VisibleParts => _parts.Items;
 
         public ICommand RefreshCommand { get; }
         public ICommand CopyLinkCommand { get; }
@@ -53,7 +61,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                     return;
                 }
 
-                ApplyFilter();
+                _parts.LoadSoon();
             }
         }
 
@@ -80,7 +88,8 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             get => _selectedPart;
             set
             {
-                if (!SetField(ref _selectedPart, value))
+                // The list drops its selection while its rows are swapped; the chosen part stays.
+                if ((value == null && _parts.IsApplying) || !SetField(ref _selectedPart, value))
                 {
                     return;
                 }
@@ -116,12 +125,18 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
             try
             {
-                var parts = await _partsApi.GetPartsAsync();
-                _allParts.Clear();
-                _allParts.AddRange(parts);
-                ApplyFilter();
-                SelectedPart = _allParts.FirstOrDefault(part => part.UsedCarId.HasValue && !string.IsNullOrWhiteSpace(part.OEMNumber))
-                    ?? _allParts.FirstOrDefault();
+                var donorPartsTask = _partsApi.SearchPartsAsync(new PartSearchRequest
+                {
+                    Status = PartSearchStatus.Donor,
+                    PageSize = VisiblePartCount
+                });
+                await Task.WhenAll(donorPartsTask, _parts.LoadAsync());
+
+                var donorParts = donorPartsTask.Result.Items;
+                var suggested = donorParts.FirstOrDefault(part => !string.IsNullOrWhiteSpace(part.OEMNumber))
+                    ?? donorParts.FirstOrDefault()
+                    ?? VisibleParts.FirstOrDefault();
+                SelectedPart = suggested == null ? null : _parts.Find(suggested.Id) ?? suggested;
                 SetStatus(
                     SelectedPart == null
                         ? "No inventory parts are available for a passport yet."
@@ -130,33 +145,13 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             }
             catch (Exception ex)
             {
-                _allParts.Clear();
-                VisibleParts.Clear();
+                _parts.Clear();
                 SelectedPart = null;
                 SetStatus($"Could not load passport inventory: {ex.Message}", Brushes.IndianRed);
             }
             finally
             {
                 IsLoading = false;
-            }
-        }
-
-        private void ApplyFilter()
-        {
-            var query = FilterText.Trim();
-            var filtered = _allParts
-                .Where(part => string.IsNullOrWhiteSpace(query) ||
-                    Contains(part.InternalCode, query) ||
-                    Contains(part.Name, query) ||
-                    Contains(part.OEMNumber, query) ||
-                    Contains(part.Barcode, query))
-                .Take(120)
-                .ToArray();
-
-            VisibleParts.Clear();
-            foreach (var part in filtered)
-            {
-                VisibleParts.Add(part);
             }
         }
 
@@ -247,9 +242,6 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
             return slug.Trim('-') is { Length: > 0 } trimmed ? trimmed : "part";
         }
-
-        private static bool Contains(string? value, string query)
-            => value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true;
 
         private static string TextOrFallback(string? value, string fallback)
             => string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();

@@ -1,6 +1,7 @@
 import { React, h, useCallback, useEffect, useMemo, useState } from "../core/react-runtime.js";
 import { asRows, dateTime } from "../core/formatters.js";
 import { DataTable, PageHeader, StatusLine } from "../components/shared.js";
+import { PartPicker } from "../components/parts/part-picker.js";
 
 const statusOptions = ["Active", "Open", "Contacted", "Reserved", "Fulfilled", "Cancelled"];
 const reservationActionOptions = [
@@ -25,7 +26,7 @@ function createEmptyForm() {
     customerId: "",
     customerName: "",
     customerPhone: "",
-    partId: "",
+    part: null,
     requestedPartName: "",
     requestedOemNumber: "",
     vehicleDetails: "",
@@ -77,7 +78,6 @@ function matchesRequest(request, query) {
 
 export function PartRequestsView({ api }) {
   const [requests, setRequests] = useState([]);
-  const [parts, setParts] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [form, setForm] = useState(() => createEmptyForm());
   const [search, setSearch] = useState("");
@@ -91,13 +91,11 @@ export function PartRequestsView({ api }) {
     setStatus("Loading part requests...");
     try {
       const statusQuery = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
-      const [nextRequests, nextParts, nextCustomers] = await Promise.all([
+      const [nextRequests, nextCustomers] = await Promise.all([
         api.get(`/api/partrequests${statusQuery}`),
-        api.list("/api/parts"),
         api.get("/api/customers?page=1&pageSize=5000")
       ]);
       setRequests(asRows(nextRequests));
-      setParts(asRows(nextParts));
       setCustomers(asRows(nextCustomers));
       setStatus("Part requests loaded.");
     } catch (error) {
@@ -145,15 +143,14 @@ export function PartRequestsView({ api }) {
     }));
   }, [customers]);
 
-  const choosePart = useCallback((partId) => {
-    const part = parts.find((item) => String(item.id) === String(partId));
+  const choosePart = useCallback((part) => {
     setForm((current) => ({
       ...current,
-      partId,
+      part,
       requestedPartName: part?.name || current.requestedPartName,
       requestedOemNumber: part?.oemNumber || current.requestedOemNumber
     }));
-  }, [parts]);
+  }, []);
 
   const buildReservationPayload = useCallback((quantity, expirationAction) => {
     let expiresAt = new Date(form.reservationExpiresAt || toLocalDateTimeInputValue(defaultReservationDeadline()));
@@ -174,7 +171,7 @@ export function PartRequestsView({ api }) {
       return;
     }
 
-    if (form.reserveOnCreate && !form.partId) {
+    if (form.reserveOnCreate && !form.part) {
       setStatus("Match a catalog part before starting a reservation clock.");
       return;
     }
@@ -183,7 +180,7 @@ export function PartRequestsView({ api }) {
     setStatus("Saving part request...");
     try {
       const requestId = await api.post("/api/partrequests", {
-        partId: form.partId ? Number(form.partId) : null,
+        partId: form.part?.id ?? null,
         customerId: form.customerId ? Number(form.customerId) : null,
         customerName: form.customerName.trim(),
         customerPhone: form.customerPhone.trim() || null,
@@ -313,12 +310,9 @@ export function PartRequestsView({ api }) {
             h("span", null, "Phone"),
             h("input", { value: form.customerPhone, onChange: (event) => setField("customerPhone", event.target.value) })
           ),
-          h("label", null,
+          h("div", { className: "m3p-picker-field" },
             h("span", null, "Matched catalog part"),
-            h("select", { value: form.partId, onChange: (event) => choosePart(event.target.value) },
-              h("option", { value: "" }, "No exact match yet"),
-              parts.map((part) => h("option", { key: part.id, value: part.id }, `${part.internalCode} - ${part.name}`))
-            )
+            h(PartPicker, { api, part: form.part, onSelect: choosePart, label: "Matched catalog part", placeholder: "No exact match yet" })
           ),
           h("label", null,
             h("span", null, "Requested part"),

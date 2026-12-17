@@ -477,6 +477,7 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <DockPanel Grid.Row="0" Margin="0 0 0 14">
                                     <StackPanel DockPanel.Dock="Left">
@@ -588,7 +589,7 @@
                                         <DataGridTextColumn Header="ID"       Binding="{Binding Id, Mode=OneWay}"                               Width="50"/>
                                         <DataGridTextColumn Header="Code"     Binding="{Binding InternalCode, Mode=OneWay}"                     Width="100"/>
                                         <DataGridTextColumn Header="Barcode"  Binding="{Binding Barcode, Mode=OneWay}"                          Width="120"/>
-                                        <DataGridTextColumn Header="Name"     Binding="{Binding Name, Mode=OneWay}"                             Width="*"/>
+                                        <DataGridTextColumn Header="Name"     Binding="{Binding Name, Mode=OneWay}"                             Width="*" MinWidth="240"/>
                                         <DataGridTextColumn Header="Condition" Binding="{Binding Condition, Mode=OneWay}"                        Width="90"/>
                                         <DataGridTextColumn Header="Avail"    Binding="{Binding AvailableQuantity, Mode=OneWay}"                 Width="70"/>
                                         <DataGridTextColumn Header="Reserved" Binding="{Binding ReservedQuantity, Mode=OneWay}"                  Width="85"/>
@@ -607,6 +608,7 @@
                                         <DataGridTextColumn Header="Min Stock" Binding="{Binding MinStock, Mode=OneWay}"                        Width="80"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
+                                <local:MorePartsBar Grid.Row="5" DataContext="{Binding PartList}"/>
                             </Grid>
                         </Border>
                     </Grid>
@@ -658,11 +660,13 @@
                                     <TextBox Text="{Binding NewRequestCustomerPhone, UpdateSourceTrigger=PropertyChanged}" Margin="0 0 0 10"/>
 
                                     <TextBlock Text="Matched Catalog Part" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0 4 0 4"/>
+                                    <TextBox Text="{Binding PartSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Type a part name, number, or code to find it, then choose it below"
+                                             Margin="0 0 0 6"/>
                                     <ComboBox ItemsSource="{Binding Parts}"
                                               Style="{StaticResource ManagementComboBoxStyle}"
                                               DisplayMemberPath="Name"
-                                              SelectedValuePath="Id"
-                                              SelectedValue="{Binding NewRequestPartId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              SelectedItem="{Binding MatchedPart, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                               IsTextSearchEnabled="True"/>
                                     <TextBlock Text="Requested Part *" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0 0 0 4"/>
                                     <TextBox Text="{Binding NewRequestPartName, UpdateSourceTrigger=PropertyChanged}" Margin="0 0 0 10"/>

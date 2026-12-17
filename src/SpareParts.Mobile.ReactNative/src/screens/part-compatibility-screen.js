@@ -3,6 +3,9 @@ const { Pressable, ScrollView, Text, View } = require("react-native");
 const { Circle, G, Path, Svg, Text: SvgText } = require("react-native-svg");
 const { money } = require("../core/formatters");
 const { Field, ListRow, Panel, ScreenHeader, ScreenScroll, StatusText } = require("../components/ui");
+const { MoreParts } = require("../components/parts/more-parts");
+const { findParts, firstPart } = require("../components/parts/part-lookup");
+const { usePartSearch } = require("../components/parts/use-part-search");
 const { useTheme } = require("../theme/theme-context");
 
 const { useCallback, useEffect, useMemo, useState } = React;
@@ -341,14 +344,18 @@ function Metric({ label, value }) {
   );
 }
 
+const partsPerPage = 100;
+const noParts = [];
+
 function PartCompatibilityScreen({ api }) {
   const { styles, t } = useTheme();
-  const [parts, setParts] = useState([]);
+  const [related, setRelated] = useState({ partId: "", parts: [] });
   const [cars, setCars] = useState([]);
   const [search, setSearch] = useState("");
   const [selectedPartId, setSelectedPartId] = useState("");
   const [status, setStatus] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
 
   const carsById = useMemo(() => {
     const map = new Map();
@@ -356,56 +363,34 @@ function PartCompatibilityScreen({ api }) {
     return map;
   }, [cars]);
 
+  const partFilters = useMemo(() => ({ q: search.trim().slice(0, 100), wide: true }), [search]);
+  const { result, isSearching, error: searchError, showMore, refresh } = usePartSearch(api, partFilters, { pageSize: partsPerPage });
+  const relatedParts = related.partId === String(selectedPartId) ? related.parts : noParts;
+
   const selectedPart = useMemo(
-    () => parts.find((part) => String(itemId(part)) === String(selectedPartId)) || null,
-    [parts, selectedPartId]
+    () => [...relatedParts, ...result.items].find((part) => String(itemId(part)) === String(selectedPartId)) || null,
+    [relatedParts, result.items, selectedPartId]
   );
 
   const compatibility = useMemo(
-    () => buildCompatibility(selectedPart, parts, carsById),
-    [carsById, parts, selectedPart]
+    () => buildCompatibility(selectedPart, relatedParts, carsById),
+    [carsById, relatedParts, selectedPart]
   );
-
-  const visibleParts = useMemo(() => {
-    const query = normalizeText(search);
-    if (!query) return parts;
-    return parts.filter((part) => {
-      const car = carsById.get(String(read(part, "usedCarId") || ""));
-      const haystack = normalizeText([
-        read(part, "internalCode"),
-        read(part, "barcode"),
-        read(part, "name"),
-        read(part, "oemNumber"),
-        read(part, "notes"),
-        car ? carTitle(car) : ""
-      ].join(" "));
-      return haystack.includes(query);
-    });
-  }, [carsById, parts, search]);
 
   const load = useCallback(async () => {
     setIsLoading(true);
     setStatus(t("compatibility.loading", "Loading compatibility graph..."));
     try {
-      const [nextParts, nextCars] = await Promise.all([
-        api.list("/api/parts"),
+      const [bestPart, allParts, nextCars] = await Promise.all([
+        firstPart(api),
+        findParts(api, {}, 1),
         api.get("/api/usedcars")
       ]);
-      const partRows = asRows(nextParts);
       const carRows = asRows(nextCars);
-      setParts(partRows);
       setCars(carRows);
-      setSelectedPartId((current) => {
-        if (current && partRows.some((part) => String(itemId(part)) === String(current))) return current;
-        const bestPart = partRows.find((part) => read(part, "usedCarId") && read(part, "oemNumber"))
-          || partRows.find((part) => read(part, "usedCarId"))
-          || partRows.find((part) => read(part, "oemNumber"))
-          || partRows[0];
-        return bestPart ? String(itemId(bestPart)) : "";
-      });
-      setStatus(t("compatibility.loaded", "{parts} parts and {cars} vehicles loaded.", { parts: partRows.length, cars: carRows.length }));
+      setSelectedPartId((current) => current || (bestPart ? String(itemId(bestPart)) : ""));
+      setStatus(t("compatibility.loaded", "{parts} parts and {cars} vehicles loaded.", { parts: allParts.totalCount.toLocaleString(), cars: carRows.length }));
     } catch (error) {
-      setParts([]);
       setCars([]);
       setStatus(error.message || t("compatibility.loadError", "Could not load compatibility data."));
     } finally {
@@ -415,11 +400,26 @@ function PartCompatibilityScreen({ api }) {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    if (!selectedPartId) return undefined;
+    let isCurrent = true;
+    api.get(`/api/parts/${selectedPartId}/related`)
+      .then((parts) => { if (isCurrent) setRelated({ partId: String(selectedPartId), parts: asRows(parts) }); })
+      .catch((error) => { if (isCurrent) setStatus(error.message || t("compatibility.loadError", "Could not load compatibility data.")); });
+    return () => { isCurrent = false; };
+  }, [api, refreshCount, selectedPartId, t]);
+
+  const reload = useCallback(() => {
+    load();
+    refresh();
+    setRefreshCount((current) => current + 1);
+  }, [load, refresh]);
+
   return el(ScreenScroll, null,
     el(ScreenHeader, {
       title: t("compatibility.title", "Part Compatibility"),
       actionTitle: t("common.refresh", "Refresh"),
-      onAction: load,
+      onAction: reload,
       loading: isLoading
     }),
     el(View, { style: styles.compatMetricGrid },
@@ -434,7 +434,7 @@ function PartCompatibilityScreen({ api }) {
       onChangeText: setSearch,
       placeholder: t("compatibility.searchPlaceholder", "Code, part, OEM, vehicle")
     }),
-    el(StatusText, { value: status }),
+    el(StatusText, { value: searchError || status }),
     el(Panel, { title: t("compatibility.graph", "Fitment graph") },
       el(CompatibilityGraph, { selectedPart, compatibility, onSelectPart: setSelectedPartId })
     ),
@@ -445,7 +445,7 @@ function PartCompatibilityScreen({ api }) {
           showsVerticalScrollIndicator: true,
           contentContainerStyle: styles.screenListContent
         },
-          visibleParts.slice(0, 100).map((part) => {
+          result.items.map((part) => {
             const active = String(itemId(part)) === String(selectedPartId);
             return el(Pressable, {
               key: String(itemId(part)),
@@ -459,7 +459,8 @@ function PartCompatibilityScreen({ api }) {
               })
             );
           }),
-          visibleParts.length === 0 && el(Text, { style: styles.emptyState }, t("compatibility.noParts", "No parts match this search."))
+          result.items.length === 0 && !isSearching && el(Text, { style: styles.emptyState }, t("compatibility.noParts", "No parts match this search.")),
+          el(MoreParts, { shown: result.items.length, total: result.totalCount, onMore: showMore })
         )
       )
     ),

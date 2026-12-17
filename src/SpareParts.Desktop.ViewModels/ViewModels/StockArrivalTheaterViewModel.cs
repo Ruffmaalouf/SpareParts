@@ -18,6 +18,11 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 {
     public sealed class StockArrivalTheaterViewModel : INotifyPropertyChanged
     {
+        private const int PhotoPartCount = 8;
+        private const int CampaignPartCount = 12;
+        private const int PricingPartCount = 50;
+
+        private readonly IPartsApiClient _partsApi;
         private readonly ICrudApiClient _crudApi;
         private readonly Action<AppScreen>? _navigate;
         private readonly List<StockArrivalOpportunity> _allOpportunities = new();
@@ -28,8 +33,9 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         private Brush _statusBrush = Brushes.LightGray;
         private bool _isLoading;
 
-        public StockArrivalTheaterViewModel(ICrudApiClient crudApi, Action<AppScreen>? navigate = null)
+        public StockArrivalTheaterViewModel(IPartsApiClient partsApi, ICrudApiClient crudApi, Action<AppScreen>? navigate = null)
         {
+            _partsApi = partsApi;
             _crudApi = crudApi;
             _navigate = navigate;
             LoadCommand = new RelayCommand(_ => LoadAsync().SafeFireAndForget(HandleBackgroundException));
@@ -159,16 +165,28 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
             try
             {
-                var partsTask = LoadSourceAsync<PartDto>("/api/parts?page=1&pageSize=5000");
+                var photoPartsTask = SearchSourceAsync(new PartSearchRequest
+                {
+                    Status = PartSearchStatus.Available,
+                    Sort = PartSearchSort.Quantity,
+                    PageSize = PhotoPartCount
+                });
+                var pricedPartsTask = SearchSourceAsync(new PartSearchRequest
+                {
+                    Status = PartSearchStatus.Available,
+                    WithPrice = true,
+                    PageSize = CampaignPartCount
+                });
                 var requestsTask = LoadSourceAsync<PartRequestDto>("/api/partrequests?status=Active");
                 var usedCarsTask = LoadSourceAsync<UsedCarDto>("/api/usedcars");
                 var assetsTask = LoadSourceAsync<WhatsAppCampaignAssetDto>("/api/communications/campaign-assets");
                 var purchasesTask = LoadSourceAsync<PurchaseInvoiceLookupDto>("/api/purchases");
                 var usedCarPurchasesTask = LoadSourceAsync<UsedCarPurchaseSummaryDto>("/api/purchases/used-cars");
 
-                await Task.WhenAll(partsTask, requestsTask, usedCarsTask, assetsTask, purchasesTask, usedCarPurchasesTask);
+                var pricingPartsTask = LoadPricingPartsAsync(requestsTask);
 
-                var parts = partsTask.Result.Rows;
+                await Task.WhenAll(photoPartsTask, pricedPartsTask, pricingPartsTask, requestsTask, usedCarsTask, assetsTask, purchasesTask, usedCarPurchasesTask);
+
                 var requests = requestsTask.Result.Rows;
                 var usedCars = usedCarsTask.Result.Rows;
                 var assets = assetsTask.Result.Rows;
@@ -176,7 +194,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 var usedCarPurchases = usedCarPurchasesTask.Result.Rows;
                 var unavailableSources = new[]
                 {
-                    partsTask.Result.Succeeded,
+                    photoPartsTask.Result != null && pricedPartsTask.Result != null && pricingPartsTask.Result.Succeeded,
                     requestsTask.Result.Succeeded,
                     usedCarsTask.Result.Succeeded,
                     assetsTask.Result.Succeeded,
@@ -184,8 +202,12 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                     usedCarPurchasesTask.Result.Succeeded
                 }.Count(succeeded => !succeeded);
 
-                RebuildBoard(parts, requests, usedCars, assets);
-                RebuildMetrics(parts, requests, assets, purchases, usedCarPurchases);
+                _allOpportunities.Clear();
+                _allOpportunities.AddRange(BuildPhotoOpportunities(photoPartsTask.Result?.Items ?? [], usedCars, assets));
+                _allOpportunities.AddRange(BuildWaitingOpportunities(requests));
+                _allOpportunities.AddRange(BuildCampaignOpportunities(pricedPartsTask.Result?.Items ?? [], requests, usedCars, assets));
+                _allOpportunities.AddRange(BuildPricingOpportunities(pricingPartsTask.Result.Rows, requests));
+                RebuildMetrics(pricedPartsTask.Result?.TotalCount ?? 0, requests, assets, purchases, usedCarPurchases);
                 RebuildArrivalFeed(purchases, usedCarPurchases);
                 RefreshVisibleLanes(selectFirstWhenMissing: true);
 
@@ -226,21 +248,46 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             }
         }
 
-        private void RebuildBoard(
-            IReadOnlyList<PartDto> parts,
-            IReadOnlyList<PartRequestDto> requests,
-            IReadOnlyList<UsedCarDto> usedCars,
-            IReadOnlyList<WhatsAppCampaignAssetDto> assets)
+        private async Task<PartSearchResultDto?> SearchSourceAsync(PartSearchRequest request)
         {
-            _allOpportunities.Clear();
-            _allOpportunities.AddRange(BuildPhotoOpportunities(parts, usedCars, assets));
-            _allOpportunities.AddRange(BuildWaitingOpportunities(requests));
-            _allOpportunities.AddRange(BuildCampaignOpportunities(parts, requests, usedCars, assets));
-            _allOpportunities.AddRange(BuildPricingOpportunities(parts, requests));
+            try
+            {
+                return await _partsApi.SearchPartsAsync(request);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>The parts most in need of a price, and every part a customer is waiting for.</summary>
+        private async Task<StockArrivalSourceResult<PartDto>> LoadPricingPartsAsync(
+            Task<StockArrivalSourceResult<PartRequestDto>> requestsTask)
+        {
+            var needPriceTask = SearchSourceAsync(new PartSearchRequest
+            {
+                Status = PartSearchStatus.MarginWatch,
+                InStock = true,
+                Sort = PartSearchSort.Pricing,
+                PageSize = PricingPartCount
+            });
+            var waitingIds = BuildWaitingByPart((await requestsTask).Rows).Keys
+                .Take(PartSearchRequest.MaxPageSize)
+                .ToArray();
+            var waitingParts = waitingIds.Length == 0
+                ? new PartSearchResultDto()
+                : await SearchSourceAsync(new PartSearchRequest { Ids = waitingIds, PageSize = PartSearchRequest.MaxPageSize });
+            var needPrice = await needPriceTask;
+
+            var rows = (needPrice?.Items ?? [])
+                .Concat(waitingParts?.Items ?? [])
+                .DistinctBy(part => part.Id)
+                .ToList<PartDto>();
+            return new StockArrivalSourceResult<PartDto>(rows, needPrice != null && waitingParts != null);
         }
 
         private void RebuildMetrics(
-            IReadOnlyList<PartDto> parts,
+            int pricedStock,
             IReadOnlyList<PartRequestDto> requests,
             IReadOnlyList<WhatsAppCampaignAssetDto> assets,
             IReadOnlyList<PurchaseInvoiceLookupDto> purchases,
@@ -249,7 +296,6 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             var readyRequests = requests.Where(IsReadyRequest).ToList();
             var waitingCustomers = readyRequests.Sum(request => Math.Max(1, request.WaitingCustomerCount));
             var campaignCount = _allOpportunities.Count(item => item.LaneKey == "campaign");
-            var pricedStock = parts.Count(part => AvailableQuantity(part) > 0 && part.SalePrice > 0);
             var arrivalCount = purchases.Count + usedCarPurchases.Count;
 
             Replace(MetricTiles, new[]

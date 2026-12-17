@@ -10,11 +10,14 @@ const {
   WorkspaceLauncher
 } = require("../components/admin/crud-workspace");
 const { ScreenHeader, ScreenScroll, StatusText } = require("../components/ui");
+const { findParts, partsById } = require("../components/parts/part-lookup");
+const { usePartSearch } = require("../components/parts/use-part-search");
 const { useTheme } = require("../theme/theme-context");
 const { rowTitle } = require("../core/formatters");
 
-const { useCallback, useEffect, useMemo, useState } = React;
+const { useCallback, useEffect, useMemo, useRef, useState } = React;
 const el = React.createElement;
+const partsPerPage = 100;
 
 function ManagementScreen({ api, onNavigate, adminScreens, activeScreenKey }) {
   const { styles, t } = useTheme();
@@ -35,13 +38,28 @@ function ManagementScreen({ api, onNavigate, adminScreens, activeScreenKey }) {
     () => crudConfig ? new CrudResourceService(api, crudConfig) : new ResourceService(api),
     [api, crudConfig]
   );
-  const selectedRow = useMemo(
+  // Parts are too many to load: the server searches them, and the part being edited is kept apart from the list.
+  const isParts = section.key === "parts";
+  const partFilters = useMemo(() => ({ q: search.trim().slice(0, 100), wide: true }), [search]);
+  const { result: partResult, isSearching, error: partError, showMore, refresh: refreshParts } = usePartSearch(api, partFilters, {
+    pageSize: partsPerPage,
+    enabled: isParts && managementTab === "records"
+  });
+  const [selectedPart, setSelectedPart] = useState(null);
+  const selectedPartId = useRef(null);
+  const choosePart = useCallback((part) => {
+    selectedPartId.current = part ? part.id : null;
+    setSelectedPart(part || null);
+  }, []);
+
+  const selectedListRow = useMemo(
     () => crudConfig ? rows.find((row) => String(rowId(row, crudConfig)) === String(selectedId)) || null : null,
     [crudConfig, rows, selectedId]
   );
+  const selectedRow = isParts ? selectedPart : selectedListRow;
   const visibleRows = useMemo(
-    () => rows.filter((row) => matchesRow(row, search)),
-    [rows, search]
+    () => isParts ? partResult.items : rows.filter((row) => matchesRow(row, search)),
+    [isParts, partResult.items, rows, search]
   );
 
   const load = useCallback(async () => {
@@ -49,6 +67,14 @@ function ManagementScreen({ api, onNavigate, adminScreens, activeScreenKey }) {
     setStatus(t("management.loading", `Loading ${sectionLabel.toLowerCase()}...`, { label: sectionLabel.toLowerCase() }));
 
     try {
+      if (isParts) {
+        const [current] = await partsById(api, [selectedPartId.current]);
+        choosePart(current || (await findParts(api, {}, 1)).items[0]);
+        setRows([]);
+        setStatus(t("management.loaded", `${sectionLabel} loaded.`, { label: sectionLabel }));
+        return;
+      }
+
       const nextRows = await service.list(section.endpoint);
       setRows(nextRows);
 
@@ -66,7 +92,12 @@ function ManagementScreen({ api, onNavigate, adminScreens, activeScreenKey }) {
     } finally {
       setIsLoading(false);
     }
-  }, [crudConfig, section, sectionLabel, service, t]);
+  }, [api, choosePart, crudConfig, isParts, section, sectionLabel, service, t]);
+
+  const reload = useCallback(
+    () => Promise.all([load(), isParts ? refreshParts() : null]),
+    [isParts, load, refreshParts]
+  );
 
   useEffect(() => {
     if (managementTab === "records") load();
@@ -75,8 +106,9 @@ function ManagementScreen({ api, onNavigate, adminScreens, activeScreenKey }) {
   useEffect(() => {
     setSearch("");
     setSelectedId("");
+    choosePart(null);
     setForm(crudConfig ? emptyForm(crudConfig) : {});
-  }, [crudConfig, section.key]);
+  }, [choosePart, crudConfig, section.key]);
 
   useEffect(() => {
     if (crudConfig) setForm(formFromRow(selectedRow, crudConfig));
@@ -85,9 +117,10 @@ function ManagementScreen({ api, onNavigate, adminScreens, activeScreenKey }) {
   const startNew = useCallback(() => {
     if (!crudConfig) return;
     setSelectedId("");
+    choosePart(null);
     setForm(emptyForm(crudConfig));
     setStatus(t("management.newReady", `New ${sectionLabel.toLowerCase()} form ready.`, { label: sectionLabel.toLowerCase() }));
-  }, [crudConfig, sectionLabel, t]);
+  }, [choosePart, crudConfig, sectionLabel, t]);
 
   const setFormValue = useCallback((key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -102,13 +135,13 @@ function ManagementScreen({ api, onNavigate, adminScreens, activeScreenKey }) {
       setStatus(selectedRow
         ? t("management.updated", `${sectionLabel} updated.`, { label: sectionLabel })
         : t("management.created", `${sectionLabel} created.`, { label: sectionLabel }));
-      await load();
+      await reload();
     } catch (error) {
       setStatus(error.message || t("management.saveError", `Could not save ${sectionLabel.toLowerCase()}.`, { label: sectionLabel.toLowerCase() }));
     } finally {
       setIsSaving(false);
     }
-  }, [crudConfig, form, load, sectionLabel, selectedRow, service, t]);
+  }, [crudConfig, form, reload, sectionLabel, selectedRow, service, t]);
 
   const remove = useCallback(async () => {
     if (!crudConfig || !selectedRow) return;
@@ -118,13 +151,14 @@ function ManagementScreen({ api, onNavigate, adminScreens, activeScreenKey }) {
       await service.remove(selectedRow);
       setStatus(t("management.deleted", `${sectionLabel} deleted.`, { label: sectionLabel }));
       setSelectedId("");
-      await load();
+      choosePart(null);
+      await reload();
     } catch (error) {
       setStatus(error.message || t("management.deleteError", `Could not delete ${sectionLabel.toLowerCase()}.`, { label: sectionLabel.toLowerCase() }));
     } finally {
       setIsSaving(false);
     }
-  }, [crudConfig, load, sectionLabel, selectedRow, service, t]);
+  }, [choosePart, crudConfig, reload, sectionLabel, selectedRow, service, t]);
 
   const confirmRemove = useCallback(() => {
     if (!selectedRow) {
@@ -146,7 +180,7 @@ function ManagementScreen({ api, onNavigate, adminScreens, activeScreenKey }) {
     el(ScreenHeader, {
       title: t("management.title", "Management"),
       actionTitle: managementTab === "records" ? t("common.refresh", "Refresh") : null,
-      onAction: load,
+      onAction: reload,
       loading: isLoading
     }),
     el(ScrollView, {
@@ -184,17 +218,22 @@ function ManagementScreen({ api, onNavigate, adminScreens, activeScreenKey }) {
         }, el(Text, { style: [styles.segmentText, item.key === section.key && styles.segmentTextActive] }, t(`management.sections.${item.key}`, item.label)))
       )
       ),
-      el(StatusText, { value: status }),
+      el(StatusText, { value: (isParts && partError) || status }),
       el(View, { style: styles.managementWorkspaceGrid },
         el(ResourceListPanel, {
         section,
         sectionLabel,
         crudConfig,
           rows: visibleRows,
+          totalCount: isParts ? partResult.totalCount : visibleRows.length,
+          isSearching: isParts && isSearching,
           search,
-          selectedId,
+          selectedId: isParts ? selectedPart?.id : selectedId,
           onSearch: setSearch,
-          onSelect: setSelectedId
+          onSelect: isParts
+            ? (id) => choosePart(partResult.items.find((part) => String(part.id) === id))
+            : setSelectedId,
+          onMore: showMore
         }),
         el(ResourceEditorPanel, {
         section,

@@ -1,6 +1,8 @@
 import { h, useCallback, useEffect, useMemo, useRef, useState } from "../core/react-runtime.js";
 import { money } from "../core/formatters.js";
 import { DataTable, PageHeader, StatusLine } from "../components/shared.js";
+import { findParts, partsById } from "../components/parts/part-lookup.js";
+import { usePartSearch } from "../components/parts/use-part-search.js";
 import { read } from "../admin/resource-utils.js";
 
 const code128Patterns = [
@@ -59,17 +61,6 @@ function usedCarName(car) {
   const title = read(car, "car", "displayName", "name");
   const year = read(car, "modelYear");
   return [year, title].filter(Boolean).join(" ") || `Used car #${read(car, "id")}`;
-}
-
-function partMatches(part, query) {
-  if (!query) return true;
-  const normalized = query.toLowerCase();
-  return [
-    read(part, "internalCode"),
-    read(part, "barcode"),
-    read(part, "name"),
-    read(part, "oemNumber")
-  ].join(" ").toLowerCase().includes(normalized);
 }
 
 function stockSummary(stockRows) {
@@ -174,10 +165,14 @@ function visualPartTitle(match) {
   return [read(match, "internalCode"), read(match, "partName")].filter(Boolean).join(" - ") || `Part #${read(match, "partId")}`;
 }
 
+const labelChoices = 36;
+
 export function BarcodeModeView({ api, onNavigate, onView, t }) {
   const navigate = onView || onNavigate;
   const visualFileInputRef = useRef(null);
-  const [parts, setParts] = useState([]);
+  const [firstParts, setFirstParts] = useState([]);
+  const [knownParts, setKnownParts] = useState(() => new Map());
+  const usedPartIds = useRef([]);
   const [warehouses, setWarehouses] = useState([]);
   const [usedCars, setUsedCars] = useState([]);
   const [stockRows, setStockRows] = useState([]);
@@ -204,21 +199,45 @@ export function BarcodeModeView({ api, onNavigate, onView, t }) {
   const [isVisualSearching, setIsVisualSearching] = useState(false);
 
   const selectedPart = useMemo(
-    () => parts.find((part) => String(read(part, "id")) === String(selectedPartId)) || null,
-    [parts, selectedPartId]
+    () => knownParts.get(String(selectedPartId)) || null,
+    [knownParts, selectedPartId]
   );
 
   const selectedStock = useMemo(() => stockSummary(stockRows), [stockRows]);
 
-  const labelParts = useMemo(() => {
-    const byId = new Map(parts.map((part) => [String(read(part, "id")), part]));
-    return labelPartIds.map((id) => byId.get(String(id))).filter(Boolean);
-  }, [labelPartIds, parts]);
-
-  const filteredLabelParts = useMemo(
-    () => parts.filter((part) => partMatches(part, labelSearch)).slice(0, 36),
-    [labelSearch, parts]
+  const labelParts = useMemo(
+    () => labelPartIds.map((id) => knownParts.get(String(id))).filter(Boolean),
+    [labelPartIds, knownParts]
   );
+
+  const labelFilters = useMemo(() => ({ q: labelSearch.trim().slice(0, 100) }), [labelSearch]);
+  const { result: labelResult, error: labelError } = usePartSearch(api, labelFilters, {
+    pageSize: labelChoices,
+    enabled: Boolean(labelFilters.q)
+  });
+  const filteredLabelParts = labelFilters.q ? labelResult.items : firstParts;
+
+  const rememberParts = useCallback((rows) => {
+    setKnownParts((current) => {
+      const next = new Map(current);
+      rows.forEach((part) => next.set(String(read(part, "id")), part));
+      return next;
+    });
+  }, []);
+
+  useEffect(() => { rememberParts(labelResult.items); }, [labelResult.items, rememberParts]);
+
+  // Scans and picture matches give only an id; the part behind it is read when it is first needed.
+  useEffect(() => {
+    usedPartIds.current = [selectedPartId, ...labelPartIds].filter(Boolean);
+    const missing = usedPartIds.current.filter((id) => !knownParts.has(String(id)));
+    if (missing.length === 0) return undefined;
+    let isCurrent = true;
+    partsById(api, missing)
+      .then((rows) => { if (isCurrent && rows.length > 0) rememberParts(rows); })
+      .catch((error) => { if (isCurrent) setStatus(error.message || "Could not load the selected part."); });
+    return () => { isCurrent = false; };
+  }, [api, knownParts, labelPartIds, rememberParts, selectedPartId]);
 
   const loadStock = useCallback(async (partId) => {
     if (!toId(partId)) {
@@ -237,36 +256,35 @@ export function BarcodeModeView({ api, onNavigate, onView, t }) {
     setIsLoading(true);
     setStatus("Loading AR search mode...");
     try {
-      const [nextParts, nextWarehouses, nextUsedCars] = await Promise.all([
-        api.list("/api/parts"),
+      const [nextParts, freshParts, nextWarehouses, nextUsedCars] = await Promise.all([
+        findParts(api, {}, labelChoices),
+        partsById(api, usedPartIds.current),
         api.get("/api/warehouses"),
         api.get("/api/usedcars")
       ]);
-      const partRows = toArray(nextParts);
+      const partRows = nextParts.items;
       const warehouseRows = toArray(nextWarehouses);
-      setParts(partRows);
+      setFirstParts(partRows);
+      rememberParts([...partRows, ...freshParts]);
       setWarehouses(warehouseRows);
       setUsedCars(toArray(nextUsedCars));
-      setSelectedPartId((current) => {
-        if (current && partRows.some((part) => String(read(part, "id")) === String(current))) return current;
-        return String(read(partRows[0], "id") || "");
-      });
+      setSelectedPartId((current) => current || String(read(partRows[0], "id") || ""));
       setLabelPartIds((current) => current.length ? current : partRows.slice(0, 4).map((part) => String(read(part, "id"))));
       const mainWarehouse = warehouseRows.find((warehouse) => read(warehouse, "isMain")) || warehouseRows[0];
       const secondWarehouse = warehouseRows.find((warehouse) => String(read(warehouse, "id")) !== String(read(mainWarehouse, "id"))) || warehouseRows[0];
       setSaleWarehouseId((current) => current || String(read(mainWarehouse, "id") || ""));
       setTransferFromWarehouseId((current) => current || String(read(mainWarehouse, "id") || ""));
       setTransferToWarehouseId((current) => current || String(read(secondWarehouse, "id") || ""));
-      setStatus(`Ready. ${partRows.length} part(s), ${warehouseRows.length} warehouse(s), ${toArray(nextUsedCars).length} used car(s).`);
+      setStatus(`Ready. ${nextParts.totalCount.toLocaleString()} part(s), ${warehouseRows.length} warehouse(s), ${toArray(nextUsedCars).length} used car(s).`);
     } catch (error) {
-      setParts([]);
+      setFirstParts([]);
       setWarehouses([]);
       setUsedCars([]);
       setStatus(error.message || "Could not load AR search mode.");
     } finally {
       setIsLoading(false);
     }
-  }, [api]);
+  }, [api, rememberParts]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -286,10 +304,6 @@ export function BarcodeModeView({ api, onNavigate, onView, t }) {
     loadStock(selectedPartId)
       .then((rows) => {
         if (cancelled) return;
-        const part = parts.find((item) => String(read(item, "id")) === String(selectedPartId));
-        if (part) {
-          setAttachUsedCarId(read(part, "usedCarId") ? String(read(part, "usedCarId")) : "");
-        }
         const firstAvailable = rows.find((row) => toNumber(read(row, "availableQuantity")) > 0);
         if (firstAvailable) {
           setSaleWarehouseId((current) => current || String(read(firstAvailable, "warehouseId")));
@@ -301,7 +315,11 @@ export function BarcodeModeView({ api, onNavigate, onView, t }) {
     return () => {
       cancelled = true;
     };
-  }, [loadStock, parts, selectedPartId]);
+  }, [loadStock, selectedPartId]);
+
+  useEffect(() => {
+    if (selectedPart) setAttachUsedCarId(String(read(selectedPart, "usedCarId") || ""));
+  }, [selectedPart]);
 
   const useScanResult = useCallback((row) => {
     const targetType = String(read(row, "targetType")).toLowerCase();
@@ -575,7 +593,7 @@ export function BarcodeModeView({ api, onNavigate, onView, t }) {
           h("strong", null, "No part selected")
         )
     ),
-    h(StatusLine, { status }),
+    h(StatusLine, { status: labelError || status }),
     h("section", { className: "visual-search-workspace" },
       h("article", { className: "visual-camera-panel" },
         h("div", { className: "panel-heading-row" },

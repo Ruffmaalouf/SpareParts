@@ -24,7 +24,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
     {
         public ObservableCollection<BrandGroupViewModel> BrandGroups { get; } = new();
         public ObservableCollection<CarModelViewModel> AvailableCars { get; } = new();
-        public ObservableCollection<CarPartModel> AvailableParts { get; } = new();
+        public PartFinderViewModel PartFinder { get; }
         public ObservableCollection<StatusMessage> Notifications { get; } = AppNotificationCenter.Instance.Messages;
 
         public string CurrentUserDisplayName => string.IsNullOrWhiteSpace(SessionContext.CurrentUser?.FullName)
@@ -48,7 +48,10 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         };
 
         private readonly ICarCatalogApiClient _carCatalogApi;
+        private const int StockPageSize = 250;
+
         private readonly IPartsApiClient _partsApi;
+        private IReadOnlyDictionary<int, int> _waitingCustomersByPart = new Dictionary<int, int>();
         private readonly ISalesApiClient _salesApi;
         private readonly ICrudApiClient _crudApi;
         private readonly IRoleApiClient _rolesApi;
@@ -120,6 +123,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public PartInsuranceViewModel PartInsuranceVm { get; }
         public KareemViewModel KareemVm { get; }
         public CarTwinViewModel CarTwinVm { get; }
+        public PartsCatalogViewModel PartsCatalogVm { get; }
         public ArFinderViewModel ArFinderVm { get; }
         public PriceReportViewModel PriceReportVm { get; }
         public ApiPlatformViewModel ApiPlatformVm { get; }
@@ -533,18 +537,29 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public ObservableCollection<PurchaseDraftItemViewModel> PurchaseDraftItems { get; } = new();
         public ObservableCollection<StockSnapshotViewModel> StockSnapshots { get; } = new();
 
+        /// <summary>The parts behind <see cref="StockSnapshots"/>, one page at a time.</summary>
+        public PartPageList StockPartList { get; }
+
+        private int? _defaultWarehouseId;
         private InvoiceTabViewModel? _selectedTab;
         public InvoiceTabViewModel? SelectedTab
         {
             get => _selectedTab;
-            set { _selectedTab = value; OnPropertyChanged(nameof(SelectedTab)); }
+            set
+            {
+                if (ReferenceEquals(_selectedTab, value)) return;
+                WatchSale(_selectedTab, value);
+                _selectedTab = value;
+                OnPropertyChanged(nameof(SelectedTab));
+                PartFinder.WarehouseId = value?.WarehouseId;
+                PartFinder.RefreshQuantities();
+            }
         }
 
         public ICommand AddTabCommand { get; }
         public ICommand CloseTabCommand { get; }
         public ICommand SelectBrandCommand { get; }
         public ICommand SelectCarCommand { get; }
-        public ICommand SelectPartCommand { get; }
         public ICommand GoToPosCommand { get; }
         public ICommand GoToCarSelectionCommand { get; }
         public ICommand GoToHomeCommand { get; }
@@ -617,6 +632,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         public ICommand GoToPartInsuranceCommand { get; }
         public ICommand GoToKareemCommand { get; }
         public ICommand GoToCarTwinCommand { get; }
+        public ICommand GoToPartsCatalogCommand { get; }
         public ICommand GoToArFinderCommand { get; }
         public ICommand GoToPriceReportCommand { get; }
         public ICommand GoToApiPlatformCommand { get; }
@@ -660,9 +676,15 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             PartPurchasesVm = new PartPurchasesViewModel(crudApi, purchasesApi);
             PurchasesVm = new UsedCarPurchasesViewModel(crudApi, accountingApi, purchasesApi);
             UsedCarWholesaleVm = new UsedCarWholesaleViewModel(crudApi);
-            StockArrivalVm = new StockArrivalTheaterViewModel(crudApi, NavigateFromStockArrival);
-            RepairPrepVm = new RepairPrepBoardViewModel(crudApi);
-            PartCompatibilityVm = new PartCompatibilityViewModel(crudApi);
+            StockArrivalVm = new StockArrivalTheaterViewModel(partsApi, crudApi, NavigateFromStockArrival);
+            RepairPrepVm = new RepairPrepBoardViewModel(partsApi, crudApi);
+            PartCompatibilityVm = new PartCompatibilityViewModel(partsApi, crudApi);
+            StockPartList = new PartPageList(
+                partsApi.SearchPartsAsync,
+                () => new PartSearchRequest { Sort = PartSearchSort.LowStock },
+                StockPageSize,
+                ex => AppNotificationCenter.Instance.Publish($"✗ Could not load more stock: {ex.Message}", false));
+            StockPartList.PageApplied += ShowStockSnapshots;
             ReorderVm = new ReorderCenterViewModel(crudApi);
             ExpiryAlertsVm = new ExpiryAlertsViewModel(crudApi);
             LoyaltyVm = new LoyaltyViewModel(crudApi);
@@ -710,6 +732,12 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             PartInsuranceVm = new PartInsuranceViewModel(crudApi);
             KareemVm = new KareemViewModel(crudApi);
             CarTwinVm = new CarTwinViewModel(crudApi);
+            PartsCatalogVm = new PartsCatalogViewModel(crudApi);
+            PartFinder = new PartFinderViewModel(partsApi, crudApi)
+            {
+                QuantityInSale = partId => SelectedTab?.QuantityTaken(partId) ?? 0
+            };
+            PartFinder.PartChosen += AddPartToSale;
             ArFinderVm = new ArFinderViewModel(crudApi);
             PriceReportVm = new PriceReportViewModel(crudApi);
             ApiPlatformVm = new ApiPlatformViewModel(crudApi);
@@ -1085,7 +1113,6 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
             SelectBrandCommand = new RelayCommand(SelectBrand);
             SelectCarCommand = new RelayCommand(SelectCar);
-            SelectPartCommand = new RelayCommand(SelectPart);
             GoToPosCommand = new RelayCommand(_ =>
             {
                 if (!CanViewPosScreen)
@@ -1560,6 +1587,11 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 ActiveScreen = AppScreen.CarTwin;
                 CarTwinVm.LoadAsync().SafeFireAndForget(HandleBackgroundException);
             });
+            GoToPartsCatalogCommand = new RelayCommand(_ =>
+            {
+                ActiveScreen = AppScreen.PartsCatalog;
+                PartsCatalogVm.LoadAsync().SafeFireAndForget(HandleBackgroundException);
+            });
             GoToArFinderCommand = new RelayCommand(_ =>
             {
                 ActiveScreen = AppScreen.ArFinder;
@@ -1583,6 +1615,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             RefreshInvoiceSearch();
             OwnerCockpitVm.LoadAsync().SafeFireAndForget(HandleBackgroundException);
             LoadBrandsAsync().SafeFireAndForget(HandleBackgroundException);
+            LoadDefaultWarehouseAsync().SafeFireAndForget(HandleBackgroundException);
             LoadRolePermissionsAsync().SafeFireAndForget(HandleBackgroundException);
         }
 
@@ -1725,15 +1758,15 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 }
 
                 var selectedLine = SelectedTab?.Items.FirstOrDefault();
-                var selectedPart = AvailableParts.FirstOrDefault();
+                var selectedPart = PartFinder.SelectedRow;
                 var request = new ArRenderRequest
                 {
                     CarName = SelectedCar?.Name ?? "BMW M3 E92",
                     CarYear = SelectedCar?.Year ?? "2010",
                     EngineType = SelectedCar?.EngineType ?? "S65B40 V8",
-                    PartCode = selectedPart?.Code ?? selectedLine?.PartId.ToString() ?? "S65B40",
-                    PartDescription = selectedLine?.Description ?? selectedPart?.Description ?? "Complete Engine Assembly",
-                    UnitPrice = selectedLine?.UnitPrice ?? selectedPart?.UnitPrice ?? 12000m
+                    PartCode = selectedPart?.Part.InternalCode ?? selectedLine?.PartId.ToString() ?? "S65B40",
+                    PartDescription = selectedLine?.Description ?? selectedPart?.Name ?? "Complete Engine Assembly",
+                    UnitPrice = selectedLine?.UnitPrice ?? selectedPart?.Part.SalePrice ?? 12000m
                 };
                 var overlay = await _arRenderingService.RenderOverlayAsync(request);
                 await _arDeviceBridge.PushOverlayFrameAsync(overlay);
@@ -1913,6 +1946,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 tab.LoadFromDatabase(invoice);
                 Tabs.Add(tab);
                 SelectedTab = tab;
+                UpdateSaleStockAsync(tab).SafeFireAndForget(HandleBackgroundException);
                 ActiveScreen = AppScreen.Pos;
                 IsInvoiceSearchOpen = false;
                 AppNotificationCenter.Instance.Publish($"✓ Loaded invoice {invoice.InvoiceNumber} from database.", true);
@@ -2101,65 +2135,18 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
             SelectedCar = car;
             ActiveScreen = AppScreen.PartSelection;
-            LoadPartsAsync().SafeFireAndForget(HandleBackgroundException);
-        }
-
-        private async Task LoadPartsAsync()
-        {
-            AvailableParts.Clear();
-            IsLoadingParts = true;
-            try
-            {
-                var dtos = await _partsApi.GetPartsAsync();
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
-                {
-                    AvailableParts.Clear();
-                    foreach (var dto in dtos)
-                        AvailableParts.Add(new CarPartModel
-                        {
-                            PartId = dto.Id,
-                            Code = dto.InternalCode,
-                            Description = dto.Name,
-                            UnitPrice = dto.SalePrice
-                        });
-                });
-            }
-            catch (ApiClientException ex)
-            {
-                AppNotificationCenter.Instance.Publish($"✗ API error ({ex.Code}): {ex.Message}", false);
-            }
-            catch (Exception)
-            {
-                AppNotificationCenter.Instance.Publish("✗ Unexpected error while loading parts.", false);
-            }
-            finally
-            {
-                IsLoadingParts = false;
-            }
+            PartFinder.LimitToCarModel(car.Id, car.Name);
         }
 
         private async Task LoadStockSnapshotsAsync()
         {
-            StockSnapshots.Clear();
+            StockPartList.Clear();
             IsLoadingParts = true;
 
             try
             {
-                var parts = await _partsApi.GetPartsAsync();
-                var requests = await LoadActivePartRequestsAsync();
-                var waitingByPart = SmartPricingCoach.WaitingCustomersByPart(requests);
-
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
-                {
-                    StockSnapshots.Clear();
-                    foreach (var part in parts
-                        .OrderBy(part => part.AvailableQuantity > part.MinStock)
-                        .ThenBy(part => part.InternalCode))
-                    {
-                        waitingByPart.TryGetValue(part.Id, out var waitingCustomers);
-                        StockSnapshots.Add(StockSnapshotViewModel.FromPart(part, waitingCustomers));
-                    }
-                });
+                _waitingCustomersByPart = SmartPricingCoach.WaitingCustomersByPart(await LoadActivePartRequestsAsync());
+                await StockPartList.LoadAsync();
             }
             catch (ApiClientException ex)
             {
@@ -2175,6 +2162,19 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             }
         }
 
+        private void ShowStockSnapshots(IReadOnlyList<PartSearchItemDto> parts, bool isFirstPage)
+        {
+            if (isFirstPage)
+            {
+                StockSnapshots.Clear();
+            }
+
+            foreach (var part in parts)
+            {
+                StockSnapshots.Add(StockSnapshotViewModel.FromPart(part, _waitingCustomersByPart.GetValueOrDefault(part.Id)));
+            }
+        }
+
         private async Task<List<PartRequestDto>> LoadActivePartRequestsAsync()
         {
             try
@@ -2187,17 +2187,65 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             }
         }
 
-        private void SelectPart(object? parameter)
+        private void AddPartToSale(PartSearchItemDto part)
         {
-            if (parameter is not CarPartModel part || SelectedTab == null) return;
-            SelectedTab.Items.Add(new PosItemViewModel
+            if (SelectedTab?.AddPart(part) == true && ActiveScreen == AppScreen.PartSelection)
             {
-                PartId = part.PartId,
-                Description = part.Description,
-                Quantity = 1,
-                UnitPrice = part.UnitPrice
-            });
-            ActiveScreen = AppScreen.Pos;
+                ActiveScreen = AppScreen.Pos;
+            }
+        }
+
+        private void WatchSale(InvoiceTabViewModel? before, InvoiceTabViewModel? after)
+        {
+            if (before != null)
+            {
+                before.LinesChanged -= OnSaleLinesChanged;
+                before.StockLookupNeeded -= OnSaleStockLookupNeeded;
+                before.StockChanged -= OnSaleStockChanged;
+            }
+
+            if (after != null)
+            {
+                after.LinesChanged += OnSaleLinesChanged;
+                after.StockLookupNeeded += OnSaleStockLookupNeeded;
+                after.StockChanged += OnSaleStockChanged;
+            }
+        }
+
+        private void OnSaleLinesChanged(object? sender, EventArgs e) => PartFinder.RefreshQuantities();
+
+        private void OnSaleStockChanged(object? sender, EventArgs e)
+            => PartFinder.RefreshAsync().SafeFireAndForget(HandleBackgroundException);
+
+        private void OnSaleStockLookupNeeded(object? sender, EventArgs e)
+        {
+            if (sender is not InvoiceTabViewModel sale) return;
+            PartFinder.WarehouseId = sale.WarehouseId;
+            UpdateSaleStockAsync(sale).SafeFireAndForget(HandleBackgroundException);
+        }
+
+        /// <summary>The parts already in the sale may have less stock in the newly chosen warehouse, and saved lines carry no part number.</summary>
+        private async Task UpdateSaleStockAsync(InvoiceTabViewModel sale)
+        {
+            if (sale.WarehouseId is not > 0 || (!sale.IsInvoiceContentEnabled && sale.InvoiceId is null)) return;
+
+            foreach (var partId in sale.Items.Select(item => item.PartId).Distinct().ToList())
+            {
+                var found = await _partsApi.SearchPartsAsync(new PartSearchRequest { PartId = partId, WarehouseId = sale.WarehouseId });
+                var part = found.Items.FirstOrDefault();
+                if (part != null) sale.SetPartNumber(part);
+                if (sale.IsInvoiceContentEnabled) sale.SetAvailable(partId, part?.AvailableQuantity);
+            }
+        }
+
+        private async Task LoadDefaultWarehouseAsync()
+        {
+            var warehouses = await _crudApi.GetAllAsync<WarehouseDto>("api/warehouses");
+            _defaultWarehouseId = (warehouses.FirstOrDefault(warehouse => warehouse.IsMain) ?? warehouses.FirstOrDefault())?.Id;
+            foreach (var tab in Tabs.Where(tab => !tab.IsLoadedFromSearch))
+            {
+                tab.WarehouseId ??= _defaultWarehouseId;
+            }
         }
 
         private void CreateInvoice()
@@ -2214,7 +2262,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
         private void AddTab()
         {
-            var tab = new InvoiceTabViewModel(_salesApi, _crudApi);
+            var tab = new InvoiceTabViewModel(_salesApi, _crudApi) { WarehouseId = _defaultWarehouseId };
             Tabs.Add(tab);
             SelectedTab = tab;
             RefreshInvoiceSearch();

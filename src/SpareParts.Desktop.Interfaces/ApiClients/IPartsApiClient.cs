@@ -14,6 +14,16 @@ namespace SpareParts.Desktop.Wpf.Interfaces
     public interface IPartsApiClient
     {
         Task<List<PartDto>> GetPartsAsync();
+        Task<PartSearchResultDto> SearchPartsAsync(PartSearchRequest request);
+        Task<PartsSummaryDto> GetPartsSummaryAsync();
+
+        /// <summary>How many parts each donor car has, and the few worth the most.</summary>
+        Task<PartsByCarDto> GetPartsByCarAsync();
+
+        /// <summary>The part itself and the parts with the same part number or a similar name.</summary>
+        Task<List<PartDto>> GetRelatedPartsAsync(int partId);
+
+        Task SetPartPriceAsync(int partId, decimal salePrice);
         Task<DeadStockReportDto> GetDeadStockAsync(int minDormantDays = 90, int take = 25);
         Task<PartListingPackageDto> GetListingPackageAsync(int partId);
         Task<List<ScanLookupResultDto>> ResolveScanAsync(string code);

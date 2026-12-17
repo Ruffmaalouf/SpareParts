@@ -1,4 +1,4 @@
-import { h, useCallback, useEffect, useMemo, useState } from "../core/react-runtime.js";
+import { h, useCallback, useEffect, useMemo, useRef, useState } from "../core/react-runtime.js";
 import { featureModules, managementSections } from "../core/config.js";
 import { asRows, pickFirst, rowAmount } from "../core/formatters.js";
 import { crudConfigs } from "../admin/crud-config.js";
@@ -6,6 +6,9 @@ import { emptyForm, formFromRow, matchesRow, rowId, rowSubtitle, rowTitle } from
 import { CrudResourceService, ResourceService } from "../services/resource-service.js";
 import { PricingCoachCard, smartPricingCoach } from "../services/pricing-coach.js";
 import { DataTable, PageHeader, StatusLine } from "../components/shared.js";
+import { MoreParts } from "../components/parts/more-parts.js";
+import { findParts, partsById } from "../components/parts/part-lookup.js";
+import { usePartSearch } from "../components/parts/use-part-search.js";
 
 const workspaceKeys = [
   "part-requests",
@@ -68,11 +71,11 @@ function WorkspaceLauncher({ activeView, onView, t }) {
   );
 }
 
-function ResourceListPanel({ section, sectionLabel, crudConfig, rows, search, selectedId, onSearch, onSelect, t }) {
+function ResourceListPanel({ section, sectionLabel, crudConfig, rows, totalCount, isSearching, search, selectedId, onSearch, onSelect, onMore, t }) {
   return h("section", { className: "admin-panel resource-list-panel" },
     h("div", { className: "admin-panel-header" },
       h("h3", null, sectionLabel),
-      h("span", null, `${rows.length}`)
+      h("span", null, totalCount.toLocaleString())
     ),
     h("input", {
       value: search,
@@ -93,7 +96,10 @@ function ResourceListPanel({ section, sectionLabel, crudConfig, rows, search, se
           h("span", null, rowSubtitle(row) || rowAmount(row) || "-")
         );
       }),
-      rows.length === 0 && h("p", { className: "empty-state" }, t("management.noRows", `No ${sectionLabel} rows returned.`, { label: sectionLabel }))
+      rows.length === 0 && h("p", { className: "empty-state" }, isSearching
+        ? t("common.loading", "Loading")
+        : t("management.noRows", `No ${sectionLabel} rows returned.`, { label: sectionLabel })),
+      h(MoreParts, { shown: rows.length, total: totalCount, isBusy: isSearching, onMore })
     )
   );
 }
@@ -165,6 +171,8 @@ function ResourceEditorPanel({
   );
 }
 
+const partsPerPage = 100;
+
 export function ManagementWorkspaceView({ api, activeView, onView, t }) {
   const [managementTab, setManagementTab] = useState("workspaces");
   const [sectionKey, setSectionKey] = useState(managementSections[0].key);
@@ -183,13 +191,28 @@ export function ManagementWorkspaceView({ api, activeView, onView, t }) {
     () => crudConfig ? new CrudResourceService(api, crudConfig) : new ResourceService(api),
     [api, crudConfig]
   );
-  const selectedRow = useMemo(
+  // Parts are too many to load: the server searches them, and the part being edited is kept apart from the list.
+  const isParts = section.key === "parts";
+  const partFilters = useMemo(() => ({ q: search.trim().slice(0, 100), wide: true }), [search]);
+  const { result: partResult, isSearching, error: partError, showMore, refresh: refreshParts } = usePartSearch(api, partFilters, {
+    pageSize: partsPerPage,
+    enabled: isParts && managementTab === "records"
+  });
+  const [selectedPart, setSelectedPart] = useState(null);
+  const selectedPartId = useRef(null);
+  const choosePart = useCallback((part) => {
+    selectedPartId.current = part ? part.id : null;
+    setSelectedPart(part || null);
+  }, []);
+
+  const selectedListRow = useMemo(
     () => crudConfig ? rows.find((row) => String(rowId(row, crudConfig)) === String(selectedId)) || null : null,
     [crudConfig, rows, selectedId]
   );
+  const selectedRow = isParts ? selectedPart : selectedListRow;
   const visibleRows = useMemo(
-    () => rows.filter((row) => matchesRow(row, search)),
-    [rows, search]
+    () => isParts ? partResult.items : rows.filter((row) => matchesRow(row, search)),
+    [isParts, partResult.items, rows, search]
   );
 
   const load = useCallback(async () => {
@@ -197,6 +220,14 @@ export function ManagementWorkspaceView({ api, activeView, onView, t }) {
     setStatus(t("management.loading", `Loading ${sectionLabel.toLowerCase()}...`, { label: sectionLabel.toLowerCase() }));
 
     try {
+      if (isParts) {
+        const [current] = await partsById(api, [selectedPartId.current]);
+        choosePart(current || (await findParts(api, {}, 1)).items[0]);
+        setRows([]);
+        setStatus(t("management.loaded", `${sectionLabel} loaded.`, { label: sectionLabel }));
+        return;
+      }
+
       const nextRows = asRows(await service.list(section.endpoint));
       setRows(nextRows);
       if (crudConfig) {
@@ -212,7 +243,12 @@ export function ManagementWorkspaceView({ api, activeView, onView, t }) {
     } finally {
       setIsLoading(false);
     }
-  }, [crudConfig, section, sectionLabel, service, t]);
+  }, [api, choosePart, crudConfig, isParts, section, sectionLabel, service, t]);
+
+  const reload = useCallback(
+    () => Promise.all([load(), isParts ? refreshParts() : null]),
+    [isParts, load, refreshParts]
+  );
 
   useEffect(() => {
     if (managementTab === "records") load();
@@ -221,8 +257,9 @@ export function ManagementWorkspaceView({ api, activeView, onView, t }) {
   useEffect(() => {
     setSearch("");
     setSelectedId("");
+    choosePart(null);
     setForm(crudConfig ? emptyForm(crudConfig) : {});
-  }, [crudConfig, section.key]);
+  }, [choosePart, crudConfig, section.key]);
 
   useEffect(() => {
     if (crudConfig) setForm(formFromRow(selectedRow, crudConfig));
@@ -231,9 +268,10 @@ export function ManagementWorkspaceView({ api, activeView, onView, t }) {
   const startNew = useCallback(() => {
     if (!crudConfig) return;
     setSelectedId("");
+    choosePart(null);
     setForm(emptyForm(crudConfig));
     setStatus(t("management.newReady", `New ${sectionLabel.toLowerCase()} form ready.`, { label: sectionLabel.toLowerCase() }));
-  }, [crudConfig, sectionLabel, t]);
+  }, [choosePart, crudConfig, sectionLabel, t]);
 
   const save = useCallback(async () => {
     if (!crudConfig) return;
@@ -244,13 +282,13 @@ export function ManagementWorkspaceView({ api, activeView, onView, t }) {
       setStatus(selectedRow
         ? t("management.updated", `${sectionLabel} updated.`, { label: sectionLabel })
         : t("management.created", `${sectionLabel} created.`, { label: sectionLabel }));
-      await load();
+      await reload();
     } catch (error) {
       setStatus(error.message || t("management.saveError", `Could not save ${sectionLabel.toLowerCase()}.`, { label: sectionLabel.toLowerCase() }));
     } finally {
       setIsSaving(false);
     }
-  }, [crudConfig, form, load, sectionLabel, selectedRow, service, t]);
+  }, [crudConfig, form, reload, sectionLabel, selectedRow, service, t]);
 
   const remove = useCallback(async () => {
     if (!crudConfig || !selectedRow) {
@@ -265,19 +303,20 @@ export function ManagementWorkspaceView({ api, activeView, onView, t }) {
       await service.remove(selectedRow);
       setStatus(t("management.deleted", `${sectionLabel} deleted.`, { label: sectionLabel }));
       setSelectedId("");
-      await load();
+      choosePart(null);
+      await reload();
     } catch (error) {
       setStatus(error.message || t("management.deleteError", `Could not delete ${sectionLabel.toLowerCase()}.`, { label: sectionLabel.toLowerCase() }));
     } finally {
       setIsSaving(false);
     }
-  }, [crudConfig, load, sectionLabel, selectedRow, service, t]);
+  }, [choosePart, crudConfig, reload, sectionLabel, selectedRow, service, t]);
 
   return h("section", { className: "screen" },
     h(PageHeader, {
       title: t("management.title", "Management"),
       action: managementTab === "records"
-        ? h("button", { className: "secondary-button", type: "button", onClick: load, disabled: isLoading }, t("common.refresh", "Refresh"))
+        ? h("button", { className: "secondary-button", type: "button", onClick: reload, disabled: isLoading }, t("common.refresh", "Refresh"))
         : null
     }),
     h("div", { className: "segmented-scroll" },
@@ -295,7 +334,7 @@ export function ManagementWorkspaceView({ api, activeView, onView, t }) {
           }, t(`management.sections.${item.key}`, item.label))
         )
       ),
-      h(StatusLine, { status }),
+      h(StatusLine, { status: (isParts && partError) || status }),
       h("section", { className: "module-summary" },
         h("div", null,
           h("span", null, "WPF source"),
@@ -312,10 +351,15 @@ export function ManagementWorkspaceView({ api, activeView, onView, t }) {
           sectionLabel,
           crudConfig,
           rows: visibleRows,
+          totalCount: isParts ? partResult.totalCount : visibleRows.length,
+          isSearching: isParts && isSearching,
           search,
-          selectedId,
+          selectedId: isParts ? selectedPart?.id : selectedId,
           onSearch: setSearch,
-          onSelect: setSelectedId,
+          onSelect: isParts
+            ? (id) => choosePart(partResult.items.find((part) => String(part.id) === id))
+            : setSelectedId,
+          onMore: showMore,
           t
         }),
         h(ResourceEditorPanel, {

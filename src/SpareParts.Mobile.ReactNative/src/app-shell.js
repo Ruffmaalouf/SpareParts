@@ -48,7 +48,9 @@ const bottomTabKeys = ["dashboard", "invoices", "parts", "management", "settings
 // Ignition (Phase 3) screens use the Ignition bottom tab bar (Report 01 §12: 5 primary
 // destinations + "More", 44px targets). All other screens keep the existing tab bar —
 // the rollout stays additive/side-by-side per Report 04 §11.
-const ignitionScreenKeys = new Set(["ignition-dashboard", "client-workspace"]);
+const ignitionScreenKeys = new Set(["ignition-dashboard", "client-workspace", "parts-catalog"]);
+// These screens draw their own header, menu button and search box.
+const ownHeaderScreenKeys = new Set(["parts"]);
 const customerTabs = [
   { key: "store-home", label: "Garage", icon: "gauge", description: "Cockpit" },
   { key: "store-parts", label: "Parts", icon: "piston", description: "Fitment" },
@@ -147,6 +149,7 @@ function AppContent() {
     return visibleAdminScreens.find((item) => item.key === activeTab) || bottomTabs[0];
   }, [activeTab, bottomTabs, isCustomerMode, visibleAdminScreens, visibleBottomTabs]);
   const ActiveScreen = isCustomerMode ? null : screenRegistry.resolve(activeScreen.key);
+  const hasOwnHeader = !isCustomerMode && ownHeaderScreenKeys.has(activeScreen.key);
   const activeBottomKey = useMemo(() => {
     if (visibleBottomTabs.some((item) => item.key === activeScreen.key)) {
       return activeScreen.key;
@@ -236,11 +239,11 @@ function AppContent() {
           onTheme: changeTheme
         }),
         el(View, { style: styles.contentPane },
-          !isCustomerMode && !isWideLayout && el(PhoneHeaderBar, {
+          !isCustomerMode && !isWideLayout && !hasOwnHeader && el(PhoneHeaderBar, {
             title: t(`screens.${activeScreen.key}`, activeScreen.label),
             onMenuPress: toggleSidebar
           }),
-          !isCustomerMode && el(SmartSearch, {
+          !isCustomerMode && !hasOwnHeader && el(SmartSearch, {
             api,
             onNavigate: selectScreen
           }),
@@ -263,6 +266,7 @@ function AppContent() {
                 activeScreenKey: activeScreen.key,
                 adminScreens: visibleAdminScreens,
                 onLogout: logout,
+                onMenuPress: isWideLayout ? null : toggleSidebar,
                 onNavigate: selectScreen,
                 onLanguage: changeLanguage,
                 onTheme: changeTheme,

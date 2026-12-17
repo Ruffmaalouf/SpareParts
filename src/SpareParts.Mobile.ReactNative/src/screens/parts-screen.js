@@ -1,469 +1,213 @@
 const React = require("react");
-const { FlatList, Linking, Modal, Pressable, ScrollView, Share, Text, View } = require("react-native");
-const { asRows, money } = require("../core/formatters");
-const { CommunicationPayloadFactory } = require("../core/communication-payload-factory");
-const { Field, ListRow, Panel, ScreenHeader, ScreenScroll, SecondaryButton, StatusText } = require("../components/ui");
+const { ActivityIndicator, BackHandler, FlatList, Image, Keyboard, Pressable, ScrollView, Text, TextInput, View } = require("react-native");
+const { CarbonBackground } = require("../components/parts/carbon-background");
+const { PartChip } = require("../components/parts/part-chip");
+const { PartDetail } = require("../components/parts/part-detail");
+const { PartFilters } = require("../components/parts/part-filters");
+const { PartIcon } = require("../components/parts/part-icon");
+const { PartRow } = require("../components/parts/part-row");
+const { SlantButton } = require("../components/parts/slant-button");
+const { usePartSearch } = require("../components/parts/use-part-search");
+const { C, s } = require("../components/parts/parts-style");
+const { EMPTY_FILTERS, activeFilterCount, count, shortBrand } = require("../core/part-search-text");
 const { useTheme } = require("../theme/theme-context");
+const { MechanicModeScreen } = require("./mechanic-mode-screen");
 
-const { useCallback, useEffect, useMemo, useState } = React;
+const { useCallback, useEffect, useMemo, useRef, useState } = React;
 const el = React.createElement;
+const logo = require("../../assets/images/m3louf-logo.png");
+const keyOf = (part) => String(part.id);
 
-const conditionLabels = new Map([
-  [1, "New"],
-  [2, "Used"],
-  [3, "Rebuilt"]
-]);
-const statusFilters = ["All", "Available", "Reserved", "Sold", "Low stock", "Demand", "Action"];
-const conditionFilters = ["All", "New", "Used", "Rebuilt"];
-
-function conditionLabel(part) {
-  return conditionLabels.get(Number(part && part.condition)) || String(part && part.condition || "Unknown");
-}
-
-function stockStatus(part) {
-  if (!part || part.isActive === false) return "Sold";
-  if (Number(part.availableQuantity || 0) > 0) return "Available";
-  if (Number(part.reservedQuantity || 0) > 0) return "Reserved";
-  return "Sold";
-}
-
-function stockSubtitle(part) {
-  const available = Number(part.availableQuantity || 0);
-  const reserved = Number(part.reservedQuantity || 0);
-  if (available > 0 && reserved > 0) return `${available} ready, ${reserved} reserved`;
-  if (available > 0) return `${available} ready to sell`;
-  if (reserved > 0) return `${reserved} reserved`;
-  return "No available stock";
-}
-
-function normalizePhone(value) {
-  return String(value || "").replace(/[^\d]/g, "");
-}
-
-function normalizeText(value) {
-  return String(value || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\s+/g, " ");
-}
-
-function activeRequest(request) {
-  const status = normalizeText(request && request.status);
-  return status === "open" || status === "contacted" || status === "reserved";
-}
-
-function requestMatchesPart(request, part) {
-  if (request && request.partId && String(request.partId) === String(part.id)) return true;
-
-  const requestedOem = normalizeText(request && request.requestedOemNumber);
-  const partOem = normalizeText(part && part.oemNumber);
-  if (requestedOem && partOem && (requestedOem.includes(partOem) || partOem.includes(requestedOem))) return true;
-
-  const requestedTokens = normalizeText(request && request.requestedPartName)
-    .split(" ")
-    .filter((token) => token.length >= 3);
-  if (requestedTokens.length === 0) return false;
-
-  const partText = normalizeText([part.name, part.internalCode, part.oemNumber, part.notes].filter(Boolean).join(" "));
-  const matches = requestedTokens.filter((token) => partText.includes(token)).length;
-  return matches >= Math.min(2, requestedTokens.length);
-}
-
-function marginWatch(part) {
-  const salePrice = Number(part && part.salePrice || 0);
-  const costPrice = Number(part && part.costPrice || 0);
-  const marketPrice = Number(part && (part.estimatedMarketPrice || part.averagePrice) || 0);
-  if (salePrice <= 0) return true;
-  if (costPrice > 0 && (salePrice - costPrice) / salePrice < 0.22) return true;
-  return marketPrice > 0 && salePrice < marketPrice * 0.9;
-}
-
-function priorityProfile(part, matchCount) {
-  const available = Number(part.availableQuantity || 0);
-  const reserved = Number(part.reservedQuantity || 0);
-  const lowStock = available <= Number(part.minStock || 0);
-  const margin = marginWatch(part);
-  if (matchCount > 0 && available <= 0 && reserved <= 0) return { label: "Source now", tone: "danger", score: 30 + matchCount * 5 };
-  if (matchCount > 0 && available > 0) return { label: "Quote now", tone: "success", score: 24 + matchCount * 5 };
-  if (lowStock) return { label: "Reorder", tone: "warning", score: 14 };
-  if (margin) return { label: "Margin", tone: "warning", score: 10 };
-  return { label: "Ready", tone: "neutral", score: 0 };
-}
-
-function partSearchText(part) {
-  return [
-    part.internalCode,
-    part.barcode,
-    part.name,
-    part.oemNumber,
-    conditionLabel(part),
-    part.currency,
-    part.notes,
-    part.usedCarId ? `donor ${part.usedCarId}` : ""
-  ].filter(Boolean).join(" ").toLowerCase();
-}
-
-function buildPartMessage(part, quantity) {
-  return [
-    `Part: ${part.name}`,
-    part.internalCode ? `Code: ${part.internalCode}` : "",
-    part.oemNumber ? `OEM: ${part.oemNumber}` : "",
-    `Condition: ${conditionLabel(part)}`,
-    `Status: ${stockStatus(part)} (${stockSubtitle(part)})`,
-    part.usedCarId ? `Donor car: #${part.usedCarId}` : "",
-    `Quantity: ${Math.max(1, Number(quantity || 1))}`,
-    `Price: ${money(part.salePrice, part.currency)}`,
-    "Maalouf German Parts"
-  ].filter(Boolean).join("\n");
-}
-
-function Chip({ title, active, onPress }) {
-  const { styles } = useTheme();
+function IconButton({ icon, label, size, color, style, onPress, children }) {
   return el(Pressable, {
     accessibilityRole: "button",
-    style: [styles.partsChip, active && styles.partsChipActive],
+    accessibilityLabel: label,
+    style: ({ pressed }) => [style || s.iconButton, pressed && s.pressed],
     onPress
-  }, el(Text, { style: [styles.partsChipText, active && styles.partsChipTextActive] }, title));
+  }, el(PartIcon, { name: icon, size: size || 24, color }), children);
 }
 
-function Metric({ label, value }) {
-  const { styles } = useTheme();
-  return el(View, { style: styles.partsMetric },
-    el(Text, { style: styles.partsMetricLabel }, label),
-    el(Text, { style: styles.partsMetricValue, numberOfLines: 1, adjustsFontSizeToFit: true }, String(value))
-  );
-}
+// The Parts tab: find any part by name, number or barcode, see its car, stock and price, set a missing
+// price, tell a customer, or go on to Mechanic Mode (reserve, photo, request) with the part chosen.
+function PartsScreen({ api, onMenuPress }) {
+  const { t } = useTheme();
+  const [query, setQuery] = useState("");
+  const [brand, setBrand] = useState("");
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [openPart, setOpenPart] = useState(null);
+  const [isFiltering, setIsFiltering] = useState(false);
+  const [mechanic, setMechanic] = useState(null);
+  const [recipient, setRecipient] = useState({ name: "", phone: "" });
+  const [note, setNote] = useState("");
+  const box = useRef(null);
+  const search = useMemo(() => ({ q: query.trim(), brand, ...filters }), [brand, filters, query]);
+  const { result, isSearching, error, settle, showMore, refresh, updateItem } = usePartSearch(api, search);
+  const { items, totalCount, allCount, brands } = result;
+  const filterCount = activeFilterCount(filters);
+  const hasMore = items.length < totalCount;
 
-function PartCard({ part, matchCount, priority, onSend, onShare, onListing, isGeneratingListing }) {
-  const { styles } = useTheme();
-  const status = stockStatus(part);
-  const statusStyle = status === "Available"
-    ? styles.partsStatusAvailable
-    : status === "Reserved"
-      ? styles.partsStatusReserved
-      : styles.partsStatusSold;
-  const priorityToneStyle = priority.tone === "success"
-    ? styles.partsPrioritySuccess
-    : priority.tone === "danger"
-      ? styles.partsPriorityDanger
-      : priority.tone === "warning"
-        ? styles.partsPriorityWarning
-        : styles.partsPriorityNeutral;
-
-  return el(View, { style: styles.partCard },
-    el(View, { style: styles.partPhoto },
-      el(Text, { style: styles.partPhotoText }, String(part.name || "P").slice(0, 2).toUpperCase()),
-      Boolean(part.usedCarId) && el(Text, { style: styles.partPhotoBadge }, "DONOR")
-    ),
-    el(View, { style: styles.partCardBody },
-      el(View, { style: styles.partCardTopline },
-        el(View, { style: styles.partCardCopy },
-          el(Text, { style: styles.partCode, numberOfLines: 1 }, part.internalCode || "No code"),
-          el(Text, { style: styles.partTitle, numberOfLines: 2 }, part.name || "Part")
-        ),
-        el(Text, { style: styles.partPrice, numberOfLines: 1, adjustsFontSizeToFit: true }, money(part.salePrice, part.currency))
-      ),
-      el(View, { style: styles.partBadgeRow },
-        el(Text, { style: [styles.partsStatus, statusStyle] }, status),
-        priority.score > 0 && el(Text, { style: [styles.partsPriority, priorityToneStyle] }, priority.label),
-        matchCount > 0 && el(Text, { style: styles.partsDemandBadge }, `${matchCount} match${matchCount === 1 ? "" : "es"}`),
-        el(Text, { style: styles.partsCondition }, conditionLabel(part)),
-        Boolean(part.usedCarId) && el(Text, { style: styles.partsDonorBadge }, `#${part.usedCarId}`)
-      ),
-      el(Text, { style: styles.partMeta, numberOfLines: 1 }, `${part.oemNumber || "No OEM"} | ${stockSubtitle(part)}`),
-      el(View, { style: styles.partActionRow },
-        el(SecondaryButton, { title: "Send", onPress: () => onSend(part) }),
-        el(SecondaryButton, { title: "WhatsApp", onPress: () => onShare(part) }),
-        el(SecondaryButton, { title: isGeneratingListing ? "Generating..." : "Listing", disabled: isGeneratingListing, onPress: () => onListing(part) })
-      )
-    )
-  );
-}
-
-function PartsScreen({ api }) {
-  const { styles, t } = useTheme();
-  const [parts, setParts] = useState([]);
-  const [partRequests, setPartRequests] = useState([]);
-  const [filter, setFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [conditionFilter, setConditionFilter] = useState("All");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [recipientName, setRecipientName] = useState("");
-  const [recipientPhone, setRecipientPhone] = useState("");
-  const [status, setStatus] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [listingPackage, setListingPackage] = useState(null);
-  const [isListingOpen, setIsListingOpen] = useState(false);
-  const [generatingListingId, setGeneratingListingId] = useState(null);
-
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    setStatus(t("parts.loading", "Loading parts..."));
-    try {
-      const [nextParts, nextRequests] = await Promise.all([
-        api.list("/api/parts"),
-        api.get("/api/partrequests?status=Active").catch(() => [])
-      ]);
-      setParts(asRows(nextParts));
-      setPartRequests(asRows(nextRequests));
-      setStatus(t("parts.loaded", "Parts loaded."));
-    } catch (error) {
-      setStatus(error.message || t("parts.loadError", "Could not load parts."));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [api, t]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const activeRequests = useMemo(
-    () => partRequests.filter(activeRequest),
-    [partRequests]
-  );
-
-  const demandByPart = useMemo(() => {
-    const groups = new Map();
-    parts.forEach((part) => {
-      const matches = activeRequests.filter((request) => requestMatchesPart(request, part));
-      if (matches.length > 0) groups.set(String(part.id), matches);
-    });
-    return groups;
-  }, [activeRequests, parts]);
-
-  const priorityByPart = useMemo(() => {
-    const groups = new Map();
-    parts.forEach((part) => {
-      const matchCount = (demandByPart.get(String(part.id)) || []).length;
-      groups.set(String(part.id), priorityProfile(part, matchCount));
-    });
-    return groups;
-  }, [demandByPart, parts]);
-
-  const visibleParts = useMemo(() => {
-    const query = filter.trim().toLowerCase();
-    const min = minPrice === "" ? null : Number(minPrice);
-    const max = maxPrice === "" ? null : Number(maxPrice);
-
-    return parts.filter((part) => {
-      const available = Number(part.availableQuantity || 0);
-      const reserved = Number(part.reservedQuantity || 0);
-      const salePrice = Number(part.salePrice || 0);
-      const matchCount = (demandByPart.get(String(part.id)) || []).length;
-      const priority = priorityByPart.get(String(part.id)) || priorityProfile(part, matchCount);
-      if (query && !partSearchText(part).includes(query)) return false;
-      if (conditionFilter !== "All" && conditionLabel(part) !== conditionFilter) return false;
-      if (min !== null && Number.isFinite(min) && salePrice < min) return false;
-      if (max !== null && Number.isFinite(max) && salePrice > max) return false;
-      if (statusFilter === "Available") return available > 0;
-      if (statusFilter === "Reserved") return reserved > 0;
-      if (statusFilter === "Sold") return stockStatus(part) === "Sold";
-      if (statusFilter === "Low stock") return available <= Number(part.minStock || 0);
-      if (statusFilter === "Demand") return matchCount > 0;
-      if (statusFilter === "Action") return priority.score > 0;
-      return true;
-    });
-  }, [conditionFilter, demandByPart, filter, maxPrice, minPrice, parts, priorityByPart, statusFilter]);
-  const displayedParts = useMemo(() => visibleParts.slice(0, 120), [visibleParts]);
-  const focusParts = useMemo(() => parts
-    .map((part) => ({
-      part,
-      matchCount: (demandByPart.get(String(part.id)) || []).length,
-      priority: priorityByPart.get(String(part.id)) || priorityProfile(part, 0)
-    }))
-    .filter((item) => item.priority.score > 0)
-    .sort((left, right) => right.priority.score - left.priority.score || String(left.part.name).localeCompare(String(right.part.name)))
-    .slice(0, 4), [demandByPart, parts, priorityByPart]);
-  const metrics = useMemo(() => ({
-    total: parts.length,
-    available: parts.filter((part) => Number(part.availableQuantity || 0) > 0).length,
-    reserved: parts.filter((part) => Number(part.reservedQuantity || 0) > 0).length,
-    lowStock: parts.filter((part) => Number(part.availableQuantity || 0) <= Number(part.minStock || 0)).length,
-    demand: parts.filter((part) => (demandByPart.get(String(part.id)) || []).length > 0).length,
-    action: parts.filter((part) => (priorityByPart.get(String(part.id)) || priorityProfile(part, 0)).score > 0).length
-  }), [demandByPart, parts, priorityByPart]);
-
-  const sendAvailability = useCallback(async (part) => {
-    if (!recipientPhone.trim()) {
-      setStatus(t("parts.enterPhone", "Enter a WhatsApp phone number first."));
-      return;
-    }
-
-    setStatus(t("parts.sending", "Sending availability..."));
-    try {
-      await api.post("/api/communications/send", CommunicationPayloadFactory.partAvailability({
-        recipientName: recipientName || t("contacts.customers", "Customer"),
-        recipientPhone,
-        part
-      }));
-      setStatus(t("parts.sent", "Availability sent."));
-    } catch (error) {
-      setStatus(error.message || t("parts.sendError", "Could not send availability."));
-    }
-  }, [api, recipientName, recipientPhone, t]);
-
-  const generateListing = useCallback(async (part) => {
-    setGeneratingListingId(part.id);
-    setStatus("");
-    try {
-      const pkg = await api.get(`/api/parts/${part.id}/listing-package`);
-      setListingPackage(pkg);
-      setIsListingOpen(true);
-    } catch (error) {
-      setStatus(error.message || t("parts.listingError", "Could not generate the listing package."));
-    } finally {
-      setGeneratingListingId(null);
-    }
-  }, [api, t]);
-
-  const closeListing = useCallback(() => {
-    setIsListingOpen(false);
+  const changeQuery = useCallback((text) => {
+    setQuery(text);
+    setNote("");
   }, []);
 
-  const shareListing = useCallback(async () => {
-    if (!listingPackage) return;
-    try {
-      await Share.share({ message: `${listingPackage.title}\n\n${listingPackage.description}` });
-    } catch {
-      setStatus(t("parts.listingShareError", "Could not open the share sheet."));
-    }
-  }, [listingPackage, t]);
+  // Reserving changes the stock, so the list is asked for again on the way back.
+  const closeMechanic = useCallback(() => {
+    setMechanic(null);
+    setOpenPart(null);
+    refresh();
+  }, [refresh]);
 
-  const openMarketplace = useCallback((url) => {
-    Linking.openURL(url).catch(() => setStatus(t("parts.listingLinkError", "Could not open that marketplace.")));
+  // Android's back button steps back one level before it leaves the app.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (mechanic) closeMechanic();
+      else if (openPart) setOpenPart(null);
+      else if (isFiltering) setIsFiltering(false);
+      else return false;
+      return true;
+    });
+    return () => subscription.remove();
+  }, [closeMechanic, isFiltering, mechanic, openPart]);
+
+  const open = useCallback((part) => {
+    Keyboard.dismiss();
+    setOpenPart(part);
+  }, []);
+
+  const submit = useCallback(async () => {
+    const list = (await settle()) || result;
+    if (query.trim() && list.totalCount === 1) open(list.items[0]);
+  }, [open, query, result, settle]);
+
+  const scan = useCallback(() => {
+    setQuery("");
+    setNote(t("parts.scanReady", "Ready. Scan with a barcode scanner, or type the code."));
+    if (box.current) box.current.focus();
   }, [t]);
 
-  const shareAvailability = useCallback((part) => {
-    const phone = normalizePhone(recipientPhone);
-    const href = `https://wa.me/${phone}?text=${encodeURIComponent(buildPartMessage(part, 1))}`;
-    Linking.openURL(href);
-    setStatus(phone ? t("parts.whatsappOpened", "WhatsApp share opened.") : t("parts.whatsappNoPhone", "WhatsApp share opened without a recipient number."));
-  }, [recipientPhone, t]);
+  const openFilters = useCallback(() => {
+    Keyboard.dismiss();
+    setIsFiltering(true);
+  }, []);
 
-  const partKeyExtractor = useCallback((part) => String(part.id), []);
+  const applyFilters = useCallback((next) => {
+    setFilters(next);
+    setIsFiltering(false);
+  }, []);
 
-  const renderPartItem = useCallback(({ item: part }) => el(PartCard, {
-    part,
-    matchCount: (demandByPart.get(String(part.id)) || []).length,
-    priority: priorityByPart.get(String(part.id)) || priorityProfile(part, 0),
-    onSend: sendAvailability,
-    onShare: shareAvailability,
-    onListing: generateListing,
-    isGeneratingListing: generatingListingId === part.id
-  }), [demandByPart, generateListing, generatingListingId, priorityByPart, sendAvailability, shareAvailability]);
+  const clearFilters = useCallback(() => {
+    setFilters(EMPTY_FILTERS);
+    setBrand("");
+  }, []);
 
-  const partsListFooter = useMemo(() => {
-    if (visibleParts.length > displayedParts.length) {
-      return el(ListRow, {
-        title: `Showing ${displayedParts.length} of ${visibleParts.length}`,
-        subtitle: "Refine the search to find a specific part."
-      });
-    }
-    if (visibleParts.length === 0) {
-      return el(ListRow, { title: t("parts.noParts", "No parts found"), subtitle: t("parts.tryFilter", "Try a different filter.") });
-    }
-    return null;
-  }, [displayedParts.length, t, visibleParts.length]);
+  const priceSaved = useCallback((id, salePrice) => {
+    updateItem(id, { salePrice });
+    setOpenPart((current) => (current && current.id === id ? { ...current, salePrice } : current));
+  }, [updateItem]);
 
-  const listingModal = el(Modal, {
-    animationType: "slide",
-    transparent: true,
-    visible: isListingOpen,
-    onRequestClose: closeListing
-  },
-    el(View, { style: styles.usedCarListingOverlay },
-      el(View, { style: styles.usedCarListingCard },
-        el(View, { style: styles.usedCarListingHeader },
-          el(Text, { style: styles.usedCarHeroTitle }, t("parts.listingPackage", "Listing Package")),
-          el(Pressable, { onPress: closeListing }, el(Text, { style: styles.secondaryButtonText }, t("common.close", "Close")))
-        ),
-        listingPackage && el(ScrollView, { style: styles.usedCarListingScroll },
-          el(Text, { style: styles.usedCarHeroSubtitle }, listingPackage.title),
-          el(Text, { style: styles.usedCarCardMeta }, listingPackage.description),
-          el(Text, { style: styles.usedCarCardMeta },
-            t("parts.listingPhotoCount", "{count} photo(s) ready in the donor car's gallery to attach to the listing.", { count: listingPackage.photoCount })
-          ),
-          el(View, { style: styles.inlineButtons },
-            el(Pressable, { style: styles.secondaryButton, onPress: shareListing },
-              el(Text, { style: styles.secondaryButtonText }, t("parts.shareListing", "Share"))
-            ),
-            (listingPackage.marketplaceLinks || []).map((link) =>
-              el(Pressable, {
-                key: link.name,
-                style: styles.secondaryButton,
-                onPress: () => openMarketplace(link.url)
-              },
-                el(Text, { style: styles.secondaryButtonText }, link.name)
-              )
-            )
+  const renderRow = useCallback(({ item }) => el(PartRow, { part: item, query, onOpen: open }), [open, query]);
+
+  if (mechanic) {
+    return el(MechanicModeScreen, { api, initialPart: mechanic.part, initialText: mechanic.text, onBack: closeMechanic });
+  }
+
+  let empty;
+  if (error) {
+    empty = el(View, { style: s.empty },
+      el(Text, { style: s.emptyTitle }, error),
+      el(SlantButton, { small: true, title: t("parts.tryAgain", "Try again"), onPress: refresh })
+    );
+  } else if (isSearching) {
+    empty = el(View, { style: s.empty }, el(ActivityIndicator, { color: C.red2 }));
+  } else {
+    empty = el(View, { style: s.empty },
+      el(Text, { style: s.emptyTitle }, t("parts.noParts", "No parts found")),
+      el(Text, { style: s.emptyText }, t("parts.checkSpelling", "Check the spelling, or try the part number.")),
+      (filterCount > 0 || Boolean(brand)) && el(SlantButton, { small: true, title: t("parts.clearFilters", "Clear filters"), onPress: clearFilters }),
+      Boolean(query.trim()) && el(SlantButton, { small: true, tone: "red", title: t("parts.requestIt", "Request it for a customer"), onPress: () => setMechanic({ part: null, text: query.trim() }) })
+    );
+  }
+
+  return el(View, { style: s.screen },
+    el(CarbonBackground),
+    el(View, { style: s.head },
+      onMenuPress && el(IconButton, { icon: "menu", label: t("nav.openMenu", "Open menu"), onPress: onMenuPress }),
+      el(Image, { source: logo, style: s.logo, resizeMode: "contain", accessibilityLabel: "M3LOUF German Auto Parts" }),
+      el(View, { style: s.grow }),
+      el(Text, { style: s.headTitle, accessibilityRole: "header" }, t("parts.title", "Parts").toUpperCase()),
+      el(IconButton, { icon: "wrench", size: 22, color: C.soft, label: t("mechanic.title", "Mechanic Mode"), onPress: () => setMechanic({ part: null, text: "" }) })
+    ),
+    el(View, { style: s.box },
+      el(PartIcon, { name: "search", size: 22, color: C.red2 }),
+      el(TextInput, {
+        ref: box,
+        style: s.boxInput,
+        value: query,
+        onChangeText: changeQuery,
+        onSubmitEditing: submit,
+        blurOnSubmit: false,
+        maxLength: 100,
+        autoCapitalize: "none",
+        autoCorrect: false,
+        returnKeyType: "search",
+        selectionColor: C.red2,
+        accessibilityLabel: t("parts.searchParts", "Search parts"),
+        placeholder: t("parts.searchPlaceholder", "Part name or number…"),
+        placeholderTextColor: "#7d8087"
+      }),
+      isSearching && items.length > 0 && el(ActivityIndicator, { color: C.red2, size: "small" }),
+      Boolean(query) && el(Pressable, { accessibilityRole: "button", accessibilityLabel: t("parts.clearSearch", "Clear search"), hitSlop: 10, onPress: () => changeQuery("") },
+        el(PartIcon, { name: "close", size: 22, color: C.mute })
+      ),
+      el(IconButton, { icon: "scan", color: "#dfe2e5", style: s.scan, label: t("parts.scanBarcode", "Scan a barcode"), onPress: scan })
+    ),
+    el(View, { style: s.rail },
+      el(ScrollView, { horizontal: true, style: s.grow, showsHorizontalScrollIndicator: false, keyboardShouldPersistTaps: "handled", contentContainerStyle: s.railContent },
+        el(PartChip, { label: t("parts.allCars", "All cars"), total: allCount, active: !brand, onPress: () => setBrand("") }),
+        brands.filter((item) => item.name).map((item) => el(PartChip, {
+          key: item.name,
+          label: shortBrand(item.name),
+          total: item.count,
+          active: brand === item.name,
+          onPress: () => setBrand(brand === item.name ? "" : item.name)
+        }))
+      ),
+      el(IconButton, { icon: "filter", size: 22, color: filterCount ? C.red2 : "#dfe2e5", style: s.filterButton, label: t("parts.filter", "Filter"), onPress: openFilters },
+        filterCount > 0 && el(View, { style: s.filterCount }, el(Text, { style: s.filterCountText }, String(filterCount)))
+      )
+    ),
+    Boolean(note) && el(Text, { style: s.note, accessibilityLiveRegion: "polite" }, note),
+    el(View, { style: s.list },
+      el(FlatList, {
+        data: error ? [] : items,
+        keyExtractor: keyOf,
+        renderItem: renderRow,
+        keyboardDismissMode: "on-drag",
+        keyboardShouldPersistTaps: "handled",
+        initialNumToRender: 12,
+        onEndReached: hasMore && !error ? showMore : undefined,
+        onEndReachedThreshold: 0.6,
+        ListEmptyComponent: empty,
+        ListFooterComponent: items.length > 0 && !error
+          ? el(View, { style: s.foot },
+            el(Text, { style: s.footText }, t("parts.shown", "{shown} of {total} shown", { shown: count(items.length), total: count(totalCount) })),
+            hasMore && el(SlantButton, { small: true, title: t("parts.showMore", "Show more"), disabled: isSearching, onPress: showMore })
           )
-        )
-      )
-    )
-  );
-
-  return el(ScreenScroll, null,
-    listingModal,
-    el(ScreenHeader, { title: t("parts.title", "Parts"), actionTitle: t("common.refresh", "Refresh"), onAction: load, loading: isLoading }),
-    el(View, { style: styles.partsMetricGrid },
-      el(Metric, { label: "Total", value: metrics.total }),
-      el(Metric, { label: "Available", value: metrics.available }),
-      el(Metric, { label: "Reserved", value: metrics.reserved }),
-      el(Metric, { label: "Low stock", value: metrics.lowStock }),
-      el(Metric, { label: "Demand", value: metrics.demand }),
-      el(Metric, { label: "Action", value: metrics.action })
+          : null
+      })
     ),
-    el(Panel, { title: "Today Focus" },
-      el(View, { style: styles.partsFocusList },
-        focusParts.map(({ part, matchCount, priority }, index) =>
-          el(Pressable, {
-            key: String(part.id),
-            accessibilityRole: "button",
-            style: styles.partsFocusRow,
-            onPress: () => {
-              setFilter(part.internalCode || part.name || "");
-              setStatusFilter(priority.label === "Quote now" ? "Demand" : "Action");
-            }
-          },
-            el(Text, { style: styles.partsFocusRank }, String(index + 1).padStart(2, "0")),
-            el(View, { style: styles.partsFocusCopy },
-              el(Text, { style: styles.partsFocusTitle, numberOfLines: 1 }, part.name || "Part"),
-              el(Text, { style: styles.partsFocusSubtitle, numberOfLines: 1 }, `${part.internalCode || "No code"} | ${matchCount} demand match${matchCount === 1 ? "" : "es"}`)
-            ),
-            el(Text, { style: styles.partsFocusAction, numberOfLines: 1 }, priority.label)
-          )
-        ),
-        focusParts.length === 0 && el(Text, { style: styles.partMeta }, "No demand, reorder, or margin actions right now.")
-      )
-    ),
-    el(Field, { label: t("common.filter", "Filter"), value: filter, onChangeText: setFilter, placeholder: "Name, code, OEM, donor car" }),
-    el(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, contentContainerStyle: styles.partsChipRail },
-      statusFilters.map((option) => el(Chip, { key: option, title: option, active: statusFilter === option, onPress: () => setStatusFilter(option) }))
-    ),
-    el(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, contentContainerStyle: styles.partsChipRail },
-      conditionFilters.map((option) => el(Chip, { key: option, title: option, active: conditionFilter === option, onPress: () => setConditionFilter(option) }))
-    ),
-    el(View, { style: styles.partsPriceRow },
-      el(View, { style: styles.partsPriceField }, el(Field, { label: "Min price", value: minPrice, onChangeText: setMinPrice, keyboardType: "numeric" })),
-      el(View, { style: styles.partsPriceField }, el(Field, { label: "Max price", value: maxPrice, onChangeText: setMaxPrice, keyboardType: "numeric" }))
-    ),
-    el(Field, { label: t("parts.recipientName", "Recipient name"), value: recipientName, onChangeText: setRecipientName }),
-    el(Field, { label: t("parts.whatsappPhone", "WhatsApp phone"), value: recipientPhone, onChangeText: setRecipientPhone, keyboardType: "phone-pad" }),
-    el(StatusText, { value: status }),
-    el(Panel, { title: `${t("parts.inventory", "Inventory")} (${visibleParts.length})` },
-      el(View, { style: styles.screenListFrameLarge },
-        el(FlatList, {
-          data: displayedParts,
-          keyExtractor: partKeyExtractor,
-          renderItem: renderPartItem,
-          nestedScrollEnabled: true,
-          showsVerticalScrollIndicator: true,
-          contentContainerStyle: styles.screenListContent,
-          ListFooterComponent: partsListFooter
-        })
-      )
-    )
+    isFiltering && el(PartFilters, { api, filters, onApply: applyFilters, onBack: () => setIsFiltering(false), onOpenPart: open }),
+    openPart && el(PartDetail, {
+      key: String(openPart.id),
+      api,
+      part: openPart,
+      recipient,
+      onRecipient: setRecipient,
+      onBack: () => setOpenPart(null),
+      onPriceSaved: priceSaved,
+      onMechanic: (part) => setMechanic({ part, text: "" })
+    })
   );
 }
 

@@ -30,6 +30,11 @@ const configuredApiBaseUrl = String(process.env.EXPO_PUBLIC_API_BASE_URL || "").
 const defaultApiBaseUrl =
   configuredApiBaseUrl ||
   (Platform.OS === "android" ? "http://10.0.2.2:5000" : "http://localhost:5000");
+// Where customers open public pages such as a part passport. Set it once the website is online.
+const publicWebBaseUrl = (
+  String(process.env.EXPO_PUBLIC_WEB_BASE_URL || "").trim() ||
+  (Platform.OS === "android" ? "http://10.0.2.2:5078" : "http://localhost:5078")
+).replace(/\/+$/, "");
 const defaultThemeKey = "apex";
 const defaultLanguageKey = "en";
 const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "";
@@ -39,14 +44,14 @@ const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || google
 const facebookAppId = process.env.EXPO_PUBLIC_FACEBOOK_APP_ID || "";
 const webAppRoleId = 4;
 
-function isLocalDevelopmentApiBaseUrl(value) {
+function isLocalAddress(value) {
   const match = String(value || "").trim().match(/^[a-z][a-z0-9+.-]*:\/\/([^/:?#]+)/i);
   const hostname = match ? match[1].toLowerCase() : "";
   return ["localhost", "127.0.0.1", "10.0.2.2"].includes(hostname);
 }
 
 function shouldUsePackagedApiBaseUrl(storedApiBaseUrl) {
-  return Boolean(configuredApiBaseUrl) && isLocalDevelopmentApiBaseUrl(storedApiBaseUrl);
+  return Boolean(configuredApiBaseUrl) && isLocalAddress(storedApiBaseUrl);
 }
 
 // NOTE: this array is kept byte-for-byte identical (same keys, same hex values, same theme
@@ -310,7 +315,7 @@ const featureModules = [
 
 const navigationGroups = [
   { title: "Core", keys: ["dashboard", "ignition-dashboard", "client-workspace", "invoices", "sales-returns", "parts", "part-passport", "compatibility", "contacts", "management", "billing", "settings"] },
-  { title: "Operations", keys: ["growth-lab", "part-requests", "purchase-parts", "used-car-purchases", "used-car-wholesale", "stock-arrival", "used-cars", "car-twin", "repair-prep", "stock", "dead-stock", "reorder", "expiry-alerts", "loyalty", "warranty", "shipments", "mechanic-desk", "garage-stock", "part-reserve", "part-reel", "halfcut", "escrow", "listing-boost", "live-inspection", "part-genealogy", "yard-tour", "instant-offer", "part-insurance"] },
+  { title: "Operations", keys: ["growth-lab", "part-requests", "purchase-parts", "used-car-purchases", "used-car-wholesale", "stock-arrival", "used-cars", "car-twin", "parts-catalog", "repair-prep", "stock", "dead-stock", "reorder", "expiry-alerts", "loyalty", "warranty", "shipments", "mechanic-desk", "garage-stock", "part-reserve", "part-reel", "halfcut", "escrow", "listing-boost", "live-inspection", "part-genealogy", "yard-tour", "instant-offer", "part-insurance"] },
   { title: "Finance", keys: ["accounting", "manual-journal", "report-builder", "quotes", "customer-aging", "supplier-aging", "market-price", "price-genius", "price-report", "new-vs-used"] },
   { title: "Tools", keys: ["whatsapp", "whatsapp-selling", "business-assistant", "ar", "activity-log", "voice-search", "symptom-search", "does-it-fit", "condition-scanner", "qr-tag", "ar-finder", "api-platform", "kareem"] },
   { title: "Marketplace", keys: ["my-garage", "needboard", "watchlist", "seller-reputation", "seller-verification", "community-guard", "referral", "regional-demand", "mechanic-trust"] },
@@ -333,8 +338,10 @@ module.exports = {
   googleClientId,
   googleIosClientId,
   googleWebClientId,
+  isLocalAddress,
   managementSections,
   navigationGroups,
+  publicWebBaseUrl,
   shouldUsePackagedApiBaseUrl,
   storageKeys,
   languageMap,

@@ -3,6 +3,7 @@ const { Pressable, ScrollView, Text, View } = require("react-native");
 const AsyncStorage = require("@react-native-async-storage/async-storage").default;
 const { displayCurrencyContext, displayMoneyFromBase, initials, money } = require("../core/formatters");
 const { Field, ListRow, Panel, ScreenHeader, ScreenScroll, SecondaryButton, StatusText } = require("../components/ui");
+const { findParts } = require("../components/parts/part-lookup");
 const { useTheme } = require("../theme/theme-context");
 
 const { useCallback, useEffect, useMemo, useState } = React;
@@ -128,10 +129,12 @@ function TaskRow({ task, displayContext, onToggle, onDelete }) {
   );
 }
 
+const linkedPartsShown = 24;
+
 function RepairPrepScreen({ api }) {
   const { styles, t } = useTheme();
   const [cars, setCars] = useState([]);
-  const [parts, setParts] = useState([]);
+  const [linkedParts, setLinkedParts] = useState([]);
   const [appConstants, setAppConstants] = useState([]);
   const [currencyRates, setCurrencyRates] = useState([]);
   const [selectedId, setSelectedId] = useState("");
@@ -180,15 +183,13 @@ function RepairPrepScreen({ api }) {
     setIsLoading(true);
     setStatus(t("repairPrep.loading", "Loading repair board..."));
     try {
-      const [nextCars, nextParts, nextCurrencies, nextAppConstants] = await Promise.all([
+      const [nextCars, nextCurrencies, nextAppConstants] = await Promise.all([
         api.get("/api/usedcars"),
-        api.list("/api/parts"),
         api.get("/api/currencies"),
         api.get("/api/appconstants")
       ]);
       const carRows = asRows(nextCars);
       setCars(carRows);
-      setParts(asRows(nextParts));
       setCurrencyRates(asRows(nextCurrencies));
       setAppConstants(asRows(nextAppConstants));
       setBoardState((current) => mergeBoardState(carRows, current));
@@ -200,7 +201,6 @@ function RepairPrepScreen({ api }) {
       setStatus(t("repairPrep.loaded", "{count} cars loaded for repair prep.", { count: carRows.length }));
     } catch (error) {
       setCars([]);
-      setParts([]);
       setStatus(error.message || t("repairPrep.loadError", "Could not load the repair board."));
     } finally {
       setIsLoading(false);
@@ -210,6 +210,18 @@ function RepairPrepScreen({ api }) {
   useEffect(() => {
     if (hasLoadedLocalState) load();
   }, [hasLoadedLocalState, load]);
+
+  useEffect(() => {
+    const carId = itemId(selectedCar);
+    setLinkedParts([]);
+    if (!carId) return undefined;
+
+    let isCurrent = true;
+    findParts(api, { usedCarId: carId }, linkedPartsShown)
+      .then((result) => { if (isCurrent) setLinkedParts(result.items); })
+      .catch((error) => { if (isCurrent) setStatus(error.message || t("usedCars.partsLoadError", "Could not load linked parts.")); });
+    return () => { isCurrent = false; };
+  }, [api, selectedCar, t]);
 
   const setCarRecord = useCallback((carId, updater) => {
     setBoardState((current) => {
@@ -271,9 +283,6 @@ function RepairPrepScreen({ api }) {
   const selectedRecord = selectedCar ? mergedBoardState[String(itemId(selectedCar))] : null;
   const selectedTasks = selectedRecord?.tasks || [];
   const selectedCurrency = selectedDisplayContext.code || read(selectedCar, "priceCurrency") || "USD";
-  const linkedParts = selectedCar
-    ? parts.filter((part) => String(read(part, "usedCarId") || "") === String(itemId(selectedCar)))
-    : [];
   const progress = taskProgress(selectedTasks);
   const totalPrepCost = taskCost(selectedTasks);
   const activeColumn = columns.find((column) => column.key === selectedRecord?.status);
@@ -424,7 +433,7 @@ function RepairPrepScreen({ api }) {
       el(ListRow, { title: t("repairPrep.fullCost", "Full car cost"), value: displayMoneyFromBase(read(selectedCar, "fullCostBase", "grandTotalBase"), selectedDisplayContext) })
     ),
     selectedCar && el(Panel, { title: t("repairPrep.linkedParts", "Linked parts") },
-      linkedParts.slice(0, 24).map((part) =>
+      linkedParts.map((part) =>
         el(ListRow, {
           key: String(itemId(part)),
           title: read(part, "name") || `Part #${itemId(part)}`,

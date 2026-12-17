@@ -4,10 +4,13 @@ const ImagePicker = require("expo-image-picker");
 const { CommunicationPayloadFactory } = require("../core/communication-payload-factory");
 const { asRows, money } = require("../core/formatters");
 const { EmptyState, Field, ListRow, Panel, PrimaryButton, ScreenHeader, ScreenScroll, SecondaryButton, StatusText } = require("../components/ui");
+const { buildSearchPath } = require("../core/part-search-text");
 const { useTheme } = require("../theme/theme-context");
 
-const { useCallback, useEffect, useMemo, useState } = React;
+const { useCallback, useEffect, useMemo, useRef, useState } = React;
 const el = React.createElement;
+const PART_RESULTS = 24;
+const SEARCH_DEBOUNCE_MS = 250;
 
 function read(row, ...keys) {
   for (const key of keys) {
@@ -72,10 +75,11 @@ function defaultReservationExpiresAt() {
   return date;
 }
 
-function MechanicModeScreen({ api }) {
+// Opened from the Parts tab, with a part already chosen or with the text of a part nobody has in stock.
+function MechanicModeScreen({ api, initialPart, initialText, onBack }) {
   const { styles, t } = useTheme();
   const [parts, setParts] = useState([]);
-  const [partSearch, setPartSearch] = useState("");
+  const [partSearch, setPartSearch] = useState(initialText || "");
   const [scanCode, setScanCode] = useState("");
   const [scanRows, setScanRows] = useState([]);
   const [selectedPart, setSelectedPart] = useState(null);
@@ -92,6 +96,8 @@ function MechanicModeScreen({ api }) {
   const [isLoading, setIsLoading] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
 
+  const searchTicket = useRef(0);
+
   const selectedPartId = partId(selectedPart);
   const selectedStock = useMemo(() => ({
     quantity: totalStock(stockRows, "quantity"),
@@ -99,29 +105,21 @@ function MechanicModeScreen({ api }) {
     available: totalStock(stockRows, "availableQuantity")
   }), [stockRows]);
 
-  const filteredParts = useMemo(() => {
-    const query = partSearch.trim().toLowerCase();
-    const visible = query
-      ? parts.filter((part) => [
-        read(part, "internalCode"),
-        read(part, "barcode"),
-        read(part, "name"),
-        read(part, "oemNumber")
-      ].join(" ").toLowerCase().includes(query))
-      : parts.slice(0, 16);
-    return visible.slice(0, 24);
-  }, [partSearch, parts]);
+  const findParts = useCallback(async (filters, pageSize = PART_RESULTS) => {
+    const page = await api.get(buildSearchPath(filters, 1, pageSize));
+    return (page && page.items) || [];
+  }, [api]);
 
-  const hydrateSelectedPart = useCallback((part) => {
-    const id = String(partId(part) || "");
-    const loadedPart = id
-      ? parts.find((item) => String(partId(item)) === id)
-      : null;
+  // A scan answers with a short row, so the full part (price, currency) is asked for by its id.
+  const hydrateSelectedPart = useCallback(async (part) => {
+    const id = partId(part);
+    const isFull = part.salePrice !== undefined;
+    const loadedPart = id && !isFull ? (await findParts({ partId: id }, 1))[0] : null;
     const nextPart = loadedPart ? { ...part, ...loadedPart } : part;
     setSelectedPart(nextPart);
     setPartSearch(partTitle(nextPart));
     setRequestNotes((current) => current || `Mechanic request from ${partCode(nextPart)} scan.`);
-  }, [parts]);
+  }, [findParts]);
 
   const loadStock = useCallback(async (part) => {
     const id = partId(part);
@@ -144,11 +142,11 @@ function MechanicModeScreen({ api }) {
   }, [api]);
 
   const selectPart = useCallback(async (part) => {
-    hydrateSelectedPart(part);
     setActiveRequestId("");
     setIsWorking(true);
     setStatus(t("mechanic.checkingStock", "Checking stock..."));
     try {
+      await hydrateSelectedPart(part);
       await loadStock(part);
       setStatus(t("mechanic.stockReady", "Stock is ready."));
     } catch (error) {
@@ -160,21 +158,30 @@ function MechanicModeScreen({ api }) {
   }, [hydrateSelectedPart, loadStock, t]);
 
   const loadParts = useCallback(async () => {
+    const mine = ++searchTicket.current;
     setIsLoading(true);
-    setStatus(t("mechanic.loadingParts", "Loading mechanic stock..."));
     try {
-      const rows = asRows(await api.list("/api/parts"));
-      setParts(rows);
-      setStatus(t("mechanic.partsLoaded", "{count} parts ready.", { count: rows.length }));
+      const rows = await findParts({ q: partSearch.trim() });
+      if (mine === searchTicket.current) setParts(rows);
     } catch (error) {
+      if (mine !== searchTicket.current) return;
       setParts([]);
       setStatus(error.message || t("mechanic.partsError", "Could not load parts."));
     } finally {
-      setIsLoading(false);
+      if (mine === searchTicket.current) setIsLoading(false);
     }
-  }, [api, t]);
+  }, [findParts, partSearch, t]);
 
-  useEffect(() => { loadParts(); }, [loadParts]);
+  useEffect(() => {
+    const timer = setTimeout(loadParts, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [loadParts]);
+
+  useEffect(() => () => { searchTicket.current += 1; }, []);
+
+  useEffect(() => {
+    if (initialPart) selectPart(initialPart);
+  }, [initialPart, selectPart]);
 
   const resolveScan = useCallback(async () => {
     const code = scanCode.trim();
@@ -195,7 +202,7 @@ function MechanicModeScreen({ api }) {
         return;
       }
 
-      const fallback = parts.find((part) => [
+      const fallback = (await findParts({ q: code })).find((part) => [
         read(part, "barcode"),
         read(part, "internalCode"),
         String(read(part, "id"))
@@ -217,7 +224,7 @@ function MechanicModeScreen({ api }) {
     } finally {
       setIsWorking(false);
     }
-  }, [api, parts, scanCode, selectPart, t]);
+  }, [api, findParts, scanCode, selectPart, t]);
 
   const reservePart = useCallback(async (expirationAction = "AutoRelease") => {
     if (!selectedPartId) {
@@ -360,6 +367,9 @@ function MechanicModeScreen({ api }) {
   }, [api, customerName, customerPhone, partSearch, requestNotes, reservationQuantity, selectedPart, selectedPartId, t, vehicleDetails]);
 
   return el(ScreenScroll, null,
+    onBack && el(View, { style: styles.inlineButtons },
+      el(SecondaryButton, { title: t("parts.backToParts", "Back to parts"), onPress: onBack })
+    ),
     el(ScreenHeader, {
       title: t("mechanic.title", "Mechanic Mode"),
       actionTitle: t("common.refresh", "Refresh"),
@@ -418,7 +428,7 @@ function MechanicModeScreen({ api }) {
       }),
       el(View, { style: styles.mechanicPickerFrame },
         el(ScrollView, { nestedScrollEnabled: true, contentContainerStyle: styles.screenListContent },
-          filteredParts.map((part) =>
+          parts.map((part) =>
             el(Pressable, { key: String(partId(part)), onPress: () => selectPart(part) },
               el(ListRow, {
                 title: partTitle(part),
@@ -427,7 +437,7 @@ function MechanicModeScreen({ api }) {
               })
             )
           ),
-          filteredParts.length === 0 && el(EmptyState, { text: t("mechanic.noParts", "No parts found.") })
+          parts.length === 0 && !isLoading && el(EmptyState, { text: t("mechanic.noParts", "No parts found.") })
         )
       )
     ),

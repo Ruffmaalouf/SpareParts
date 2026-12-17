@@ -1,6 +1,7 @@
 import { h, useCallback, useEffect, useMemo, useState } from "../core/react-runtime.js";
 import { asRows, displayCurrencyContext, displayMoneyFromBase, initials, money, shortDate } from "../core/formatters.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
+import { findParts, partsById } from "../components/parts/part-lookup.js";
 import { smartPricingCoach, waitingCustomersByPart } from "../services/pricing-coach.js";
 import { read } from "../admin/resource-utils.js";
 
@@ -323,6 +324,25 @@ function buildPricingOpportunities(parts, requests) {
     }));
 }
 
+// Each lane shows a few parts, so only those are asked for. The pricing lane also gets every part a
+// customer is waiting for, because a waiting customer can make a normal price too low.
+async function loadArrivalParts(api, requestsPromise) {
+  const requests = asRows(await requestsPromise.catch(() => []));
+  const [photo, priced, pricing, waiting] = await Promise.all([
+    findParts(api, { status: "available", sort: "quantity" }, 8),
+    findParts(api, { status: "available", withPrice: true }, 12),
+    findParts(api, { status: "margin", inStock: true, sort: "pricing" }, 50),
+    partsById(api, requests.map((request) => read(request, "partId")))
+  ]);
+
+  return {
+    photo: photo.items,
+    priced: priced.items,
+    pricedCount: priced.totalCount,
+    pricing: [...new Map([...waiting, ...pricing.items].map((part) => [itemId(part), part])).values()]
+  };
+}
+
 function buildBoard({ parts, requests, usedCars, campaignAssets, appConstants, currencyRates }) {
   const displayContextForCar = (car) => displayCurrencyContext({
     constants: appConstants,
@@ -332,10 +352,10 @@ function buildBoard({ parts, requests, usedCars, campaignAssets, appConstants, c
   });
 
   return {
-    photo: buildPhotoOpportunities(parts, campaignAssets, usedCars, displayContextForCar),
+    photo: buildPhotoOpportunities(parts.photo, campaignAssets, usedCars, displayContextForCar),
     waiting: buildWaitingOpportunities(requests),
-    campaign: buildCampaignOpportunities(parts, requests, campaignAssets),
-    pricing: buildPricingOpportunities(parts, requests)
+    campaign: buildCampaignOpportunities(parts.priced, requests, campaignAssets),
+    pricing: buildPricingOpportunities(parts.pricing, requests)
   };
 }
 
@@ -391,9 +411,11 @@ function PreviewPanel({ preview }) {
   );
 }
 
+const noParts = { photo: [], priced: [], pricedCount: 0, pricing: [] };
+
 export function StockArrivalTheaterView({ api, onView, t }) {
   const [data, setData] = useState({
-    parts: [],
+    parts: noParts,
     requests: [],
     usedCars: [],
     campaignAssets: [],
@@ -412,9 +434,10 @@ export function StockArrivalTheaterView({ api, onView, t }) {
   const load = useCallback(async () => {
     setIsLoading(true);
     setStatus("Loading stock arrival opportunities...");
+    const requests = api.get("/api/partrequests?status=Active");
     const sources = [
-      ["parts", api.list("/api/parts")],
-      ["requests", api.get("/api/partrequests?status=Active")],
+      ["parts", loadArrivalParts(api, requests)],
+      ["requests", requests],
       ["usedCars", api.get("/api/usedcars")],
       ["campaignAssets", api.get("/api/communications/campaign-assets")],
       ["purchases", api.get("/api/purchases")],
@@ -428,7 +451,8 @@ export function StockArrivalTheaterView({ api, onView, t }) {
       const next = {};
       results.forEach((result, index) => {
         const key = sources[index][0];
-        next[key] = result.status === "fulfilled" ? asRows(result.value) : [];
+        if (key === "parts") next.parts = result.status === "fulfilled" ? result.value : noParts;
+        else next[key] = result.status === "fulfilled" ? asRows(result.value) : [];
       });
       setData(next);
       const failed = results.filter((result) => result.status === "rejected").length;
@@ -476,7 +500,6 @@ export function StockArrivalTheaterView({ api, onView, t }) {
     const match = String(item.type || "").match(/\d+/);
     return total + (match ? Number(match[0]) : 0);
   }, 0);
-  const pricedStockCount = data.parts.filter((part) => availableQuantity(part) > 0 && toNumber(read(part, "salePrice")) > 0).length;
 
   const previewCampaign = useCallback(async (item) => {
     if (!item?.campaignRequest) return;
@@ -515,7 +538,7 @@ export function StockArrivalTheaterView({ api, onView, t }) {
         h(MetricTile, { label: "Recent arrivals", value: arrivals.length.toLocaleString(), detail: "Purchases and cars" }),
         h(MetricTile, { label: "Ready requests", value: readyRequestCount.toLocaleString(), detail: `${waitingCustomerCount.toLocaleString()} waiting customers` }),
         h(MetricTile, { label: "Campaigns", value: board.campaign.length.toLocaleString(), detail: "Suggested sends" }),
-        h(MetricTile, { label: "Priced stock", value: pricedStockCount.toLocaleString(), detail: "Available to sell" })
+        h(MetricTile, { label: "Priced stock", value: data.parts.pricedCount.toLocaleString(), detail: "Available to sell" })
       ),
       h("label", { className: "arrival-search" },
         h("span", null, "Search board"),

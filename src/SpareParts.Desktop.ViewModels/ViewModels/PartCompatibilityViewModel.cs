@@ -17,8 +17,11 @@ namespace SpareParts.Desktop.Wpf.ViewModels
     {
         private const double CanvasWidth = 940;
         private const double CanvasHeight = 560;
+        private const int VisiblePartCount = 160;
+        private readonly IPartsApiClient _partsApi;
         private readonly ICrudApiClient _crudApi;
-        private readonly List<PartCompatibilityPartRow> _allParts = new();
+        private readonly PartPageList _parts;
+        private readonly List<PartCompatibilityPartRow> _relatedParts = new();
         private readonly Dictionary<int, UsedCarDto> _carsById = new();
         private PartCompatibilityPartRow? _selectedPart;
         private string _searchText = string.Empty;
@@ -26,11 +29,19 @@ namespace SpareParts.Desktop.Wpf.ViewModels
         private string _partCountSummary = "No parts loaded.";
         private Brush _statusBrush = Brushes.LightGray;
         private bool _isLoading;
-        private DateTime? _lastLoadedAt;
+        private bool _isReplacingParts;
+        private int _relatedVersion;
 
-        public PartCompatibilityViewModel(ICrudApiClient crudApi)
+        public PartCompatibilityViewModel(IPartsApiClient partsApi, ICrudApiClient crudApi)
         {
+            _partsApi = partsApi;
             _crudApi = crudApi;
+            _parts = new PartPageList(
+                partsApi.SearchPartsAsync,
+                () => new PartSearchRequest { Q = PartPageList.ToQuery(SearchText), Wide = true },
+                VisiblePartCount,
+                HandleBackgroundException);
+            _parts.PageApplied += (parts, _) => ShowParts(parts);
             LoadCommand = new RelayCommand(_ => LoadAsync().SafeFireAndForget(HandleBackgroundException));
             RefreshCommand = LoadCommand;
             SelectGraphNodeCommand = new RelayCommand(SelectGraphNode);
@@ -73,7 +84,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
                 _searchText = value ?? string.Empty;
                 OnPropertyChanged(nameof(SearchText));
-                RefreshFilteredParts();
+                _parts.LoadSoon();
             }
         }
 
@@ -82,10 +93,13 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             get => _selectedPart;
             set
             {
-                if (ReferenceEquals(_selectedPart, value))
+                // The list drops its selection while its rows are swapped; the chosen part stays.
+                if (ReferenceEquals(_selectedPart, value) || (value == null && _isReplacingParts))
                 {
                     return;
                 }
+
+                var isSamePart = value != null && value.Id == _selectedPart?.Id;
 
                 _selectedPart = value;
                 OnPropertyChanged(nameof(SelectedPart));
@@ -93,7 +107,10 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 OnPropertyChanged(nameof(SelectedPartSubtitle));
                 OnPropertyChanged(nameof(SelectedPartVehicle));
                 OnPropertyChanged(nameof(SelectedPartPrice));
-                RebuildCompatibility();
+                if (!isSamePart)
+                {
+                    LoadRelatedPartsAsync().SafeFireAndForget(HandleBackgroundException);
+                }
             }
         }
 
@@ -180,35 +197,19 @@ namespace SpareParts.Desktop.Wpf.ViewModels
 
             try
             {
-                var partsTask = _crudApi.GetAllAsync<PartDto>("api/parts?page=1&pageSize=5000");
-                var carsTask = _crudApi.GetAllAsync<UsedCarDto>("api/usedcars");
-
-                await Task.WhenAll(partsTask, carsTask);
-
-                var cars = carsTask.Result
-                    .GroupBy(car => car.Id)
-                    .ToDictionary(group => group.Key, group => group.First());
-
-                var rows = partsTask.Result
-                    .Select(part => PartCompatibilityPartRow.From(part, ResolveCar(part.UsedCarId, cars)))
-                    .OrderByDescending(part => part.HasOem)
-                    .ThenBy(part => part.Name)
-                    .ThenBy(part => part.DisplayCode)
-                    .ToList();
-
+                var cars = await _crudApi.GetAllAsync<UsedCarDto>("api/usedcars");
                 _carsById.Clear();
-                foreach (var car in cars.Values)
+                foreach (var car in cars)
                 {
-                    _carsById[car.Id] = car;
+                    _carsById.TryAdd(car.Id, car);
                 }
 
-                _allParts.Clear();
-                _allParts.AddRange(rows);
+                await _parts.LoadAsync();
+                await LoadRelatedPartsAsync();
 
-                _lastLoadedAt = DateTime.Now;
-                RefreshFilteredParts(selectFirstWhenMissing: true);
-
-                Status = $"Loaded {_allParts.Count:N0} parts across {_carsById.Count:N0} donor vehicles.";
+                Status = string.IsNullOrWhiteSpace(SearchText)
+                    ? $"Loaded {_parts.TotalCount:N0} parts across {_carsById.Count:N0} donor vehicles."
+                    : $"Found {_parts.TotalCount:N0} matching parts across {_carsById.Count:N0} donor vehicles.";
                 StatusBrush = Brushes.LightGreen;
             }
             catch (Exception ex)
@@ -224,49 +225,68 @@ namespace SpareParts.Desktop.Wpf.ViewModels
             }
         }
 
-        private static UsedCarDto? ResolveCar(int? usedCarId, Dictionary<int, UsedCarDto> cars)
+        private PartCompatibilityPartRow ToRow(PartDto part)
+            => PartCompatibilityPartRow.From(part, part.UsedCarId is int id ? _carsById.GetValueOrDefault(id) : null);
+
+        private void ShowParts(IReadOnlyList<PartSearchItemDto> parts)
         {
-            if (!usedCarId.HasValue)
+            var rows = parts.Select(ToRow).ToList();
+            _isReplacingParts = true;
+            try
             {
-                return null;
+                Replace(FilteredParts, rows);
+            }
+            finally
+            {
+                _isReplacingParts = false;
             }
 
-            return cars.TryGetValue(usedCarId.Value, out var car) ? car : null;
+            PartCountSummary = rows.Count == 0
+                ? "No parts match."
+                : $"{rows.Count:N0} shown of {_parts.TotalCount:N0} parts";
+
+            var listed = rows.FirstOrDefault(row => row.Id == SelectedPart?.Id);
+            if (listed != null)
+            {
+                SelectedPart = listed;
+            }
+            else if (rows.Count > 0 && (SelectedPart == null || !string.IsNullOrWhiteSpace(SearchText)))
+            {
+                SelectedPart = rows[0];
+            }
         }
 
-        private void RefreshFilteredParts(bool selectFirstWhenMissing = false)
+        private async Task LoadRelatedPartsAsync()
         {
-            if (_allParts.Count == 0)
+            var version = ++_relatedVersion;
+            _relatedParts.Clear();
+            if (SelectedPart is not { } selected)
             {
-                FilteredParts.Clear();
-                PartCountSummary = _lastLoadedAt.HasValue
-                    ? "No parts returned from inventory."
-                    : "No parts loaded.";
+                ClearGraph();
                 return;
             }
 
-            var query = NormalizeSearch(SearchText);
-            var filtered = string.IsNullOrWhiteSpace(query)
-                ? _allParts
-                : _allParts.Where(part => part.SearchText.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
-
-            var rows = filtered.Take(160).ToList();
-            Replace(FilteredParts, rows);
-            PartCountSummary = $"{rows.Count:N0} shown of {_allParts.Count:N0} parts";
-
-            if (SelectedPart == null && selectFirstWhenMissing)
+            try
             {
-                SelectedPart = rows.FirstOrDefault() ?? _allParts.FirstOrDefault();
-                return;
-            }
+                var related = await _partsApi.GetRelatedPartsAsync(selected.Id);
+                if (version != _relatedVersion)
+                {
+                    return;
+                }
 
-            if (SelectedPart != null && rows.Count > 0 && !rows.Contains(SelectedPart) && !string.IsNullOrWhiteSpace(query))
+                _relatedParts.AddRange(related.Select(ToRow));
+                RebuildCompatibility();
+            }
+            catch (Exception) when (version != _relatedVersion)
             {
-                SelectedPart = rows.First();
-                return;
+                // Another part was chosen meanwhile.
             }
-
-            RebuildCompatibility();
+            catch
+            {
+                // Nothing about the previous part may stay on screen next to this one.
+                ClearGraph();
+                throw;
+            }
         }
 
         private void RebuildCompatibility()
@@ -277,7 +297,7 @@ namespace SpareParts.Desktop.Wpf.ViewModels
                 return;
             }
 
-            var matches = _allParts
+            var matches = _relatedParts
                 .Select(part => ScoreCompatibility(SelectedPart, part))
                 .Where(match => match.Score >= 52)
                 .OrderByDescending(match => match.Score)

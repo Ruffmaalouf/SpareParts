@@ -1,0 +1,816 @@
+/* Ignition Parts Catalog view — layer 4 of the cascade (tokens -> primitives -> components -> views).
+   Two views of one screen: Cars (car rail -> header -> groups + diagram panel) and
+   Search (summary -> facets + results + part detail). Everything is scoped to
+   #ig-parts-catalog so no legacy screen is touched. */
+
+#ig-parts-catalog {
+  --pc-mono: var(--ig-font-mono);
+  --pc-pic-bg: #0d0d0f;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ig-space-4);
+  /* Fills the shell content area; never shorter than 780px so the parts table keeps room (the page scrolls instead). */
+  height: max(calc(100vh - 208px), 780px);
+  padding: var(--ig-space-4) var(--ig-space-4) 20px;
+  border-radius: var(--ig-radius-lg);
+  overflow: hidden;
+  font-size: 12px;
+}
+
+#ig-parts-catalog::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 560px;
+  height: 460px;
+  background: radial-gradient(circle at 100% 0, rgba(249, 115, 22, .09), rgba(249, 115, 22, 0) 68%);
+  pointer-events: none;
+}
+
+#ig-parts-catalog > * { position: relative; }
+
+#ig-parts-catalog .pc-eyebrow {
+  font-family: var(--pc-mono);
+  font-size: 9px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ig-text-muted);
+  white-space: nowrap;
+}
+
+#ig-parts-catalog .pc-card {
+  background: var(--ig-bg-surface);
+  border-radius: var(--ig-radius-lg);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .035) inset, var(--ig-shadow-2);
+  min-width: 0;
+}
+
+#ig-parts-catalog .pc-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ig-bg-elevated);
+  color: var(--ig-text-secondary);
+  font-family: var(--ig-font-display);
+  font-weight: 700;
+  font-size: 10px;
+}
+
+#ig-parts-catalog .pc-mark.is-on,
+#ig-parts-catalog .pc-mark.is-lg { background: var(--ig-accent-soft); color: var(--ig-accent); }
+#ig-parts-catalog .pc-mark.is-lg { width: 54px; height: 54px; font-size: 16px; font-weight: 800; }
+
+#ig-parts-catalog .pc-copy {
+  flex: none;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 6px;
+  color: var(--ig-text-muted);
+}
+
+#ig-parts-catalog .pc-copy:hover { color: var(--ig-text-primary); background: var(--ig-bg-elevated-2); }
+#ig-parts-catalog .pc-copy.is-done { color: var(--ig-success); }
+
+#ig-parts-catalog .pc-track {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ig-bg-elevated-2);
+  overflow: hidden;
+}
+
+#ig-parts-catalog .pc-track i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--ig-accent-hover), #fb923c);
+}
+
+#ig-parts-catalog .pc-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ig-space-2);
+  padding: var(--ig-space-12) var(--ig-space-6);
+  text-align: center;
+  color: var(--ig-text-muted);
+}
+
+#ig-parts-catalog .pc-empty h3 { color: var(--ig-text-primary); font-size: 16px; }
+#ig-parts-catalog .pc-empty p { max-width: 520px; }
+#ig-parts-catalog .pc-empty.is-small { padding: var(--ig-space-6); }
+
+/* ---------- Diagram pictures (black-on-white line art, shown light-on-dark) ---------- */
+#ig-parts-catalog .pc-pic {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  background: var(--pc-pic-bg);
+  border: 1px solid var(--ig-border);
+  border-radius: var(--ig-radius-md);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+#ig-parts-catalog .pc-pic.is-empty { cursor: default; }
+
+#ig-parts-catalog .pc-pic img,
+#ig-parts-catalog .pc-thumb-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: invert(1) grayscale(1) contrast(1.15);
+  mix-blend-mode: screen;
+  opacity: .9;
+}
+
+#ig-parts-catalog .pc-pic img { padding: 8px; }
+
+#ig-parts-catalog .pc-zoom {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--ig-bg-elevated);
+  color: var(--ig-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#ig-parts-catalog .pc-tag {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  font-family: var(--pc-mono);
+  font-size: 9px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ig-text-muted);
+}
+
+/* ---------- Top bar ---------- */
+#ig-parts-catalog .pc-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ig-space-6);
+  flex-wrap: wrap;
+}
+
+#ig-parts-catalog .pc-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+
+#ig-parts-catalog .pc-search {
+  flex: 1 1 320px;
+  max-width: 540px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px 0 12px;
+  border-radius: 10px;
+  background: var(--ig-bg-surface);
+  border: 1px solid var(--ig-border);
+  color: var(--ig-text-muted);
+}
+
+#ig-parts-catalog .pc-search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+  outline: none;
+  font-size: 12.5px;
+}
+
+#ig-parts-catalog .pc-search input::-webkit-search-cancel-button { display: none; }
+
+#ig-parts-catalog .pc-search:focus-within,
+#ig-parts-catalog .pc-search.is-live {
+  border-color: rgba(249, 115, 22, .7);
+  box-shadow: 0 0 0 3px var(--ig-accent-soft);
+  color: var(--ig-accent);
+}
+
+#ig-parts-catalog .pc-search.is-live input { font-weight: 600; }
+
+#ig-parts-catalog .pc-search kbd {
+  font-family: var(--pc-mono);
+  font-size: 9.5px;
+  color: var(--ig-text-muted);
+  border: 1px solid var(--ig-border);
+  border-radius: 5px;
+  padding: 2px 6px;
+  background: var(--ig-bg-canvas);
+  white-space: nowrap;
+}
+
+#ig-parts-catalog .pc-seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--ig-bg-surface);
+  border: 1px solid var(--ig-border);
+  border-radius: 10px;
+}
+
+#ig-parts-catalog .pc-seg button {
+  padding: 5px 14px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ig-text-muted);
+}
+
+#ig-parts-catalog .pc-seg button[aria-selected="true"] {
+  background: var(--ig-bg-elevated-2);
+  color: var(--ig-text-primary);
+  box-shadow: var(--ig-shadow-0);
+}
+
+#ig-parts-catalog .pc-cover {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--pc-mono);
+  font-size: 10.5px;
+  color: var(--ig-text-secondary);
+  white-space: nowrap;
+}
+
+#ig-parts-catalog .pc-cover b { color: var(--ig-text-primary); }
+
+#ig-parts-catalog .pc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ig-success);
+  box-shadow: 0 0 8px rgba(34, 197, 94, .8);
+}
+
+/* ---------- Cars view ---------- */
+#ig-parts-catalog .pc-cars-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  gap: 14px;
+}
+
+#ig-parts-catalog .pc-cars {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-right: var(--ig-space-3);
+  border-right: 1px solid var(--ig-bg-elevated);
+}
+
+#ig-parts-catalog .pc-cars > .pc-eyebrow { padding: 6px 8px 12px; }
+
+#ig-parts-catalog .pc-cars-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#ig-parts-catalog .pc-car {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 10px;
+  border-radius: var(--ig-radius-md);
+  text-align: left;
+}
+
+#ig-parts-catalog .pc-car:hover { background: var(--ig-bg-surface); }
+#ig-parts-catalog .pc-car.is-on { background: var(--ig-bg-elevated); }
+
+#ig-parts-catalog .pc-car.is-on::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ig-accent);
+}
+
+#ig-parts-catalog .pc-car.is-on .pc-mark { background: var(--ig-accent-soft); color: var(--ig-accent); }
+#ig-parts-catalog .pc-car-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#ig-parts-catalog .pc-car-name { font-weight: 600; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ig-parts-catalog .pc-car-sub { font-family: var(--pc-mono); font-size: 9.5px; color: var(--ig-text-muted); }
+#ig-parts-catalog .pc-car-n { font-family: var(--pc-mono); font-size: 10.5px; color: var(--ig-text-secondary); }
+#ig-parts-catalog .pc-car.is-on .pc-car-n { color: var(--ig-text-primary); font-weight: 700; }
+
+#ig-parts-catalog .pc-pending {
+  flex: none;
+  margin-top: var(--ig-space-3);
+  padding: var(--ig-space-3);
+  border-radius: var(--ig-radius-md);
+  background: var(--ig-bg-surface);
+}
+
+#ig-parts-catalog .pc-pending-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 11px; color: var(--ig-text-secondary); }
+#ig-parts-catalog .pc-pending-row b { font-family: var(--pc-mono); color: var(--ig-text-primary); }
+#ig-parts-catalog .pc-pending-hint { margin-top: 8px; font-size: 10px; color: var(--ig-text-muted); }
+
+#ig-parts-catalog .pc-work {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ig-space-4);
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+#ig-parts-catalog .pc-head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--ig-space-4) var(--ig-space-6);
+  padding: var(--ig-space-4) var(--ig-space-6) var(--ig-space-4) 22px;
+  overflow: hidden;
+}
+
+#ig-parts-catalog .pc-head::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, #fb923c, var(--ig-accent-hover));
+}
+
+#ig-parts-catalog .pc-ident { min-width: 0; }
+
+#ig-parts-catalog .pc-ident h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+}
+
+#ig-parts-catalog .pc-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--ig-text-secondary);
+  white-space: nowrap;
+}
+
+#ig-parts-catalog .pc-vin {
+  padding-left: 8px;
+  border-left: 1px solid var(--ig-border-strong);
+  font-family: var(--pc-mono);
+  color: var(--ig-text-primary);
+  letter-spacing: .02em;
+}
+
+#ig-parts-catalog .pc-stats {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ig-space-6);
+  padding-left: var(--ig-space-6);
+  border-left: 1px solid var(--ig-border);
+}
+
+#ig-parts-catalog .pc-stat { display: flex; flex-direction: column; gap: 6px; }
+#ig-parts-catalog .pc-stat b { font-family: var(--pc-mono); font-size: 15px; font-weight: 700; line-height: 1; }
+#ig-parts-catalog .pc-stat.is-hero b { font-size: 28px; letter-spacing: -.04em; }
+
+#ig-parts-catalog .pc-share { flex: 0 1 300px; min-width: 200px; margin-left: auto; }
+#ig-parts-catalog .pc-stack { display: flex; gap: 2px; height: 9px; margin: 9px 0 8px; border-radius: 5px; overflow: hidden; }
+#ig-parts-catalog .pc-stack i { display: block; height: 100%; }
+#ig-parts-catalog .pc-legend { display: flex; gap: 12px; font-size: 10px; color: var(--ig-text-secondary); white-space: nowrap; overflow: hidden; }
+#ig-parts-catalog .pc-legend > span { flex: 1 1 0; display: flex; align-items: center; gap: 5px; min-width: 0; }
+#ig-parts-catalog .pc-legend em { flex: none; width: 7px; height: 7px; border-radius: 2px; }
+#ig-parts-catalog .pc-legend-name { overflow: hidden; text-overflow: ellipsis; }
+#ig-parts-catalog .pc-legend b { font-family: var(--pc-mono); font-weight: 500; color: var(--ig-text-primary); }
+
+#ig-parts-catalog .pc-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 14px;
+}
+
+#ig-parts-catalog .pc-groups { display: flex; flex-direction: column; min-height: 0; padding: var(--ig-space-4) var(--ig-space-2) var(--ig-space-2); }
+#ig-parts-catalog .pc-card-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 12px; }
+#ig-parts-catalog .pc-card-head h3 { font-size: 13px; }
+#ig-parts-catalog .pc-groups-list { flex: 1; min-height: 0; overflow-y: auto; }
+
+#ig-parts-catalog .pc-group {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--ig-radius-sm);
+  font-size: 11px;
+  color: var(--ig-text-secondary);
+  text-align: left;
+}
+
+#ig-parts-catalog .pc-group:hover { background: var(--ig-bg-elevated); }
+#ig-parts-catalog .pc-group-code { flex: none; min-width: 16px; font-family: var(--pc-mono); font-size: 9.5px; color: var(--ig-text-muted); }
+#ig-parts-catalog .pc-group-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ig-parts-catalog .pc-group-n { flex: none; font-family: var(--pc-mono); font-size: 9.5px; color: var(--ig-text-muted); }
+#ig-parts-catalog .pc-group.is-on { background: var(--ig-bg-elevated-2); color: var(--ig-text-primary); font-weight: 600; }
+#ig-parts-catalog .pc-group.is-on .pc-group-code,
+#ig-parts-catalog .pc-group.is-on .pc-group-n { color: var(--ig-accent); }
+
+#ig-parts-catalog .pc-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--ig-space-4) 18px;
+  container-type: inline-size;
+}
+
+#ig-parts-catalog .pc-panel-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 28px; }
+#ig-parts-catalog .pc-crumb { font-size: 11.5px; color: var(--ig-text-secondary); white-space: nowrap; }
+#ig-parts-catalog .pc-crumb i { margin-left: 8px; font-style: normal; color: var(--ig-text-muted); }
+#ig-parts-catalog .pc-panel-head h3 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ig-parts-catalog .pc-panel-head .ig-pill { flex: none; }
+#ig-parts-catalog .pc-pager { flex: none; margin-left: auto; display: flex; align-items: center; gap: 8px; font-family: var(--pc-mono); font-size: 10.5px; color: var(--ig-text-secondary); }
+
+#ig-parts-catalog .pc-pager button {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--ig-bg-elevated);
+  color: var(--ig-text-secondary);
+  font-size: 14px;
+  line-height: 1;
+}
+
+#ig-parts-catalog .pc-pager button:hover:not(:disabled) { background: var(--ig-bg-elevated-2); color: var(--ig-text-primary); }
+#ig-parts-catalog .pc-pager button:disabled { opacity: .35; cursor: default; }
+
+#ig-parts-catalog .pc-strip {
+  position: relative;
+  flex: none;
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 10px;
+  padding: 3px 3px 8px;
+  overflow-x: auto;
+}
+
+#ig-parts-catalog .pc-thumb { flex: 0 0 112px; width: 112px; min-width: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+
+#ig-parts-catalog .pc-thumb-pic {
+  display: block;
+  height: 56px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--pc-pic-bg);
+  border: 1px solid var(--ig-border);
+  overflow: hidden;
+}
+
+#ig-parts-catalog .pc-thumb-cap { display: block; width: 100%; font-size: 10px; color: var(--ig-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ig-parts-catalog .pc-thumb:hover .pc-thumb-pic { border-color: var(--ig-border-strong); }
+#ig-parts-catalog .pc-thumb.is-on .pc-thumb-pic { border-color: var(--ig-accent); box-shadow: 0 0 0 3px var(--ig-accent-soft); }
+#ig-parts-catalog .pc-thumb.is-on .pc-thumb-cap { color: var(--ig-text-primary); font-weight: 600; }
+
+#ig-parts-catalog .pc-detail {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 172px minmax(0, 1fr);
+  gap: 14px;
+}
+
+#ig-parts-catalog .pc-table-wrap { min-height: 0; overflow-y: auto; }
+
+@container (min-width: 680px) {
+  #ig-parts-catalog .pc-detail {
+    grid-template-columns: minmax(240px, 36%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+/* min-width: 0 undoes the legacy styles.css rule that gives every table a 700px minimum. */
+#ig-parts-catalog .pc-table { width: 100%; min-width: 0; border-collapse: collapse; table-layout: fixed; }
+
+#ig-parts-catalog .pc-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0 8px 8px;
+  background: var(--ig-bg-surface);
+  border-bottom: 1px solid var(--ig-border);
+  font-family: var(--pc-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--ig-text-muted);
+}
+
+#ig-parts-catalog .pc-table td {
+  height: 28px;
+  padding: 0 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ig-border) 55%, transparent);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#ig-parts-catalog .pc-table tbody tr { cursor: pointer; }
+#ig-parts-catalog .pc-table tbody tr:hover td { background: var(--ig-bg-elevated); }
+#ig-parts-catalog .pc-table .is-pos { width: 38px; font-family: var(--pc-mono); font-size: 10px; color: var(--ig-text-muted); }
+#ig-parts-catalog .pc-table td.is-name { padding-top: 5px; padding-bottom: 5px; font-weight: 500; line-height: 1.3; white-space: normal; }
+#ig-parts-catalog .pc-table .is-pn { width: 150px; }
+#ig-parts-catalog .pc-table td.is-pn { font-family: var(--pc-mono); font-weight: 500; letter-spacing: .01em; }
+#ig-parts-catalog .pc-table td.is-pn > span { vertical-align: middle; }
+#ig-parts-catalog .pc-table td.is-pn .pc-copy { float: right; visibility: hidden; }
+#ig-parts-catalog .pc-table tr:hover td.is-pn .pc-copy,
+#ig-parts-catalog .pc-table tr.is-on td.is-pn .pc-copy,
+#ig-parts-catalog .pc-table td.is-pn .pc-copy.is-done { visibility: visible; }
+#ig-parts-catalog .pc-table .is-qty { width: 40px; text-align: right; font-family: var(--pc-mono); color: var(--ig-text-secondary); }
+#ig-parts-catalog .pc-table .is-note { width: 24%; }
+#ig-parts-catalog .pc-table td.is-note { font-size: 10.5px; color: var(--ig-text-muted); }
+#ig-parts-catalog .pc-table td.is-note b { font-family: var(--pc-mono); font-weight: 500; color: var(--ig-warning); }
+#ig-parts-catalog .pc-table tr.is-on td { background: var(--ig-accent-soft); }
+#ig-parts-catalog .pc-table tr.is-on td.is-pos { color: var(--ig-accent); font-weight: 700; }
+
+/* The header drops its share bar, then stacks, as the work area narrows. */
+@container (max-width: 900px) {
+  #ig-parts-catalog .pc-share { display: none; }
+}
+
+@container (max-width: 640px) {
+  #ig-parts-catalog .pc-head { flex-wrap: wrap; }
+  #ig-parts-catalog .pc-stats { padding-left: 0; border-left: 0; }
+}
+
+/* ---------- Search view ---------- */
+#ig-parts-catalog .pc-search-host { flex: 1; min-height: 0; display: flex; flex-direction: column; transition: opacity var(--ig-duration-fast) var(--ig-ease-standard); }
+#ig-parts-catalog .pc-search-host.is-loading { opacity: .6; }
+#ig-parts-catalog .pc-search-layout { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; container-type: inline-size; }
+
+#ig-parts-catalog .pc-sum {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--ig-space-6);
+  padding: var(--ig-space-4) var(--ig-space-6);
+}
+
+#ig-parts-catalog .pc-sum-query { min-width: 0; }
+#ig-parts-catalog .pc-qq { margin-top: 4px; font-family: var(--ig-font-display); font-weight: 800; font-size: 23px; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; }
+#ig-parts-catalog .pc-qq i { font-style: normal; font-weight: 600; color: var(--ig-text-muted); }
+
+#ig-parts-catalog .pc-capped {
+  flex: none;
+  padding: var(--ig-space-2) var(--ig-space-4);
+  border-radius: var(--ig-radius-md);
+  background: var(--ig-warning-soft);
+  color: var(--ig-warning);
+  font-size: 11.5px;
+}
+
+#ig-parts-catalog .pc-cols {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr) 320px;
+  gap: 14px;
+}
+
+#ig-parts-catalog .pc-facets { padding: 18px; overflow-y: auto; }
+#ig-parts-catalog .pc-facets > .pc-eyebrow { margin-bottom: 12px; }
+#ig-parts-catalog .pc-facet { display: block; width: 100%; margin-bottom: 11px; text-align: left; }
+#ig-parts-catalog .pc-facet-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 11px; color: var(--ig-text-secondary); }
+#ig-parts-catalog .pc-facet-row > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ig-parts-catalog .pc-facet-row small { margin-left: 6px; font-family: var(--pc-mono); font-size: 9px; color: var(--ig-text-muted); }
+#ig-parts-catalog .pc-facet-row b { font-family: var(--pc-mono); font-size: 10.5px; font-weight: 500; color: var(--ig-text-primary); }
+#ig-parts-catalog .pc-facet .pc-track { height: 4px; }
+#ig-parts-catalog .pc-facet .pc-track i { background: var(--ig-text-muted); }
+#ig-parts-catalog .pc-facet.is-on .pc-facet-row,
+#ig-parts-catalog .pc-facet.is-filter .pc-facet-row { color: var(--ig-text-primary); font-weight: 600; }
+#ig-parts-catalog .pc-facet.is-on .pc-track i,
+#ig-parts-catalog .pc-facet.is-filter .pc-track i { background: linear-gradient(90deg, var(--ig-accent-hover), #fb923c); }
+#ig-parts-catalog .pc-facet.is-filter { outline: 1px solid var(--ig-accent); outline-offset: 5px; border-radius: 4px; }
+#ig-parts-catalog button.pc-facet:hover .pc-facet-row { color: var(--ig-text-primary); }
+#ig-parts-catalog .pc-facet-sep { height: 1px; margin: 18px 0; background: var(--ig-border); }
+
+#ig-parts-catalog .pc-results { display: flex; flex-direction: column; min-height: 0; padding: var(--ig-space-4) var(--ig-space-3) var(--ig-space-2); }
+#ig-parts-catalog .pc-results-list { flex: 1; min-height: 0; overflow-y: auto; }
+
+#ig-parts-catalog .pc-rhead,
+#ig-parts-catalog .pc-r {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) 150px 30px;
+  align-items: center;
+  column-gap: 14px;
+  padding: 0 12px;
+}
+
+#ig-parts-catalog .pc-rhead {
+  flex: none;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--ig-border);
+  font-family: var(--pc-mono);
+  font-size: 8.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ig-text-muted);
+}
+
+#ig-parts-catalog .pc-rhead span:last-child { text-align: right; }
+
+#ig-parts-catalog .pc-r {
+  position: relative;
+  width: 100%;
+  min-height: 52px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ig-border) 55%, transparent);
+  border-radius: 10px;
+  text-align: left;
+}
+
+#ig-parts-catalog .pc-r:hover { background: var(--ig-bg-elevated); }
+#ig-parts-catalog .pc-r.is-on { background: var(--ig-bg-elevated); border-bottom-color: transparent; }
+
+#ig-parts-catalog .pc-r.is-on::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ig-accent);
+}
+
+#ig-parts-catalog .pc-r-pn { font-family: var(--pc-mono); font-weight: 700; font-size: 12.5px; letter-spacing: .01em; overflow: hidden; text-overflow: ellipsis; }
+#ig-parts-catalog .pc-r-main { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+#ig-parts-catalog .pc-r-name { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+#ig-parts-catalog .pc-r-name small { font-family: var(--pc-mono); font-size: 9.5px; font-weight: 400; color: var(--ig-text-secondary); }
+#ig-parts-catalog .pc-r-name .ig-pill { font-family: var(--pc-mono); font-size: 8.5px; }
+#ig-parts-catalog .pc-r-where { font-size: 10px; color: var(--ig-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ig-parts-catalog .pc-r-cars { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+#ig-parts-catalog .pc-r-qty { font-family: var(--pc-mono); font-size: 11px; color: var(--ig-text-secondary); text-align: right; }
+
+#ig-parts-catalog .pc-chip {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--ig-bg-elevated-2);
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#ig-parts-catalog .pc-chip i { margin-right: 5px; font-style: normal; font-family: var(--pc-mono); font-weight: 400; color: var(--ig-text-muted); }
+
+#ig-parts-catalog .pc-side { display: flex; flex-direction: column; min-height: 0; padding: 20px; overflow-y: auto; }
+#ig-parts-catalog .pc-side-num { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-family: var(--pc-mono); font-weight: 700; font-size: 22px; letter-spacing: -.02em; word-break: break-all; }
+#ig-parts-catalog .pc-side-what { margin-top: 8px; font-family: var(--ig-font-display); font-weight: 700; font-size: 14px; }
+
+#ig-parts-catalog .pc-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ig-bg-elevated);
+  font-size: 11px;
+  color: var(--ig-text-secondary);
+}
+
+#ig-parts-catalog .pc-note svg { flex: none; color: var(--ig-warning); }
+#ig-parts-catalog .pc-note b { font-family: var(--pc-mono); font-weight: 500; color: var(--ig-text-primary); }
+#ig-parts-catalog .pc-eyebrow.is-sec { margin: 20px 0 6px; }
+#ig-parts-catalog .pc-own-list { flex: none; }
+
+#ig-parts-catalog .pc-own {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--ig-border);
+  border-radius: 8px;
+  text-align: left;
+}
+
+#ig-parts-catalog .pc-own:hover { background: var(--ig-bg-elevated); }
+#ig-parts-catalog .pc-own-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#ig-parts-catalog .pc-own-a { font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ig-parts-catalog .pc-own-b { font-size: 10px; color: var(--ig-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ig-parts-catalog .pc-own-x { flex: none; font-family: var(--pc-mono); font-size: 11px; text-align: right; }
+#ig-parts-catalog .pc-own-x small { display: block; margin-top: 3px; font-size: 8.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ig-text-muted); }
+#ig-parts-catalog .pc-side-comment { margin-top: 12px; font-size: 10.5px; line-height: 1.5; color: var(--ig-text-muted); max-height: 84px; overflow-y: auto; }
+#ig-parts-catalog .pc-side .pc-pic { flex: 1; min-height: 190px; margin-top: 16px; }
+
+/* Search inside the app shell at laptop widths: tighter side columns, car chips under the part name. */
+@container (max-width: 1180px) {
+  #ig-parts-catalog .pc-cols { grid-template-columns: 186px minmax(0, 1fr) 272px; }
+  #ig-parts-catalog .pc-rhead,
+  #ig-parts-catalog .pc-r { grid-template-columns: 118px minmax(0, 1fr) 26px; column-gap: 12px; }
+  #ig-parts-catalog .pc-rhead span:nth-child(3) { display: none; }
+  #ig-parts-catalog .pc-r { row-gap: 6px; padding-top: 9px; padding-bottom: 9px; }
+  #ig-parts-catalog .pc-r-cars { grid-column: 2 / 3; grid-row: 2; }
+  #ig-parts-catalog .pc-r-pn { font-size: 11.5px; }
+  #ig-parts-catalog .pc-qq { max-width: 270px; font-size: 20px; }
+  #ig-parts-catalog .pc-sum { gap: 20px; padding: 14px 20px; }
+  #ig-parts-catalog .pc-sum .pc-stats { gap: 18px; padding-left: 20px; }
+  #ig-parts-catalog .pc-side { padding: 16px; }
+  #ig-parts-catalog .pc-side-num { font-size: 19px; }
+}
+
+/* ---------- Enlarged diagram ---------- */
+#ig-parts-catalog .pc-zoom-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ig-space-4);
+  padding: var(--ig-space-8);
+  background: rgba(0, 0, 0, .82);
+  cursor: zoom-out;
+}
+
+#ig-parts-catalog .pc-zoom-backdrop img {
+  max-width: min(1400px, 94vw);
+  max-height: 84vh;
+  border-radius: var(--ig-radius-md);
+  background: #fff;
+}
+
+/* ---------- Light theme: diagrams stay black-on-white ---------- */
+[data-ig-theme="light"] #ig-parts-catalog,
+#ig-parts-catalog[data-ig-theme="light"] { --pc-pic-bg: #ffffff; }
+
+[data-ig-theme="light"] #ig-parts-catalog .pc-pic img,
+[data-ig-theme="light"] #ig-parts-catalog .pc-thumb-pic img,
+#ig-parts-catalog[data-ig-theme="light"] .pc-pic img,
+#ig-parts-catalog[data-ig-theme="light"] .pc-thumb-pic img {
+  filter: none;
+  mix-blend-mode: multiply;
+  opacity: 1;
+}
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 1180px) {
+  #ig-parts-catalog .pc-cols { grid-template-columns: 200px minmax(0, 1fr); }
+  #ig-parts-catalog .pc-side { grid-column: 1 / -1; }
+  #ig-parts-catalog { height: auto; overflow: visible; }
+  #ig-parts-catalog .pc-cars-list { max-height: 320px; }
+  #ig-parts-catalog .pc-groups-list { max-height: 420px; }
+  #ig-parts-catalog .pc-table-wrap,
+  #ig-parts-catalog .pc-results-list { max-height: 560px; }
+}
+
+@media (max-width: 860px) {
+  #ig-parts-catalog { padding: var(--ig-space-4); }
+  #ig-parts-catalog .pc-cars-layout,
+  #ig-parts-catalog .pc-split,
+  #ig-parts-catalog .pc-cols { grid-template-columns: minmax(0, 1fr); }
+  #ig-parts-catalog .pc-cars { padding-right: 0; border-right: 0; }
+  #ig-parts-catalog .pc-cover { margin-left: 0; }
+  #ig-parts-catalog .pc-sum { flex-wrap: wrap; }
+  #ig-parts-catalog .pc-rhead { display: none; }
+  #ig-parts-catalog .pc-r { grid-template-columns: minmax(0, 1fr) 30px; row-gap: 4px; padding: 8px 12px; }
+  #ig-parts-catalog .pc-r-pn,
+  #ig-parts-catalog .pc-r-cars { grid-column: 1 / -1; }
+}

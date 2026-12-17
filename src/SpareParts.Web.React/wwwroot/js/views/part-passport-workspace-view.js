@@ -1,10 +1,13 @@
 import { h, useCallback, useEffect, useMemo, useState } from "../core/react-runtime.js";
 import { asRows } from "../core/formatters.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
+import { firstPart, partsById } from "../components/parts/part-lookup.js";
+import { usePartSearch } from "../components/parts/use-part-search.js";
 import { passportHref } from "./part-passport-view.js";
 import { read } from "../admin/resource-utils.js";
 
 const selectedPartStorageKey = "spareparts.part-passport.selected-part-id";
+const partsPerPage = 120;
 const conditionLabels = { 1: "New", 2: "Used", 3: "Rebuilt" };
 
 function partTitle(part) {
@@ -47,34 +50,31 @@ function DetailTile({ label, value }) {
 }
 
 export function PartPassportWorkspaceView({ api }) {
-  const [parts, setParts] = useState([]);
   const [usedCars, setUsedCars] = useState([]);
   const [filter, setFilter] = useState("");
-  const [selectedPartId, setSelectedPartId] = useState(() => window.sessionStorage.getItem(selectedPartStorageKey) || "");
+  const [selectedPart, setSelectedPart] = useState(null);
   const [status, setStatus] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  const partFilters = useMemo(() => ({ q: filter.trim().slice(0, 100) }), [filter]);
+  const { result, isSearching, error: searchError, refresh } = usePartSearch(api, partFilters, { pageSize: partsPerPage });
+  const selectedPartId = selectedPart ? String(read(selectedPart, "id")) : "";
 
   const load = useCallback(async () => {
     setIsLoading(true);
     setStatus("Loading passport workspace...");
     try {
-      const [nextParts, nextCars] = await Promise.all([
-        api.list("/api/parts"),
+      const [savedParts, nextCars] = await Promise.all([
+        partsById(api, [window.sessionStorage.getItem(selectedPartStorageKey)]),
         api.get("/api/usedcars").catch(() => [])
       ]);
-      const partRows = asRows(nextParts);
-      setParts(partRows);
+      const nextPart = savedParts[0] || await firstPart(api);
       setUsedCars(asRows(nextCars));
-      setSelectedPartId((current) => {
-        if (partRows.some((part) => String(read(part, "id")) === String(current))) return String(current);
-        const best = partRows.find((part) => read(part, "usedCarId") && read(part, "oemNumber")) || partRows[0];
-        const bestId = best ? String(read(best, "id")) : "";
-        if (bestId) window.sessionStorage.setItem(selectedPartStorageKey, bestId);
-        return bestId;
-      });
+      setSelectedPart(nextPart);
+      if (nextPart) window.sessionStorage.setItem(selectedPartStorageKey, String(read(nextPart, "id")));
       setStatus("Choose a part, review its passport draft, then copy or open the public link.");
     } catch (error) {
-      setParts([]);
+      setSelectedPart(null);
       setUsedCars([]);
       setStatus(error.message || "Could not load passport workspace.");
     } finally {
@@ -84,22 +84,14 @@ export function PartPassportWorkspaceView({ api }) {
 
   useEffect(() => { load(); }, [load]);
 
+  const reload = useCallback(() => {
+    load();
+    refresh();
+  }, [load, refresh]);
+
   const carsById = useMemo(
     () => new Map(usedCars.map((car) => [String(read(car, "id")), car])),
     [usedCars]
-  );
-  const visibleParts = useMemo(() => {
-    const query = filter.trim().toLowerCase();
-    if (!query) return parts;
-    return parts.filter((part) =>
-      [read(part, "internalCode"), read(part, "name"), read(part, "oemNumber"), read(part, "barcode")]
-        .some((value) => String(value || "").toLowerCase().includes(query))
-    );
-  }, [filter, parts]);
-  const displayedParts = useMemo(() => visibleParts.slice(0, 120), [visibleParts]);
-  const selectedPart = useMemo(
-    () => parts.find((part) => String(read(part, "id")) === String(selectedPartId)) || null,
-    [parts, selectedPartId]
   );
   const passportPart = useMemo(
     () => selectedPart ? decoratePart(selectedPart, carsById) : null,
@@ -113,7 +105,7 @@ export function PartPassportWorkspaceView({ api }) {
 
   const choosePart = useCallback((part) => {
     const id = String(read(part, "id"));
-    setSelectedPartId(id);
+    setSelectedPart(part);
     window.sessionStorage.setItem(selectedPartStorageKey, id);
     setStatus(`${partTitle(part)} selected. Review the draft before sending it.`);
   }, []);
@@ -133,11 +125,11 @@ export function PartPassportWorkspaceView({ api }) {
       kicker: "Customer trust card",
       title: "Part Passport",
       subtitle: "Select a part, review its public proof card, and send the WhatsApp-ready link in seconds.",
-      action: h("button", { className: "secondary-button", type: "button", onClick: load, disabled: isLoading },
+      action: h("button", { className: "secondary-button", type: "button", onClick: reload, disabled: isLoading },
         isLoading ? "Loading" : "Refresh"
       )
     }),
-    h(StatusLine, { status }),
+    h(StatusLine, { status: searchError || status }),
     h("section", { className: "passport-admin-layout" },
       h("aside", { className: "passport-admin-list-panel" },
         h("div", { className: "passport-admin-panel-heading" },
@@ -145,7 +137,7 @@ export function PartPassportWorkspaceView({ api }) {
             h("span", null, "Inventory"),
             h("h3", null, "Choose a part")
           ),
-          h("b", null, visibleParts.length)
+          h("b", null, result.totalCount.toLocaleString())
         ),
         h("input", {
           value: filter,
@@ -153,9 +145,9 @@ export function PartPassportWorkspaceView({ api }) {
           placeholder: "Search code, part name, OEM, barcode"
         }),
         h("div", { className: "passport-admin-part-list" },
-          displayedParts.map((part) => {
+          result.items.map((part) => {
             const id = String(read(part, "id"));
-            const isActive = id === String(selectedPartId);
+            const isActive = id === selectedPartId;
             return h("button", {
               className: isActive ? "passport-admin-part active" : "passport-admin-part",
               key: id,
@@ -167,10 +159,10 @@ export function PartPassportWorkspaceView({ api }) {
               h("small", null, read(part, "oemNumber") ? `OEM ${read(part, "oemNumber")}` : "OEM not recorded")
             );
           }),
-          visibleParts.length > displayedParts.length && h("p", { className: "passport-admin-list-note" },
-            `Showing the first ${displayedParts.length} parts. Refine your search to find a specific passport.`
+          result.totalCount > result.items.length && h("p", { className: "passport-admin-list-note" },
+            `Showing the first ${result.items.length} parts. Refine your search to find a specific passport.`
           ),
-          visibleParts.length === 0 && h("p", { className: "empty-state" }, "No parts match this search.")
+          result.items.length === 0 && h("p", { className: "empty-state" }, isSearching ? "Searching parts..." : "No parts match this search.")
         )
       ),
       h("section", { className: "passport-admin-preview-panel" },

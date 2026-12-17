@@ -2,6 +2,7 @@ const React = require("react");
 const { Pressable, ScrollView, Switch, Text, TextInput, View } = require("react-native");
 const { navigationGroups } = require("../../core/app-config");
 const { rowAmount, rowSubtitle, rowTitle } = require("../../core/formatters");
+const { MoreParts } = require("../parts/more-parts");
 const { EmptyState, ListRow, Panel } = require("../ui");
 const { launchMeta, rowId } = require("../../admin/resource-utils");
 const { useTheme } = require("../../theme/theme-context");
@@ -100,10 +101,13 @@ function ResourceListPanel({
   sectionLabel,
   crudConfig,
   rows,
+  totalCount,
+  isSearching,
   search,
   selectedId,
   onSearch,
-  onSelect
+  onSelect,
+  onMore
 }) {
   const { styles, palette, t } = useTheme();
   const label = sectionLabel || section.label;
@@ -142,7 +146,8 @@ function ResourceListPanel({
               value: rowAmount(row)
             });
         }),
-        rows.length === 0 && el(EmptyState, { text: t("management.noRows", `No ${label.toLowerCase()} returned.`, { label: label.toLowerCase() }) })
+        rows.length === 0 && !isSearching && el(EmptyState, { text: t("management.noRows", `No ${label.toLowerCase()} returned.`, { label: label.toLowerCase() }) }),
+        el(MoreParts, { shown: rows.length, total: totalCount, onMore })
       )
     )
   );

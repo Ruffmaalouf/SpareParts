@@ -1,0 +1,94 @@
+/* M3LOUF — "Carbon Cockpit" mockup system, HD pass. Brand source: the shop card (carbon weave, brushed chrome, German tricolour, red swoosh). */
+@import url("https://fonts.googleapis.com/css2?family=Saira:ital,wdth,wght@0,50..125,100..900;1,50..125,100..900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Cairo:wght@500;700&display=swap");
+
+:root {
+  --ink: #050506;
+  --line: rgba(255, 255, 255, .075);
+  --line-2: rgba(255, 255, 255, .15);
+  --text: #eef0f2;
+  --mute: #8f9299;
+  --faint: #5c5f66;
+  --red: #ee3320;
+  --red-2: #ff5a3c;
+  --red-glow: rgba(238, 51, 32, .55);
+  --gold: #f4b90b;
+  --gold-glow: rgba(244, 185, 11, .45);
+  --chrome: linear-gradient(180deg, #ffffff 0%, #e4e7ea 24%, #a3a9af 47%, #6f757b 51%, #eef0f2 57%, #c2c7cc 76%, #878d93 100%);
+  --brush: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0) 0, rgba(255, 255, 255, 0) 1.1px, rgba(0, 0, 0, .10) 1.1px, rgba(0, 0, 0, .10) 1.6px, rgba(255, 255, 255, .10) 1.6px, rgba(255, 255, 255, .10) 2.1px);
+  --disp: "Saira", "Bahnschrift", "Segoe UI", sans-serif;
+  --num: "Barlow Condensed", "Bahnschrift", "Segoe UI", sans-serif;
+  --ui: "Barlow", "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+  /* 2/2 twill carbon weave: 4x4 cells, every tow has its own sheen */
+  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='h' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23050506'/%3E%3Cstop offset='.32' stop-color='%23222225'/%3E%3Cstop offset='.5' stop-color='%23333337'/%3E%3Cstop offset='.7' stop-color='%231b1b1e'/%3E%3Cstop offset='1' stop-color='%23040405'/%3E%3C/linearGradient%3E%3ClinearGradient id='v' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23040405'/%3E%3Cstop offset='.4' stop-color='%23151517'/%3E%3Cstop offset='.55' stop-color='%231d1d20'/%3E%3Cstop offset='1' stop-color='%23030304'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' fill='%23030304'/%3E%3Cg fill='url(%23h)'%3E%3Crect x='.35' y='.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='6.35' y='6.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='12.35' y='12.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='18.35' y='18.35' width='11.3' height='5.3' rx='1'/%3E%3Crect x='-5.65' y='18.35' width='11.3' height='5.3' rx='1'/%3E%3C/g%3E%3Cg fill='url(%23v)'%3E%3Crect x='.35' y='6.35' width='5.3' height='11.3' rx='1'/%3E%3Crect x='6.35' y='12.35' width='5.3' height='11.3' rx='1'/%3E%3Crect x='12.35' y='18.35' width='5.3' height='11.3' rx='1'/%3E%3Crect x='12.35' y='-5.65' width='5.3' height='11.3' rx='1'/%3E%3Crect x='18.35' y='.35' width='5.3' height='11.3' rx='1'/%3E%3C/g%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--ink); }
+body { font-family: var(--ui); color: var(--text); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; overflow: hidden; transform-origin: 0 0; }
+
+/* ---------- stage: carbon weave under studio light ---------- */
+.stage { position: relative; width: 1600px; height: 1000px; overflow: hidden; background: var(--weave) 0 0 / 18px 18px; }
+.stage::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(118deg, transparent 18%, rgba(255, 255, 255, .045) 30%, transparent 44%, transparent 62%, rgba(255, 255, 255, .03) 72%, transparent 84%),
+    radial-gradient(1100px 520px at 30% -8%, rgba(255, 255, 255, .11), transparent 62%),
+    radial-gradient(700px 420px at 96% 4%, rgba(238, 51, 32, .14), transparent 66%),
+    radial-gradient(1200px 700px at 50% 120%, rgba(0, 0, 0, 0), rgba(0, 0, 0, .58) 100%),
+    linear-gradient(180deg, rgba(5, 5, 6, .06), rgba(5, 5, 6, .44)); }
+.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 50; background: var(--grain); opacity: .055; mix-blend-mode: overlay; }
+.stage > * { position: relative; }
+
+/* ---------- brand atoms ---------- */
+.slashes { display: inline-flex; gap: 3px; transform: skewX(-22deg); vertical-align: middle; flex: none; }
+.slashes i { display: block; width: 7px; height: 16px; position: relative; }
+.slashes i::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 45%; background: linear-gradient(180deg, rgba(255, 255, 255, .45), transparent); }
+.slashes i:nth-child(1) { background: linear-gradient(180deg, #45454a, #0b0b0c); box-shadow: inset 0 0 0 .6px rgba(255, 255, 255, .28); }
+.slashes i:nth-child(2) { background: linear-gradient(180deg, #ff4a33, #a8120a); box-shadow: 0 0 12px var(--red-glow); }
+.slashes i:nth-child(3) { background: linear-gradient(180deg, #ffd23a, #cf9200); box-shadow: 0 0 12px var(--gold-glow); }
+.slashes.lg i { width: 11px; height: 26px; }
+
+.chrome { background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.chrome.brushed { background-image: var(--brush), var(--chrome); }
+.eyebrow { font-family: var(--disp); font-stretch: 112%; font-weight: 600; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--mute); }
+.mono { font-family: var(--mono); font-size: 11.5px; letter-spacing: .02em; color: var(--mute); }
+
+/* chamfered glass panel: light-catching 1px edge, smoked glass body, weave ghosting through */
+.cut { --c: 18px; clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); }
+.pn { position: relative; padding: 1px; background: linear-gradient(140deg, rgba(255, 255, 255, .42) 0%, rgba(255, 255, 255, .10) 18%, rgba(255, 255, 255, .045) 66%, rgba(238, 51, 32, .62) 100%); }
+.pn > .in { height: 100%; position: relative; background: linear-gradient(180deg, rgba(29, 29, 32, .94), rgba(10, 10, 12, .96)); }
+.pn > .in::before { content: ""; position: absolute; inset: 0; background: var(--weave) 0 0 / 18px 18px; opacity: .22; pointer-events: none; }
+.pn > .in::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .07), transparent 84px),
+    linear-gradient(118deg, transparent 30%, rgba(255, 255, 255, .028) 46%, transparent 60%); }
+.pn > .in > * { position: relative; z-index: 1; }
+/* machined corner marks on the two square corners */
+.pn.tk > .in > .tick-a, .pn.tk > .in > .tick-b { position: absolute; width: 11px; height: 11px; z-index: 2; pointer-events: none; }
+.tick-a { left: 9px; top: 9px; border-left: 1px solid rgba(255, 255, 255, .5); border-top: 1px solid rgba(255, 255, 255, .5); }
+.tick-b { right: 9px; bottom: 9px; border-right: 1px solid rgba(238, 51, 32, .9); border-bottom: 1px solid rgba(238, 51, 32, .9); }
+
+/* parallelogram buttons, echoing the italic logo */
+.btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 38px; padding: 0 20px; transform: skewX(-16deg); position: relative;
+  font-family: var(--disp); font-stretch: 112%; font-weight: 700; font-style: italic; font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--text); border: 1px solid var(--line-2); background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+.btn > * { transform: skewX(16deg); }
+.btn.red { border-color: rgba(255, 140, 120, .55); color: #fff; background: linear-gradient(180deg, #ff5a40 0%, #ee3320 45%, #b81509 100%);
+  box-shadow: 0 0 28px -4px var(--red-glow), 0 8px 18px -8px rgba(238, 51, 32, .8), inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(0, 0, 0, .35); text-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.btn.sm { height: 30px; padding: 0 14px; font-size: 10.5px; }
+.btn svg { width: 13px; height: 13px; }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 21px; padding: 0 10px; transform: skewX(-16deg);
+  font-family: var(--disp); font-stretch: 110%; font-weight: 700; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; border: 1px solid; }
+.tag > span { transform: skewX(16deg); }
+.tag.gold { color: var(--gold); border-color: rgba(244, 185, 11, .5); background: linear-gradient(180deg, rgba(244, 185, 11, .13), rgba(244, 185, 11, .04)); }
+.tag.red { color: #ff6a4e; border-color: rgba(238, 51, 32, .6); background: linear-gradient(180deg, rgba(238, 51, 32, .17), rgba(238, 51, 32, .05)); }
+.tag.chr { color: #d6dade; border-color: rgba(255, 255, 255, .26); background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)); }
+
+kbd { font-family: var(--mono); font-size: 10.5px; color: #a9adb3; border: 1px solid var(--line-2); border-bottom-width: 2px; padding: 2px 6px; border-radius: 4px; background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02)); }
+
+.dot { width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb3a6, var(--red) 55%); box-shadow: 0 0 0 3px rgba(238, 51, 32, .18), 0 0 14px var(--red-glow); display: inline-block; flex: none; }
+.dot.gold { background: radial-gradient(circle at 35% 30%, #fff0b8, var(--gold) 55%); box-shadow: 0 0 0 3px rgba(244, 185, 11, .16), 0 0 14px var(--gold-glow); }
+
+svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }

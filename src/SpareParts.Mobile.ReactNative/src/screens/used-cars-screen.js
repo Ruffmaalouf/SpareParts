@@ -21,6 +21,8 @@ const ImagePicker = require("expo-image-picker");
 const { useSafeAreaInsets } = require("react-native-safe-area-context");
 const { EmptyState, Panel, ScreenHeader, ScreenScroll, StatusText } = require("../components/ui");
 const { displayCurrencyContext, displayMoneyFromBase, initials, money } = require("../core/formatters");
+const { MoreParts } = require("../components/parts/more-parts");
+const { usePartSearch } = require("../components/parts/use-part-search");
 const { useTheme } = require("../theme/theme-context");
 
 const { useCallback, useEffect, useMemo, useRef, useState } = React;
@@ -226,7 +228,7 @@ function buildProfitProject(car) {
   };
 }
 
-function buildDonorAction(car, project, linkedParts, t) {
+function buildDonorAction(car, project, linkedCount, t) {
   if (read(car, "isWholesaleSold")) {
     return {
       key: "sold",
@@ -274,7 +276,7 @@ function buildDonorAction(car, project, linkedParts, t) {
     };
   }
 
-  if (linkedParts.length === 0 && project.partsRemovedCount === 0) {
+  if (linkedCount === 0 && project.partsRemovedCount === 0) {
     return {
       key: "link",
       tone: "danger",
@@ -309,15 +311,16 @@ function buildDonorAction(car, project, linkedParts, t) {
   };
 }
 
-function buildDonorProject(car, linkedParts, unassignedParts, t) {
+function buildDonorProject(car, carParts, unassignedTopParts, t) {
   const project = buildProfitProject(car);
-  const recommendations = buildPartRecommendations(linkedParts, unassignedParts);
+  const linkedCount = carParts?.partCount || 0;
+  const recommendations = buildPartRecommendations(carParts?.topParts || [], unassignedTopParts);
   return {
     car,
     project,
-    linkedParts,
+    linkedCount,
     recommendations,
-    action: buildDonorAction(car, project, linkedParts, t),
+    action: buildDonorAction(car, project, linkedCount, t),
     recommendedValueBase: recommendations.reduce((sum, item) => sum + partValueInCarBase(item, car), 0)
   };
 }
@@ -340,7 +343,7 @@ function matchesDonorProject(entry, search) {
 function matchesDonorFilter(entry, filter) {
   if (filter === "profit") return entry.project.breakEvenGap <= 0;
   if (filter === "gap") return entry.project.breakEvenGap > 0;
-  if (filter === "needs-linking") return entry.linkedParts.length === 0 && entry.project.partsRemovedCount === 0;
+  if (filter === "needs-linking") return entry.linkedCount === 0 && entry.project.partsRemovedCount === 0;
   if (filter === "action") return ["receive", "ship", "cost", "link", "harvest", "sell-stock", "quote"].includes(entry.action.key);
   if (filter === "transit") return !read(entry.car, "isReceived") || !read(entry.car, "isShipped");
   return true;
@@ -443,6 +446,9 @@ function PartRow({ part, actionTitle, onPress }) {
   );
 }
 
+const partsPerPage = 100;
+const noPartsByCar = { cars: [], unassignedTopParts: [] };
+
 function UsedCarsScreen({ api }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -459,7 +465,7 @@ function UsedCarsScreen({ api }) {
   const isWide = width >= 900;
   const [cars, setCars] = useState([]);
   const [images, setImages] = useState([]);
-  const [parts, setParts] = useState([]);
+  const [partsByCar, setPartsByCar] = useState(noPartsByCar);
   const [suppliers, setSuppliers] = useState([]);
   const [carModels, setCarModels] = useState([]);
   const [locations, setLocations] = useState([]);
@@ -515,25 +521,22 @@ function UsedCarsScreen({ api }) {
     () => displayContextForCar(selectedCar),
     [displayContextForCar, selectedCar]
   );
-  const unassignedParts = useMemo(() =>
-    parts.filter((part) => !read(part, "usedCarId")),
-  [parts]);
-  const partsByUsedCarId = useMemo(() => {
-    const grouped = new Map();
-    parts.forEach((part) => {
-      const usedCarId = String(read(part, "usedCarId") || "");
-      if (!usedCarId) return;
-      const current = grouped.get(usedCarId) || [];
-      current.push(part);
-      grouped.set(usedCarId, current);
-    });
-    return grouped;
-  }, [parts]);
+  const partText = partSearch.trim().slice(0, 100);
+  const assignedFilters = useMemo(() => ({ q: partText, usedCarId: selectedId }), [partText, selectedId]);
+  const availableFilters = useMemo(() => ({ q: partText, unassigned: true }), [partText]);
+  const assignedSearch = usePartSearch(api, assignedFilters, { pageSize: partsPerPage, enabled: Boolean(selectedCar) });
+  const availableSearch = usePartSearch(api, availableFilters, { pageSize: partsPerPage, enabled: Boolean(selectedCar) });
+  const assignedParts = assignedSearch.result;
+  const availableParts = availableSearch.result;
+  const partsByUsedCarId = useMemo(
+    () => new Map(partsByCar.cars.map((car) => [String(car.usedCarId), car])),
+    [partsByCar]
+  );
   const donorProjects = useMemo(() => cars
     .map((car) => buildDonorProject(
       car,
-      partsByUsedCarId.get(String(itemId(car))) || [],
-      unassignedParts,
+      partsByUsedCarId.get(String(itemId(car))),
+      partsByCar.unassignedTopParts,
       t
     ))
     .sort((left, right) => {
@@ -544,7 +547,7 @@ function UsedCarsScreen({ api }) {
         || right.project.breakEvenGap - left.project.breakEvenGap
         || carTitle(left.car, t).localeCompare(carTitle(right.car, t));
     }),
-  [cars, partsByUsedCarId, t, unassignedParts]);
+  [cars, partsByCar, partsByUsedCarId, t]);
   const filteredDonorProjects = useMemo(() => donorProjects.filter((entry) =>
     matchesDonorProject(entry, carSearch) && matchesDonorFilter(entry, carFilter)
   ), [carFilter, carSearch, donorProjects]);
@@ -555,8 +558,8 @@ function UsedCarsScreen({ api }) {
     readyForTeardown: summary.readyForTeardown + (read(entry.car, "isReceived") && read(entry.car, "isShipped") && !read(entry.car, "isWholesaleSold") ? 1 : 0),
     profitUnlocked: summary.profitUnlocked + (entry.project.fullCost > 0 && entry.project.breakEvenGap <= 0 ? 1 : 0),
     gapOpen: summary.gapOpen + (entry.project.breakEvenGap > 0 ? 1 : 0),
-    needsLinking: summary.needsLinking + (entry.linkedParts.length === 0 && entry.project.partsRemovedCount === 0 ? 1 : 0),
-    linkedParts: summary.linkedParts + entry.linkedParts.length
+    needsLinking: summary.needsLinking + (entry.linkedCount === 0 && entry.project.partsRemovedCount === 0 ? 1 : 0),
+    linkedParts: summary.linkedParts + entry.linkedCount
   }), {
     readyForTeardown: 0,
     profitUnlocked: 0,
@@ -564,19 +567,6 @@ function UsedCarsScreen({ api }) {
     needsLinking: 0,
     linkedParts: 0
   }), [donorProjects]);
-  const assignedParts = useMemo(() =>
-    parts.filter((part) =>
-      String(read(part, "usedCarId") || "") === String(selectedId)
-        && matchesText(part, partSearch, ["internalCode", "name", "oemNumber"])
-    ),
-  [parts, partSearch, selectedId]);
-  const availableParts = useMemo(() =>
-    parts.filter((part) =>
-      !read(part, "usedCarId")
-        && matchesText(part, partSearch, ["internalCode", "name", "oemNumber"])
-    ),
-  [parts, partSearch]);
-
   const setFormValue = useCallback((key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
   }, []);
@@ -667,14 +657,21 @@ function UsedCarsScreen({ api }) {
   const loadParts = useCallback(async () => {
     setIsPartsLoading(true);
     try {
-      setParts(toArray(await api.list("/api/parts")));
+      setPartsByCar(await api.get("/api/parts/by-car"));
     } catch (error) {
-      setParts([]);
+      setPartsByCar(noPartsByCar);
       setStatus(error.message || t("usedCars.partsLoadError", "Could not load linked parts."));
     } finally {
       setIsPartsLoading(false);
     }
   }, [api, t]);
+
+  const refreshAssigned = assignedSearch.refresh;
+  const refreshAvailable = availableSearch.refresh;
+  const reloadParts = useCallback(
+    () => Promise.all([loadParts(), refreshAssigned(), refreshAvailable()]),
+    [loadParts, refreshAssigned, refreshAvailable]
+  );
 
   useEffect(() => {
     loadReferenceData();
@@ -888,7 +885,7 @@ function UsedCarsScreen({ api }) {
     setIsPartsLoading(true);
     try {
       await api.put(`/api/parts/${partId}/usedcar`, { usedCarId: nextUsedCarId });
-      await loadParts();
+      await reloadParts();
       await loadCars(selectedId);
       setStatus(nextUsedCarId ? t("usedCars.partAssigned", "Part assigned to used car.") : t("usedCars.partRemoved", "Part removed from used car."));
     } catch (error) {
@@ -896,7 +893,7 @@ function UsedCarsScreen({ api }) {
     } finally {
       setIsPartsLoading(false);
     }
-  }, [api, loadCars, loadParts, selectedId, t]);
+  }, [api, loadCars, reloadParts, selectedId, t]);
 
   useEffect(() => {
     const listenerId = zoomPan.addListener((value) => {
@@ -1252,7 +1249,7 @@ function UsedCarsScreen({ api }) {
   return el(ScreenScroll, null,
     galleryModal,
     listingModal,
-    el(ScreenHeader, { title: t("usedCars.title", "Used Cars"), actionTitle: t("common.refresh", "Refresh"), onAction: () => { loadCars(selectedId); loadParts(); }, loading: isLoading || isPartsLoading }),
+    el(ScreenHeader, { title: t("usedCars.title", "Used Cars"), actionTitle: t("common.refresh", "Refresh"), onAction: () => { loadCars(selectedId); reloadParts(); }, loading: isLoading || isPartsLoading }),
     el(StatusText, { value: status }),
     el(Panel, { title: t("usedCars.donorCockpit", "Donor Car Cockpit") },
       el(View, { style: styles.usedCarCockpit },
@@ -1316,7 +1313,7 @@ function UsedCarsScreen({ api }) {
               ),
               el(Text, { style: styles.usedCarFocusTitle, numberOfLines: 1 }, carTitle(entry.car, t)),
               el(Text, { style: styles.usedCarCardMeta, numberOfLines: 2 }, entry.action.detail),
-              el(Text, { style: styles.usedCarCardMeta }, t("usedCars.focusRecoveryLine", "{percent}% recovered · {count} linked", { percent: entry.project.recoveredPercent, count: entry.linkedParts.length }))
+              el(Text, { style: styles.usedCarCardMeta }, t("usedCars.focusRecoveryLine", "{percent}% recovered · {count} linked", { percent: entry.project.recoveredPercent, count: entry.linkedCount }))
             );
           }),
           focusProjects.length === 0 && el(EmptyState, { text: t("usedCars.noFocusDonors", "No donor cars match this focus.") })
@@ -1418,7 +1415,7 @@ function UsedCarsScreen({ api }) {
                     el(Text, { style: [styles.usedCarCardTitle, active && styles.usedCarSelectChipTextActive], numberOfLines: 1 }, carTitle(car, t)),
                     el(Text, { style: styles.usedCarCardMeta, numberOfLines: 1 }, `${read(car, "supplierName") || t("usedCars.noSupplier", "No supplier")} - ${read(car, "barcode") || t("usedCars.noBarcode", "No barcode")}`),
                     el(Text, { style: [styles.usedCarInventoryAction, styles[`usedCarInventoryAction_${entry.action.tone}`]], numberOfLines: 1 },
-                      `${entry.action.label} - ${entry.project.recoveredPercent}% - ${entry.linkedParts.length} linked`
+                      `${entry.action.label} - ${entry.project.recoveredPercent}% - ${entry.linkedCount} linked`
                     )
                   ),
                   el(Text, { style: styles.usedCarInventoryValue }, carPrice(car))
@@ -1556,7 +1553,7 @@ function UsedCarsScreen({ api }) {
                 placeholder: t("usedCars.partSearchPlaceholder", "Search by code, name, or OEM"),
                 placeholderTextColor: palette.soft
               }),
-              el(Text, { style: styles.usedCarHelpText }, t("usedCars.partsSummary", "{assigned} assigned · {available} available", { assigned: assignedParts.length, available: availableParts.length })),
+              el(Text, { style: styles.usedCarHelpText }, t("usedCars.partsSummary", "{assigned} assigned · {available} available", { assigned: assignedParts.totalCount.toLocaleString(), available: availableParts.totalCount.toLocaleString() })),
               el(Text, { style: styles.usedCarPartSectionTitle }, t("usedCars.assigned", "Assigned")),
               el(View, { style: styles.usedCarPartsListFrame },
                 el(ScrollView, {
@@ -1564,7 +1561,7 @@ function UsedCarsScreen({ api }) {
                   showsVerticalScrollIndicator: true,
                   contentContainerStyle: styles.usedCarPartsListContent
                 },
-                  assignedParts.map((part) =>
+                  assignedParts.items.map((part) =>
                     el(PartRow, {
                       key: itemId(part),
                       part,
@@ -1572,7 +1569,8 @@ function UsedCarsScreen({ api }) {
                       onPress: () => setPartUsedCar(itemId(part), null)
                     })
                   ),
-                  assignedParts.length === 0 && el(EmptyState, { text: t("usedCars.noLinkedParts", "No parts linked to this car.") })
+                  assignedParts.items.length === 0 && !assignedSearch.isSearching && el(EmptyState, { text: assignedSearch.error || t("usedCars.noLinkedParts", "No parts linked to this car.") }),
+                  el(MoreParts, { shown: assignedParts.items.length, total: assignedParts.totalCount, onMore: assignedSearch.showMore })
                 )
               ),
               el(Text, { style: styles.usedCarPartSectionTitle }, t("usedCars.available", "Available")),
@@ -1582,7 +1580,7 @@ function UsedCarsScreen({ api }) {
                   showsVerticalScrollIndicator: true,
                   contentContainerStyle: styles.usedCarPartsListContent
                 },
-                  availableParts.map((part) =>
+                  availableParts.items.map((part) =>
                     el(PartRow, {
                       key: itemId(part),
                       part,
@@ -1590,7 +1588,8 @@ function UsedCarsScreen({ api }) {
                       onPress: () => setPartUsedCar(itemId(part), itemId(selectedCar))
                     })
                   ),
-                  availableParts.length === 0 && el(EmptyState, { text: t("usedCars.noAvailableParts", "No available parts match this search.") })
+                  availableParts.items.length === 0 && !availableSearch.isSearching && el(EmptyState, { text: availableSearch.error || t("usedCars.noAvailableParts", "No available parts match this search.") }),
+                  el(MoreParts, { shown: availableParts.items.length, total: availableParts.totalCount, onMore: availableSearch.showMore })
                 )
               )
             )

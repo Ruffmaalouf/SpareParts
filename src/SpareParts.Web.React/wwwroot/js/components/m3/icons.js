@@ -104,7 +104,7 @@ const screenIcons = {
   dashboard: "trend", "ignition-dashboard": "gauge", "client-workspace": "user", invoices: "receipt", "sales-returns": "return",
   inventory: "disc", "part-passport": "passport", compatibility: "link", "part-requests": "clipboard", contacts: "users",
   management: "key", billing: "card", settings: "sliders", "purchase-parts": "pkg", "used-car-purchases": "car",
-  "used-car-wholesale": "swap", "stock-arrival": "truck", "used-cars": "car", "car-twin": "chip", "repair-prep": "wrench",
+  "used-car-wholesale": "swap", "stock-arrival": "truck", "used-cars": "car", "car-twin": "chip", "parts-catalog": "bookmark", "repair-prep": "wrench",
   stock: "warehouse", "dead-stock": "hourglass", "growth-lab": "spark", accounting: "bank", "manual-journal": "doc",
   "report-builder": "bars", whatsapp: "chat", "business-assistant": "spark", ar: "scan", reorder: "refresh",
   "expiry-alerts": "clock", loyalty: "star", warranty: "shield", shipments: "truck", "activity-log": "clipboard",

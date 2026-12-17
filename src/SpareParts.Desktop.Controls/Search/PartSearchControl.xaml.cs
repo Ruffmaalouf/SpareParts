@@ -1,6 +1,5 @@
 using SpareParts.Domain.Inventory;
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,7 +14,13 @@ namespace SpareParts.Desktop.Wpf
     {
 
         private readonly IPartsApiClient _partsApi;
-        private List<PartDto> _allParts = new();
+        private const int ResultSize = 30;
+        private const int DebounceMilliseconds = 200;
+
+        private int _searchVersion;
+        private int _shownVersion;
+        private int? _shownPartId;
+        private int _totalCount;
         private bool _suppressClose;
 
         // ── Dependency Properties ─────────────────────────────────────────────
@@ -100,12 +105,12 @@ namespace SpareParts.Desktop.Wpf
 
         public static readonly DependencyProperty FilteredPartsProperty =
             DependencyProperty.Register(nameof(FilteredParts),
-                typeof(ObservableCollection<PartDto>), typeof(PartSearchControl),
+                typeof(ObservableCollection<PartSearchItemDto>), typeof(PartSearchControl),
                 new PropertyMetadata(null));
 
-        public ObservableCollection<PartDto> FilteredParts
+        public ObservableCollection<PartSearchItemDto> FilteredParts
         {
-            get => (ObservableCollection<PartDto>)GetValue(FilteredPartsProperty);
+            get => (ObservableCollection<PartSearchItemDto>)GetValue(FilteredPartsProperty);
             set => SetValue(FilteredPartsProperty, value);
         }
 
@@ -119,15 +124,15 @@ namespace SpareParts.Desktop.Wpf
         {
             InitializeComponent();
             _partsApi = partsApi;
-            FilteredParts = new ObservableCollection<PartDto>();
+            FilteredParts = new ObservableCollection<PartSearchItemDto>();
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
         }
 
         private async void OnLoaded(object sender, RoutedEventArgs e)
         {
-            await EnsureLoadedAsync();
             AttachMainWindowHandler();
+            await ApplyExternalSelectionAsync(SelectedPartId);
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -181,7 +186,7 @@ namespace SpareParts.Desktop.Wpf
         private void SearchButton_Click(object sender, RoutedEventArgs e)
         {
             _suppressClose = true;
-            _ = LoadAndFilterAsync();
+            _ = SearchAndFocusListAsync();
         }
 
         private void SearchBox_GotFocus(object sender, RoutedEventArgs e)
@@ -201,10 +206,7 @@ namespace SpareParts.Desktop.Wpf
             switch (e.Key)
             {
                 case Key.Enter:
-                    var exact = FindExactScanMatch();
-                    if (exact != null) { SelectPart(exact); return; }
-                    if (FilteredParts.Count == 1) { SelectPart(FilteredParts[0]); return; }
-                    _ = LoadAndFilterAsync();
+                    _ = SubmitAsync();
                     break;
                 case Key.Escape:
                     ClosePopup();
@@ -215,10 +217,12 @@ namespace SpareParts.Desktop.Wpf
                     ResultsList.Focus();
                     if (ResultsList.Items.Count > 0) ResultsList.SelectedIndex = 0;
                     break;
+                case Key.Up or Key.Left or Key.Right or Key.Home or Key.End or Key.Tab or Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl:
+                    break;
                 default:
                     HidePlaceholder();
                     if (string.IsNullOrEmpty(SearchBox.Text)) ShowPlaceholder();
-                    if (_allParts.Count > 0) ApplyFilter();
+                    _ = SearchSoonAsync();
                     break;
             }
         }
@@ -226,12 +230,12 @@ namespace SpareParts.Desktop.Wpf
         private void ResultItem_Click(object sender, MouseButtonEventArgs e)
         {
             _suppressClose = true;
-            if (ResultsList.SelectedItem is PartDto p) SelectPart(p);
+            if (ResultsList.SelectedItem is PartSearchItemDto p) SelectPart(p);
         }
 
         private void ResultsList_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter && ResultsList.SelectedItem is PartDto p) SelectPart(p);
+            if (e.Key == Key.Enter && ResultsList.SelectedItem is PartSearchItemDto p) SelectPart(p);
             else if (e.Key == Key.Escape) { ClosePopup(); SearchBox.Focus(); }
         }
 
@@ -239,66 +243,61 @@ namespace SpareParts.Desktop.Wpf
 
         // ── Core logic ────────────────────────────────────────────────────────
 
-        private async Task EnsureLoadedAsync()
+        private async Task SearchSoonAsync()
         {
-            if (_allParts.Count > 0) return;
+            var version = ++_searchVersion;
+            await Task.Delay(DebounceMilliseconds);
+            if (version == _searchVersion) await SearchAsync(version);
+        }
+
+        private async Task<bool> SearchAsync(int version)
+        {
+            CountLabel.Text = "searching…";
             try
             {
-                _allParts = await _partsApi.GetPartsAsync();
-                SetLoadError(false);
-                await ApplyExternalSelectionAsync(SelectedPartId);
+                var result = await _partsApi.SearchPartsAsync(new PartSearchRequest
+                {
+                    Q = (PartSearchText ?? string.Empty).Trim(),
+                    PageSize = ResultSize
+                });
+                if (version != _searchVersion) return false;
+
+                _shownVersion = version;
+                _totalCount = result.TotalCount;
+                FilteredParts.Clear();
+                foreach (var part in result.Items) FilteredParts.Add(part);
+                EmptyStateText.Text = "No parts found";
+                ShowResults();
+                return true;
             }
             catch (Exception ex)
             {
+                if (version != _searchVersion) return false;
                 System.Diagnostics.Debug.WriteLine($"[PartSearch] {ex.Message}");
-                SetLoadError(true);
-                CustomMessageBox.Show(
-                    $"Could not load parts: {ex.Message}",
-                    "Part Search",
-                    "Error");
-            }
-        }
-
-        private void SetLoadError(bool hasError)
-        {
-            CountLabel.Text = hasError ? "load failed — tap search to retry" : CountLabel.Text;
-            EmptyState.Visibility = hasError ? Visibility.Visible : EmptyState.Visibility;
-            if (hasError)
-            {
+                FilteredParts.Clear();
                 EmptyStateText.Text = "Couldn't load parts. Check your connection and try again.";
-                ResultsPopup.IsOpen = true;
-            }
-            else
-            {
-                EmptyStateText.Text = "No parts found";
+                ShowResults();
+                CountLabel.Text = "load failed — tap search to retry";
+                return false;
             }
         }
 
-        private async Task ApplyExternalSelectionAsync(int? partId)
+        private void ShowResults()
         {
-            if (!partId.HasValue || partId.Value <= 0)
+            CountLabel.Text = FilteredParts.Count switch
             {
-                return;
-            }
-
-            if (_allParts.Count == 0)
-            {
-                await EnsureLoadedAsync();
-            }
-
-            var selected = _allParts.FirstOrDefault(p => p.Id == partId.Value);
-            if (selected != null)
-            {
-                SelectPart(selected);
-            }
-        }
-
-        private async Task LoadAndFilterAsync()
-        {
-            await EnsureLoadedAsync();
-            ApplyFilter();
+                0 => "no results",
+                var shown when shown < _totalCount => $"{shown} of {_totalCount:N0} — type more to narrow",
+                var shown => $"{shown} found"
+            };
+            EmptyState.Visibility = FilteredParts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            ResultsList.Visibility = FilteredParts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             ResultsPopup.IsOpen = true;
-            if (FilteredParts.Count > 0)
+        }
+
+        private async Task SearchAndFocusListAsync()
+        {
+            if (await SearchAsync(++_searchVersion) && FilteredParts.Count > 0)
             {
                 _suppressClose = true;
                 ResultsList.Focus();
@@ -306,43 +305,60 @@ namespace SpareParts.Desktop.Wpf
             }
         }
 
-        private void ApplyFilter()
+        /// <summary>Enter: waits for the result of what was just typed or scanned, then takes the part when there is no doubt.</summary>
+        private async Task SubmitAsync()
         {
-            var q = (PartSearchText ?? string.Empty).Trim();
-            var results = string.IsNullOrEmpty(q)
-                ? _allParts
-                : _allParts.Where(p =>
-                    (p.InternalCode ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    (p.Barcode ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    (p.Name ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    (p.OEMNumber ?? "").Contains(q, StringComparison.OrdinalIgnoreCase)
-                  ).ToList();
+            if (_shownVersion != _searchVersion && !await SearchAsync(++_searchVersion)) return;
 
-            FilteredParts.Clear();
-            foreach (var p in results) FilteredParts.Add(p);
-
-            CountLabel.Text = FilteredParts.Count == 0 ? "no results" : $"{FilteredParts.Count} found";
-            EmptyState.Visibility = FilteredParts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            ResultsList.Visibility = FilteredParts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-
-            if (FilteredParts.Count > 0) ResultsPopup.IsOpen = true;
-        }
-
-        private PartDto? FindExactScanMatch()
-        {
-            var q = (PartSearchText ?? string.Empty).Trim();
-            if (q.Length == 0)
+            var match = FindExactScanMatch() ?? (FilteredParts.Count == 1 ? FilteredParts[0] : null);
+            if (match != null)
             {
-                return null;
+                SelectPart(match);
+                return;
             }
 
-            return _allParts.FirstOrDefault(p =>
-                string.Equals(p.Barcode, q, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(p.InternalCode, q, StringComparison.OrdinalIgnoreCase));
+            await SearchAndFocusListAsync();
         }
 
-        private void SelectPart(PartDto part)
+        private async Task ApplyExternalSelectionAsync(int? partId)
         {
+            if (partId is not > 0 || partId == _shownPartId)
+            {
+                return;
+            }
+
+            try
+            {
+                var found = await _partsApi.SearchPartsAsync(new PartSearchRequest { PartId = partId });
+                var part = found.Items.FirstOrDefault();
+                if (part != null && SelectedPartId == partId) SelectPart(part);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PartSearch] {ex.Message}");
+            }
+        }
+
+        private PartSearchItemDto? FindExactScanMatch()
+        {
+            var q = Compact(PartSearchText);
+            if (q.Length == 0) return null;
+
+            var byCode = FilteredParts.FirstOrDefault(p => Compact(p.Barcode) == q || Compact(p.InternalCode) == q);
+            if (byCode != null) return byCode;
+
+            // Two cars can have the same manufacturer number; then the user chooses from the list.
+            var byNumber = FilteredParts.Where(p => Compact(p.OEMNumber) == q).Take(2).ToList();
+            return byNumber.Count == 1 ? byNumber[0] : null;
+        }
+
+        private static string Compact(string? value)
+            => new((value ?? string.Empty).Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+
+        private void SelectPart(PartSearchItemDto part)
+        {
+            _searchVersion++;
+            _shownPartId = part.Id;
             SelectedPartId = part.Id;
             SelectedPartPrice = part.SalePrice;
             SelectedPartCostPrice = part.CostPrice;
@@ -377,6 +393,7 @@ namespace SpareParts.Desktop.Wpf
 
         private void ClearSelectionVisualState()
         {
+            _shownPartId = null;
             SelectedPartPrice = 0;
             SelectedPartCostPrice = 0;
             SelectedPartDescription = string.Empty;

@@ -12,6 +12,7 @@ npx expo start
 ```
 
 Set `EXPO_PUBLIC_API_BASE_URL` in `.env` to an API URL the device can reach.
+Set `EXPO_PUBLIC_WEB_BASE_URL` to the website address customers open; Part Passport links use it.
 
 - Android emulator: `http://10.0.2.2:5000`
 - iOS simulator on macOS: `http://localhost:5000`

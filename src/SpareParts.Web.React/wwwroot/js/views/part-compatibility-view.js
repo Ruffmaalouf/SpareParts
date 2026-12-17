@@ -1,6 +1,8 @@
 import { h, useCallback, useEffect, useMemo, useState } from "../core/react-runtime.js";
 import { money } from "../core/formatters.js";
 import { PageHeader, StatusLine } from "../components/shared.js";
+import { findParts, firstPart } from "../components/parts/part-lookup.js";
+import { usePartSearch } from "../components/parts/use-part-search.js";
 import { read } from "../admin/resource-utils.js";
 
 function toArray(value) {
@@ -360,7 +362,7 @@ function MetricTile({ label, value }) {
   );
 }
 
-function PartPicker({ parts, selectedPartId, onSelect }) {
+function PartPicker({ parts, isSearching, selectedPartId, onSelect }) {
   return h("section", { className: "compat-part-picker" },
     parts.map((part) => {
       const active = String(itemId(part)) === String(selectedPartId);
@@ -375,7 +377,7 @@ function PartPicker({ parts, selectedPartId, onSelect }) {
         h("small", null, read(part, "usedCarId") ? `Donor car #${read(part, "usedCarId")}` : "No donor link")
       );
     }),
-    parts.length === 0 && h("p", { className: "empty-state" }, "No parts match this search.")
+    parts.length === 0 && h("p", { className: "empty-state" }, isSearching ? "Searching parts..." : "No parts match this search.")
   );
 }
 
@@ -442,13 +444,17 @@ function ProofParts({ compatibility, carsById, onSelectPart }) {
   );
 }
 
+const partsPerPage = 80;
+const noParts = [];
+
 export function PartCompatibilityView({ api }) {
-  const [parts, setParts] = useState([]);
+  const [related, setRelated] = useState({ partId: "", parts: [] });
   const [cars, setCars] = useState([]);
   const [search, setSearch] = useState("");
   const [selectedPartId, setSelectedPartId] = useState("");
   const [status, setStatus] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
 
   const carsById = useMemo(() => {
     const map = new Map();
@@ -456,56 +462,34 @@ export function PartCompatibilityView({ api }) {
     return map;
   }, [cars]);
 
+  const partFilters = useMemo(() => ({ q: search.trim().slice(0, 100), wide: true }), [search]);
+  const { result, isSearching, error: searchError, refresh } = usePartSearch(api, partFilters, { pageSize: partsPerPage });
+  const relatedParts = related.partId === String(selectedPartId) ? related.parts : noParts;
+
   const selectedPart = useMemo(
-    () => parts.find((part) => String(itemId(part)) === String(selectedPartId)) || null,
-    [parts, selectedPartId]
+    () => [...relatedParts, ...result.items].find((part) => String(itemId(part)) === String(selectedPartId)) || null,
+    [relatedParts, result.items, selectedPartId]
   );
 
   const compatibility = useMemo(
-    () => buildCompatibility(selectedPart, parts, carsById),
-    [carsById, parts, selectedPart]
+    () => buildCompatibility(selectedPart, relatedParts, carsById),
+    [carsById, relatedParts, selectedPart]
   );
-
-  const visibleParts = useMemo(() => {
-    const query = normalizeText(search);
-    if (!query) return parts;
-
-    return parts.filter((part) => {
-      const car = carsById.get(String(read(part, "usedCarId") || ""));
-      const haystack = normalizeText([
-        read(part, "internalCode"),
-        read(part, "name"),
-        read(part, "oemNumber"),
-        read(part, "notes"),
-        car ? carTitle(car) : ""
-      ].join(" "));
-      return haystack.includes(query);
-    });
-  }, [carsById, parts, search]);
 
   const load = useCallback(async () => {
     setIsLoading(true);
     setStatus("Loading compatibility graph...");
     try {
-      const [nextParts, nextCars] = await Promise.all([
-        api.list("/api/parts"),
+      const [bestPart, allParts, nextCars] = await Promise.all([
+        firstPart(api),
+        findParts(api, {}, 1),
         api.get("/api/usedcars")
       ]);
-      const partRows = toArray(nextParts);
       const carRows = toArray(nextCars);
-      setParts(partRows);
       setCars(carRows);
-      setSelectedPartId((current) => {
-        if (current && partRows.some((part) => String(itemId(part)) === String(current))) return current;
-        const bestPart = partRows.find((part) => read(part, "usedCarId") && read(part, "oemNumber"))
-          || partRows.find((part) => read(part, "usedCarId"))
-          || partRows.find((part) => read(part, "oemNumber"))
-          || partRows[0];
-        return bestPart ? String(itemId(bestPart)) : "";
-      });
-      setStatus(`${partRows.length} parts and ${carRows.length} vehicles loaded.`);
+      setSelectedPartId((current) => current || (bestPart ? String(itemId(bestPart)) : ""));
+      setStatus(`${allParts.totalCount.toLocaleString()} parts and ${carRows.length} vehicles loaded.`);
     } catch (error) {
-      setParts([]);
       setCars([]);
       setStatus(error.message || "Could not load compatibility data.");
     } finally {
@@ -517,6 +501,21 @@ export function PartCompatibilityView({ api }) {
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (!selectedPartId) return undefined;
+    let isCurrent = true;
+    api.get(`/api/parts/${selectedPartId}/related`)
+      .then((parts) => { if (isCurrent) setRelated({ partId: String(selectedPartId), parts: toArray(parts) }); })
+      .catch((error) => { if (isCurrent) setStatus(error.message || "Could not load compatibility data."); });
+    return () => { isCurrent = false; };
+  }, [api, refreshCount, selectedPartId]);
+
+  const reload = useCallback(() => {
+    load();
+    refresh();
+    setRefreshCount((current) => current + 1);
+  }, [load, refresh]);
+
   return h("section", { className: "screen compatibility-screen" },
     h(PageHeader, {
       kicker: "Sales assist",
@@ -525,7 +524,7 @@ export function PartCompatibilityView({ api }) {
       action: h("button", {
         className: "secondary-button",
         type: "button",
-        onClick: load,
+        onClick: reload,
         disabled: isLoading
       }, isLoading ? "Loading" : "Refresh")
     }),
@@ -542,15 +541,16 @@ export function PartCompatibilityView({ api }) {
         placeholder: "Search code, part, OEM, vehicle"
       })
     ),
-    h(StatusLine, { status }),
+    h(StatusLine, { status: searchError || status }),
     h("section", { className: "compat-workspace" },
       h("aside", { className: "panel compat-selector-panel" },
         h("div", { className: "admin-panel-header" },
           h("h3", null, "Parts"),
-          h("span", null, `${visibleParts.length}`)
+          h("span", null, result.totalCount.toLocaleString())
         ),
         h(PartPicker, {
-          parts: visibleParts.slice(0, 80),
+          parts: result.items,
+          isSearching,
           selectedPartId,
           onSelect: setSelectedPartId
         })

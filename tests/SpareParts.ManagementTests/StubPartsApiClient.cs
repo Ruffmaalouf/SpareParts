@@ -13,7 +13,33 @@ internal sealed class StubPartsApiClient : IPartsApiClient
         SuggestedAveragePrice = 37.5m
     };
 
+    public List<PartSearchRequest> SearchRequests { get; } = new();
+    public Func<PartSearchRequest, PartSearchResultDto> Search { get; set; } = _ => new PartSearchResultDto();
+    public List<(int PartId, decimal SalePrice)> SavedPrices { get; } = new();
+
     public Task<List<PartDto>> GetPartsAsync() => Task.FromResult(new List<PartDto>());
+
+    public Task<PartSearchResultDto> SearchPartsAsync(PartSearchRequest request)
+    {
+        SearchRequests.Add(request);
+        return Task.FromResult(Search(request));
+    }
+
+    public PartsSummaryDto Summary { get; set; } = new();
+    public PartsByCarDto ByCar { get; set; } = new();
+    public Func<int, List<PartDto>> Related { get; set; } = _ => new List<PartDto>();
+
+    public Task<PartsSummaryDto> GetPartsSummaryAsync() => Task.FromResult(Summary);
+
+    public Task<PartsByCarDto> GetPartsByCarAsync() => Task.FromResult(ByCar);
+
+    public Task<List<PartDto>> GetRelatedPartsAsync(int partId) => Task.FromResult(Related(partId));
+
+    public Task SetPartPriceAsync(int partId, decimal salePrice)
+    {
+        SavedPrices.Add((partId, salePrice));
+        return Task.CompletedTask;
+    }
 
     public Task<DeadStockReportDto> GetDeadStockAsync(int minDormantDays = 90, int take = 25)
         => Task.FromResult(new DeadStockReportDto

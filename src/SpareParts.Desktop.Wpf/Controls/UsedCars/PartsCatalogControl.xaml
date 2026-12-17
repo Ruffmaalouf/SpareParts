@@ -1,0 +1,1242 @@
+<UserControl x:Class="SpareParts.Desktop.Wpf.PartsCatalogControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:SpareParts.Desktop.Wpf"
+             mc:Ignorable="d"
+             d:DesignHeight="900"
+             d:DesignWidth="1560">
+    <!-- Ignition Parts Catalog — the manufacturer parts catalog loaded per used car
+         (GET /api/usedcars/catalog and its child routes) through the bound PartsCatalogViewModel.
+         Two views of one screen: Cars (car → group → diagram → part numbers) and Search
+         (a part number or name across every car). Read-only. Same design as the web screen. -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/SpareParts.Desktop.Wpf;component/Themes/Shared/IgnitionTokens.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="PcBoolToVis"/>
+
+            <SolidColorBrush x:Key="PcAccentSoft">#24F97316</SolidColorBrush>
+            <SolidColorBrush x:Key="PcWarningSoft">#21FBBF24</SolidColorBrush>
+            <SolidColorBrush x:Key="PcDangerSoft">#24EF4444</SolidColorBrush>
+            <SolidColorBrush x:Key="PcRowLine">#8C26262B</SolidColorBrush>
+            <SolidColorBrush x:Key="PcPicBg">#0D0D0F</SolidColorBrush>
+            <SolidColorBrush x:Key="PcCardEdge">#1F1F24</SolidColorBrush>
+            <SolidColorBrush x:Key="PcScrollThumb">#2E2E35</SolidColorBrush>
+            <LinearGradientBrush x:Key="PcAccentGradient" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#EA580C" Offset="0"/>
+                <GradientStop Color="#FB923C" Offset="1"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="PcAccentEdge" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#FB923C" Offset="0"/>
+                <GradientStop Color="#EA580C" Offset="1"/>
+            </LinearGradientBrush>
+
+            <!-- Line icons (24 x 24 design grid) -->
+            <Geometry x:Key="PcIconSearch">M 4,11 A 7,7 0 1 0 18,11 A 7,7 0 1 0 4,11 M 16.2,16.2 L 20.5,20.5</Geometry>
+            <Geometry x:Key="PcIconCopy">M 9,9 H 20 V 20 H 9 Z M 5,15 V 5 H 15</Geometry>
+            <Geometry x:Key="PcIconReturn">M 9,14 L 4,9 L 9,4 M 4,9 H 14 A 6,6 0 0 1 14,21 H 11</Geometry>
+            <Geometry x:Key="PcIconPlus">M 12,5 V 19 M 5,12 H 19</Geometry>
+            <Geometry x:Key="PcIconPrev">M 15,5 L 8,12 L 15,19</Geometry>
+            <Geometry x:Key="PcIconNext">M 9,5 L 16,12 L 9,19</Geometry>
+
+            <Style x:Key="PcIcon" TargetType="Path">
+                <Setter Property="Width" Value="15"/>
+                <Setter Property="Height" Value="15"/>
+                <Setter Property="Stretch" Value="Uniform"/>
+                <Setter Property="StrokeThickness" Value="1.8"/>
+                <Setter Property="StrokeStartLineCap" Value="Round"/>
+                <Setter Property="StrokeEndLineCap" Value="Round"/>
+                <Setter Property="StrokeLineJoin" Value="Round"/>
+                <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Control}}"/>
+            </Style>
+
+            <!-- Text -->
+            <Style x:Key="PcEyebrow" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource IgFontMono}"/>
+                <Setter Property="FontSize" Value="10"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextMuted}"/>
+            </Style>
+            <Style x:Key="PcMono" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource IgFontMono}"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+            </Style>
+            <Style x:Key="PcMuted" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11.5"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextMuted}"/>
+            </Style>
+            <Style x:Key="PcCardTitle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource IgFontDisplay}"/>
+                <Setter Property="FontSize" Value="14"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+            </Style>
+            <Style x:Key="PcStatValue" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource IgFontMono}"/>
+                <Setter Property="FontSize" Value="17"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+                <Setter Property="Margin" Value="0 6 0 0"/>
+            </Style>
+            <Style x:Key="PcStatHero" TargetType="TextBlock" BasedOn="{StaticResource PcStatValue}">
+                <Setter Property="FontSize" Value="32"/>
+                <Setter Property="Margin" Value="0 2 0 -4"/>
+            </Style>
+
+            <!-- Surfaces -->
+            <Style x:Key="PcCard" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource IgBrushSurface}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource PcCardEdge}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="{DynamicResource IgCornerRadiusLg}"/>
+            </Style>
+            <Style x:Key="PcPill" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource IgBrushElevated2}"/>
+                <Setter Property="CornerRadius" Value="10"/>
+                <Setter Property="Padding" Value="9 2 9 3"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+            <Style x:Key="PcPillText" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource IgFontMono}"/>
+                <Setter Property="FontSize" Value="10"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextSecondary}"/>
+            </Style>
+            <Style x:Key="PcMark" TargetType="Border">
+                <Setter Property="Width" Value="34"/>
+                <Setter Property="Height" Value="34"/>
+                <Setter Property="CornerRadius" Value="17"/>
+                <Setter Property="Background" Value="{DynamicResource IgBrushElevated}"/>
+            </Style>
+            <Style x:Key="PcMarkText" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{DynamicResource IgFontDisplay}"/>
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextSecondary}"/>
+                <Setter Property="HorizontalAlignment" Value="Center"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+
+            <!-- Slim scrollbars for every list on this screen -->
+            <Style TargetType="ScrollBar">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Width" Value="8"/>
+                <Setter Property="MinWidth" Value="8"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Grid Background="Transparent">
+                                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                    <Track.Thumb>
+                                        <Thumb>
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Border Background="{StaticResource PcScrollThumb}" CornerRadius="3" Margin="2 0 0 0"/>
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <Trigger Property="Orientation" Value="Horizontal">
+                        <Setter Property="Width" Value="Auto"/>
+                        <Setter Property="MinWidth" Value="0"/>
+                        <Setter Property="Height" Value="8"/>
+                        <Setter Property="MinHeight" Value="8"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ScrollBar">
+                                    <Grid Background="Transparent">
+                                        <Track x:Name="PART_Track">
+                                            <Track.Thumb>
+                                                <Thumb>
+                                                    <Thumb.Template>
+                                                        <ControlTemplate TargetType="Thumb">
+                                                            <Border Background="{StaticResource PcScrollThumb}" CornerRadius="3" Margin="0 2 0 0"/>
+                                                        </ControlTemplate>
+                                                    </Thumb.Template>
+                                                </Thumb>
+                                            </Track.Thumb>
+                                        </Track>
+                                    </Grid>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- Lists -->
+            <Style x:Key="PcListBox" TargetType="ListBox">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+                <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+                <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+                <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBox">
+                            <ScrollViewer Focusable="False" Padding="0">
+                                <ItemsPresenter/>
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- A list row: rounded hover/selected plate, optional orange bar on the left when selected -->
+            <Style x:Key="PcRowItem" TargetType="ListBoxItem">
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Margin" Value="0 0 0 2"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Tag" Value="{DynamicResource IgBrushElevated}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Grid>
+                                <Border x:Name="Plate" Background="Transparent" CornerRadius="10"/>
+                                <Border x:Name="Bar" Width="3" CornerRadius="2" HorizontalAlignment="Left" Margin="0 11"
+                                        Background="{DynamicResource IgBrushAccent}" Visibility="Collapsed"/>
+                                <ContentPresenter/>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Plate" Property="Background" Value="{DynamicResource IgBrushElevated}"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Plate" Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                    <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PcGroupItem" TargetType="ListBoxItem" BasedOn="{StaticResource PcRowItem}">
+                <Setter Property="Margin" Value="0"/>
+                <Setter Property="Tag" Value="{DynamicResource IgBrushElevated2}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="Plate" Background="Transparent" CornerRadius="8">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Plate" Property="Background" Value="{DynamicResource IgBrushElevated}"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Plate" Property="Background" Value="{DynamicResource IgBrushElevated2}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PcPartItem" TargetType="ListBoxItem" BasedOn="{StaticResource PcRowItem}">
+                <Setter Property="Margin" Value="0"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="Plate" Background="Transparent" BorderBrush="{StaticResource PcRowLine}" BorderThickness="0 0 0 1">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Plate" Property="Background" Value="{DynamicResource IgBrushElevated}"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Plate" Property="Background" Value="{StaticResource PcAccentSoft}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PcThumbItem" TargetType="ListBoxItem">
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Margin" Value="0 0 10 0"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <ContentPresenter/>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Buttons -->
+            <Style x:Key="PcGhostButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextMuted}"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Padding" Value="4"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Plate" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Plate" Property="Background" Value="{DynamicResource IgBrushElevated2}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.35"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PcPagerButton" TargetType="Button" BasedOn="{StaticResource PcGhostButton}">
+                <Setter Property="Background" Value="{DynamicResource IgBrushElevated}"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextSecondary}"/>
+                <Setter Property="Width" Value="26"/>
+                <Setter Property="Height" Value="26"/>
+                <Setter Property="Padding" Value="0"/>
+            </Style>
+
+            <!-- Left-aligned, borderless button used for whole rows (facets, cars carrying a part) -->
+            <Style x:Key="PcRowButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Plate" Background="Transparent" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Plate" Property="Background" Value="{DynamicResource IgBrushElevated}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PcSegButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextMuted}"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Padding" Value="16 5"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="PcSegCars" TargetType="Button" BasedOn="{StaticResource PcSegButton}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsCarsMode}" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource IgBrushElevated2}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="PcSegSearch" TargetType="Button" BasedOn="{StaticResource PcSegButton}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsSearchMode}" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource IgBrushElevated2}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- A diagram picture that opens the enlarged view when clicked -->
+            <Style x:Key="PcPicButton" TargetType="Button">
+                <Setter Property="Background" Value="{StaticResource PcPicBg}"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextSecondary}"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Plate" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource IgBrushBorder}"
+                                    BorderThickness="1" CornerRadius="12">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Plate" Property="BorderBrush" Value="{DynamicResource IgBrushTextMuted}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PcSearchTextBox" TargetType="TextBox">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+                <Setter Property="CaretBrush" Value="{DynamicResource IgBrushAccent}"/>
+                <Setter Property="SelectionBrush" Value="{DynamicResource IgBrushAccent}"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TextBox">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="Center"/>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- One segment of a stacked share bar, and its legend entry -->
+            <DataTemplate x:Key="PcShareSegmentTemplate">
+                <Border Width="{Binding Width}" Height="9" Margin="0 0 2 0" Background="{Binding Brush}" ToolTip="{Binding ToolTip}"/>
+            </DataTemplate>
+            <DataTemplate x:Key="PcShareLegendTemplate">
+                <DockPanel HorizontalAlignment="Left" Margin="0 0 12 0">
+                    <Border DockPanel.Dock="Left" Width="7" Height="7" CornerRadius="2" Background="{Binding Brush}" VerticalAlignment="Center" Margin="0 1 6 0"/>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource PcMono}" FontSize="10.5" Margin="5 0 0 0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Label}" FontSize="10.5" Foreground="{DynamicResource IgBrushTextSecondary}"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding ToolTip}"/>
+                </DockPanel>
+            </DataTemplate>
+            <!-- Legend entries share the bar's width equally; entries past the first few are left out -->
+            <Style x:Key="PcShareLegendItem" TargetType="ContentPresenter">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding ShowInLegend}" Value="False">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <ItemsPanelTemplate x:Key="PcShareLegendPanel">
+                <UniformGrid Rows="1"/>
+            </ItemsPanelTemplate>
+
+            <!-- A search facet bar -->
+            <DataTemplate x:Key="PcFacetTemplate">
+                <StackPanel Margin="0 0 0 2">
+                    <DockPanel Margin="0 0 0 5">
+                        <TextBlock x:Name="Count" DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource PcMono}" FontSize="11"/>
+                        <TextBlock x:Name="Sub" DockPanel.Dock="Right" Text="{Binding SubLabel}" Style="{StaticResource PcEyebrow}" FontSize="9.5"
+                                   Margin="6 0 8 0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="Label" Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource IgBrushTextSecondary}"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                    <Border Height="4" CornerRadius="2" Background="{DynamicResource IgBrushElevated2}" Width="196" HorizontalAlignment="Left">
+                        <Border x:Name="Fill" Width="{Binding BarWidth}" CornerRadius="2" HorizontalAlignment="Left"
+                                Background="{DynamicResource IgBrushTextMuted}"/>
+                    </Border>
+                </StackPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+                        <Setter TargetName="Label" Property="FontWeight" Value="SemiBold"/>
+                        <Setter TargetName="Fill" Property="Background" Value="{StaticResource PcAccentGradient}"/>
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border Background="{DynamicResource IgBrushCanvas}" CornerRadius="18" Padding="22 18 22 20"
+            TextElement.FontFamily="{DynamicResource IgFontBody}"
+            TextElement.Foreground="{DynamicResource IgBrushTextPrimary}">
+        <Grid x:Name="RootGrid">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Soft orange glow in the top-right corner -->
+            <Border Grid.RowSpan="3" Margin="-22 -18 -22 -20" CornerRadius="18" IsHitTestVisible="False">
+                <Border.Background>
+                    <RadialGradientBrush Center="1,0" GradientOrigin="1,0" RadiusX="0.42" RadiusY="0.6">
+                        <GradientStop Color="#1AF97316" Offset="0"/>
+                        <GradientStop Color="#00F97316" Offset="1"/>
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <!-- ═════════ Top bar ═════════ -->
+            <Grid Grid.Row="0" Margin="0 0 0 16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*" MaxWidth="560"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="Parts Catalog" FontFamily="{DynamicResource IgFontDisplay}" FontSize="19"
+                           FontWeight="Bold" VerticalAlignment="Center" Margin="0 0 24 0"/>
+
+                <Border Grid.Column="1" Height="36" CornerRadius="10" Padding="12 0 10 0" BorderThickness="1" MinWidth="260">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource IgBrushSurface}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource IgBrushBorder}"/>
+                            <Style.Triggers>
+                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource IgBrushAccent}"/>
+                                </Trigger>
+                                <DataTrigger Binding="{Binding IsSearchLive}" Value="True">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource IgBrushAccent}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <DockPanel>
+                        <ContentControl DockPanel.Dock="Left" Focusable="False" VerticalAlignment="Center" Margin="0 0 10 0">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Setter Property="Foreground" Value="{DynamicResource IgBrushTextMuted}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSearchLive}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource IgBrushAccent}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                            <Path Data="{StaticResource PcIconSearch}" Style="{StaticResource PcIcon}"/>
+                        </ContentControl>
+                        <Border DockPanel.Dock="Right" Background="{DynamicResource IgBrushCanvas}" BorderBrush="{DynamicResource IgBrushBorder}"
+                                BorderThickness="1" CornerRadius="5" Padding="6 1 6 2" VerticalAlignment="Center" Margin="8 0 0 0">
+                            <TextBlock FontFamily="{DynamicResource IgFontMono}" FontSize="10" Foreground="{DynamicResource IgBrushTextMuted}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="CTRL K"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSearchLive}" Value="True">
+                                                <Setter Property="Text" Value="ESC"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                        <Grid>
+                            <TextBlock Text="Search a part number or name across all your cars…" FontSize="13"
+                                       Foreground="{DynamicResource IgBrushTextMuted}" VerticalAlignment="Center"
+                                       IsHitTestVisible="False" TextTrimming="CharacterEllipsis">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBox x:Name="SearchBox" Style="{StaticResource PcSearchTextBox}" MaxLength="60"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     PreviewKeyDown="SearchBox_PreviewKeyDown"
+                                     ToolTip="Search a part number or name across all your cars (Ctrl+K)"/>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Column="2" Background="{DynamicResource IgBrushSurface}" BorderBrush="{DynamicResource IgBrushBorder}"
+                        BorderThickness="1" CornerRadius="10" Padding="3" Margin="24 0 0 0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Cars" Command="{Binding ShowCarsCommand}" Style="{StaticResource PcSegCars}"/>
+                        <Button Content="Search" Command="{Binding ShowSearchCommand}" Style="{StaticResource PcSegSearch}" Click="SearchTab_Click"/>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Visibility="{Binding HasCars, Converter={StaticResource PcBoolToVis}}">
+                    <Ellipse Width="6" Height="6" Fill="{DynamicResource IgBrushSuccess}" Margin="0 1 9 0" VerticalAlignment="Center"/>
+                    <TextBlock FontFamily="{DynamicResource IgFontMono}" FontSize="11" Foreground="{DynamicResource IgBrushTextSecondary}">
+                        <Run Text="{Binding CarsLoadedText, Mode=OneWay}" Foreground="{DynamicResource IgBrushTextPrimary}" FontWeight="Bold"/><Run Text=" of "/><Run Text="{Binding TotalCarsText, Mode=OneWay}"/><Run Text=" cars loaded · "/><Run Text="{Binding TotalLinesText, Mode=OneWay}" Foreground="{DynamicResource IgBrushTextPrimary}" FontWeight="Bold"/><Run Text=" part lines"/>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+
+            <!-- Error banner -->
+            <Border Grid.Row="1" Background="{StaticResource PcDangerSoft}" CornerRadius="10" Padding="14 9" Margin="0 0 0 14"
+                    Visibility="{Binding HasStatus, Converter={StaticResource PcBoolToVis}}">
+                <TextBlock Text="{Binding Status}" Foreground="{DynamicResource IgBrushDanger}" FontSize="12" TextWrapping="Wrap"/>
+            </Border>
+
+            <!-- ═════════ Cars view ═════════ -->
+            <Grid Grid.Row="2" Visibility="{Binding IsCarsMode, Converter={StaticResource PcBoolToVis}}">
+                <!-- Nothing loaded yet -->
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding ShowNoCatalog, Converter={StaticResource PcBoolToVis}}">
+                    <TextBlock Text="No parts catalog loaded yet" Style="{StaticResource PcCardTitle}" FontSize="17" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Once a car's catalog is loaded it appears here with every group, diagram and part number."
+                               Style="{StaticResource PcMuted}" FontSize="13" Margin="0 8 0 0" HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <Grid Visibility="{Binding HasCars, Converter={StaticResource PcBoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="252"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Car rail -->
+                    <Border Grid.Column="0" BorderBrush="{DynamicResource IgBrushElevated}" BorderThickness="0 0 1 0" Padding="0 0 14 0" Margin="0 0 16 0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding CarsEyebrow}" Style="{StaticResource PcEyebrow}" Margin="8 4 0 12"/>
+
+                            <Border DockPanel.Dock="Bottom" Background="{DynamicResource IgBrushSurface}" CornerRadius="12" Padding="14 12" Margin="0 12 0 0">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding CoverageRatioText}" Style="{StaticResource PcMono}" FontSize="11.5"/>
+                                        <TextBlock Text="Catalog coverage" FontSize="12" Foreground="{DynamicResource IgBrushTextSecondary}"/>
+                                    </DockPanel>
+                                    <Border Height="5" CornerRadius="3" Background="{DynamicResource IgBrushElevated2}" Margin="0 9 0 0" Width="180" HorizontalAlignment="Left">
+                                        <Border Width="{Binding CoverageBarFill}" CornerRadius="3" HorizontalAlignment="Left" Background="{StaticResource PcAccentGradient}"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding CoverageHint}" Style="{StaticResource PcMuted}" FontSize="10.5" Margin="0 8 0 0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <ListBox ItemsSource="{Binding Cars}" SelectedItem="{Binding SelectedCar, Mode=TwoWay}"
+                                     Style="{StaticResource PcListBox}" ItemContainerStyle="{StaticResource PcRowItem}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Height="54" Margin="11 0 10 0">
+                                            <Border x:Name="Mark" DockPanel.Dock="Left" Style="{StaticResource PcMark}" Margin="0 0 11 0">
+                                                <TextBlock x:Name="MarkText" Text="{Binding Mark}" Style="{StaticResource PcMarkText}"/>
+                                            </Border>
+                                            <TextBlock x:Name="Count" DockPanel.Dock="Right" Text="{Binding PartLinesText}" Style="{StaticResource PcMono}"
+                                                       FontSize="11.5" Foreground="{DynamicResource IgBrushTextSecondary}" VerticalAlignment="Center" Margin="8 0 0 0"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding SubTitle}" Style="{StaticResource PcEyebrow}" Margin="0 3 0 0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                <Setter TargetName="Mark" Property="Background" Value="{StaticResource PcAccentSoft}"/>
+                                                <Setter TargetName="MarkText" Property="Foreground" Value="{DynamicResource IgBrushAccent}"/>
+                                                <Setter TargetName="Count" Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+                                                <Setter TargetName="Count" Property="FontWeight" Value="Bold"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Work area -->
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Car header -->
+                        <Border x:Name="HeaderCard" Grid.Row="0" Style="{StaticResource PcCard}" Margin="0 0 0 16" SizeChanged="HeaderCard_SizeChanged"
+                                DataContext="{Binding}">
+                            <Grid>
+                                <Border Width="4" HorizontalAlignment="Left" CornerRadius="16 0 0 16" Background="{StaticResource PcAccentEdge}"/>
+                                <DockPanel Margin="24 16 24 16" LastChildFill="False">
+                                    <Border DockPanel.Dock="Left" Width="56" Height="56" CornerRadius="28" Background="{StaticResource PcAccentSoft}" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SelectedCar.Mark}" Style="{StaticResource PcMarkText}" FontSize="17" FontWeight="ExtraBold"
+                                                   Foreground="{DynamicResource IgBrushAccent}"/>
+                                    </Border>
+
+                                    <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="20 0 0 0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding SelectedCar.FullName}" FontFamily="{DynamicResource IgFontDisplay}" FontSize="23" FontWeight="ExtraBold"/>
+                                            <Border Style="{StaticResource PcPill}" Background="{StaticResource PcAccentSoft}" Margin="12 3 0 0">
+                                                <TextBlock Text="{Binding SelectedCar.UcLabel}" Style="{StaticResource PcPillText}" Foreground="{DynamicResource IgBrushAccent}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0 6 0 0">
+                                            <TextBlock Text="{Binding SelectedCar.Meta}" FontSize="12" Foreground="{DynamicResource IgBrushTextSecondary}" VerticalAlignment="Center"/>
+                                            <StackPanel Orientation="Horizontal" Visibility="{Binding SelectedCar.HasVin, Converter={StaticResource PcBoolToVis}, FallbackValue=Collapsed}">
+                                                <Border Width="1" Height="13" Background="{DynamicResource IgBrushBorder}" Margin="10 0"/>
+                                                <TextBlock Text="{Binding SelectedCar.VinNumber}" Style="{StaticResource PcMono}" VerticalAlignment="Center"/>
+                                                <Button Style="{StaticResource PcGhostButton}" Margin="6 0 0 0" ToolTip="Copy VIN"
+                                                        Command="{Binding CopyCommand}" CommandParameter="{Binding SelectedCar.VinNumber}">
+                                                    <Path Data="{StaticResource PcIconCopy}" Style="{StaticResource PcIcon}" Width="13" Height="13"/>
+                                                </Button>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <Border DockPanel.Dock="Left" BorderBrush="{DynamicResource IgBrushBorder}" BorderThickness="1 0 0 0" Padding="26 0 0 0" Margin="26 2 0 2">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                            <StackPanel Margin="0 0 28 0">
+                                                <TextBlock Text="PART LINES" Style="{StaticResource PcEyebrow}"/>
+                                                <TextBlock Text="{Binding SelectedCar.PartLinesText}" Style="{StaticResource PcStatHero}"/>
+                                            </StackPanel>
+                                            <StackPanel Margin="0 0 28 0" VerticalAlignment="Bottom">
+                                                <TextBlock Text="PART NUMBERS" Style="{StaticResource PcEyebrow}"/>
+                                                <TextBlock Text="{Binding SelectedCar.PartNumbersText}" Style="{StaticResource PcStatValue}"/>
+                                            </StackPanel>
+                                            <StackPanel VerticalAlignment="Bottom">
+                                                <TextBlock Text="DIAGRAMS" Style="{StaticResource PcEyebrow}"/>
+                                                <TextBlock Text="{Binding SelectedCar.DiagramsText}" Style="{StaticResource PcStatValue}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <StackPanel x:Name="GroupShareHost" DockPanel.Dock="Right" VerticalAlignment="Center" Width="400"
+                                                Visibility="{Binding HasGroupShare, Converter={StaticResource PcBoolToVis}}">
+                                        <TextBlock Text="WHERE THE PARTS ARE" Style="{StaticResource PcEyebrow}"/>
+                                        <ItemsControl ItemsSource="{Binding GroupShare}" ItemTemplate="{StaticResource PcShareSegmentTemplate}" Margin="0 9 0 9">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                        </ItemsControl>
+                                        <ItemsControl ItemsSource="{Binding GroupShare}" ItemTemplate="{StaticResource PcShareLegendTemplate}" Width="396" HorizontalAlignment="Left"
+                                                      ItemContainerStyle="{StaticResource PcShareLegendItem}" ItemsPanel="{StaticResource PcShareLegendPanel}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Grid>
+                        </Border>
+
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="236"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Groups -->
+                            <Border Grid.Column="0" Style="{StaticResource PcCard}" Padding="8 16 6 8" Margin="0 0 16 0">
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top" Margin="10 0 10 12">
+                                        <Border DockPanel.Dock="Right" Style="{StaticResource PcPill}">
+                                            <TextBlock Text="{Binding GroupsCountText}" Style="{StaticResource PcPillText}"/>
+                                        </Border>
+                                        <TextBlock Text="Groups" Style="{StaticResource PcCardTitle}"/>
+                                    </DockPanel>
+                                    <ListBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup, Mode=TwoWay}"
+                                             Style="{StaticResource PcListBox}" ItemContainerStyle="{StaticResource PcGroupItem}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Height="30" Margin="10 0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="28"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock x:Name="Code" Text="{Binding GroupCode}" Style="{StaticResource PcEyebrow}" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="Name" Grid.Column="1" Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource IgBrushTextSecondary}"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Name}"/>
+                                                    <TextBlock x:Name="Count" Grid.Column="2" Text="{Binding CountText}" Style="{StaticResource PcEyebrow}" VerticalAlignment="Center" Margin="8 0 0 0"/>
+                                                </Grid>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                        <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+                                                        <Setter TargetName="Name" Property="FontWeight" Value="SemiBold"/>
+                                                        <Setter TargetName="Code" Property="Foreground" Value="{DynamicResource IgBrushAccent}"/>
+                                                        <Setter TargetName="Count" Property="Foreground" Value="{DynamicResource IgBrushAccent}"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Diagram panel -->
+                            <Border Grid.Column="1" Style="{StaticResource PcCard}" Padding="20 16 20 16">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+
+                                    <Grid Grid.Row="0" MinHeight="28">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" FontSize="12" Foreground="{DynamicResource IgBrushTextSecondary}" VerticalAlignment="Center" Margin="0 0 10 0">
+                                            <Run Text="{Binding SelectedGroup.Crumb, Mode=OneWay}"/><Run Text="  ›" Foreground="{DynamicResource IgBrushTextMuted}"/>
+                                        </TextBlock>
+                                        <TextBlock Grid.Column="1" Text="{Binding PanelTitle}" FontFamily="{DynamicResource IgFontDisplay}" FontSize="16" FontWeight="Bold"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding PanelTitle}"/>
+                                        <Border Grid.Column="2" Style="{StaticResource PcPill}" Margin="12 0 0 0"
+                                                Visibility="{Binding HasSelectedDiagram, Converter={StaticResource PcBoolToVis}}">
+                                            <TextBlock Text="{Binding PartsCountText}" Style="{StaticResource PcPillText}"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="16 0 0 0"
+                                                    Visibility="{Binding HasManyDiagrams, Converter={StaticResource PcBoolToVis}}">
+                                            <Button Style="{StaticResource PcPagerButton}" Command="{Binding PreviousDiagramCommand}" ToolTip="Previous diagram">
+                                                <Path Data="{StaticResource PcIconPrev}" Style="{StaticResource PcIcon}" Width="11" Height="11"/>
+                                            </Button>
+                                            <TextBlock Text="{Binding DiagramPositionText}" Style="{StaticResource PcMono}" FontSize="11" Foreground="{DynamicResource IgBrushTextSecondary}"
+                                                       VerticalAlignment="Center" Margin="10 0"/>
+                                            <Button Style="{StaticResource PcPagerButton}" Command="{Binding NextDiagramCommand}" ToolTip="Next diagram">
+                                                <Path Data="{StaticResource PcIconNext}" Style="{StaticResource PcIcon}" Width="11" Height="11"/>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Diagram thumbnails -->
+                                    <ListBox x:Name="DiagramStrip" Grid.Row="1" Margin="0 14 0 12" Height="100"
+                                             ItemsSource="{Binding Diagrams}" SelectedItem="{Binding SelectedDiagram, Mode=TwoWay}"
+                                             Style="{StaticResource PcListBox}" ItemContainerStyle="{StaticResource PcThumbItem}"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                             SelectionChanged="DiagramStrip_SelectionChanged"
+                                             Visibility="{Binding HasManyDiagrams, Converter={StaticResource PcBoolToVis}}">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Width="128" ToolTip="{Binding Name}">
+                                                    <Border x:Name="Frame" Height="64" CornerRadius="10" Background="{StaticResource PcPicBg}"
+                                                            BorderBrush="{DynamicResource IgBrushBorder}" BorderThickness="1" Padding="5">
+                                                        <local:CatalogDiagramImage SourceUrl="{Binding ImageUrl}" Stretch="Uniform" Opacity="0.9"/>
+                                                    </Border>
+                                                    <TextBlock x:Name="Caption" Text="{Binding Name}" FontSize="10.5" Foreground="{DynamicResource IgBrushTextMuted}"
+                                                               TextTrimming="CharacterEllipsis" Margin="1 6 0 0"/>
+                                                </StackPanel>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                        <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource IgBrushAccent}"/>
+                                                        <Setter TargetName="Frame" Property="BorderThickness" Value="2"/>
+                                                        <Setter TargetName="Frame" Property="Padding" Value="4"/>
+                                                        <Setter TargetName="Caption" Property="Foreground" Value="{DynamicResource IgBrushTextPrimary}"/>
+                                                        <Setter TargetName="Caption" Property="FontWeight" Value="SemiBold"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+
+                                    <!-- Diagram picture + part numbers (side by side when wide, stacked when narrow — see code-behind) -->
+                                    <Grid x:Name="DetailGrid" Grid.Row="2" SizeChanged="DetailGrid_SizeChanged"
+                                          Visibility="{Binding HasSelectedDiagram, Converter={StaticResource PcBoolToVis}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition x:Name="DetailLeftColumn" Width="38*"/>
+                                            <ColumnDefinition x:Name="DetailRightColumn" Width="62*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition x:Name="DetailTopRow" Height="*"/>
+                                            <RowDefinition x:Name="DetailBottomRow" Height="0"/>
+                                        </Grid.RowDefinitions>
+
+                                        <Button x:Name="PictureHost" Grid.Row="0" Grid.Column="0" Style="{StaticResource PcPicButton}" ToolTip="Enlarge diagram"
+                                                Command="{Binding ZoomCommand}" CommandParameter="{Binding SelectedDiagram.ImageUrl}">
+                                            <Grid>
+                                                <local:CatalogDiagramImage SourceUrl="{Binding SelectedDiagram.ImageUrl}" Stretch="Uniform" Margin="12" Opacity="0.92"/>
+                                                <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource IgBrushElevated}"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10">
+                                                    <Path Data="{StaticResource PcIconPlus}" Style="{StaticResource PcIcon}" Width="12" Height="12"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding SelectedDiagram.Tag}" Style="{StaticResource PcEyebrow}" FontSize="9.5"
+                                                           HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="13 0 0 10"/>
+                                            </Grid>
+                                        </Button>
+
+                                        <Grid x:Name="PartsHost" Grid.Row="0" Grid.Column="1" Margin="18 0 0 0">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="*"/>
+                                            </Grid.RowDefinitions>
+                                            <Border Grid.Row="0" BorderBrush="{DynamicResource IgBrushBorder}" BorderThickness="0 0 0 1" Padding="0 0 8 8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="42"/>
+                                                        <ColumnDefinition Width="3*"/>
+                                                        <ColumnDefinition Width="168"/>
+                                                        <ColumnDefinition Width="44"/>
+                                                        <ColumnDefinition Width="2*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="#" Style="{StaticResource PcEyebrow}" Margin="8 0 0 0"/>
+                                                    <TextBlock Grid.Column="1" Text="PART" Style="{StaticResource PcEyebrow}"/>
+                                                    <TextBlock Grid.Column="2" Text="PART NUMBER" Style="{StaticResource PcEyebrow}"/>
+                                                    <TextBlock Grid.Column="3" Text="QTY" Style="{StaticResource PcEyebrow}" HorizontalAlignment="Right"/>
+                                                    <TextBlock Grid.Column="4" Text="BUILT / NOTE" Style="{StaticResource PcEyebrow}" Margin="16 0 0 0"/>
+                                                </Grid>
+                                            </Border>
+
+                                            <ListBox x:Name="PartsList" Grid.Row="1" ItemsSource="{Binding Parts}" SelectedItem="{Binding SelectedPart, Mode=TwoWay}"
+                                                     Style="{StaticResource PcListBox}" ItemContainerStyle="{StaticResource PcPartItem}"
+                                                     SelectionChanged="PartsList_SelectionChanged">
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid MinHeight="32">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="42"/>
+                                                                <ColumnDefinition Width="3*"/>
+                                                                <ColumnDefinition Width="168"/>
+                                                                <ColumnDefinition Width="44"/>
+                                                                <ColumnDefinition Width="2*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock x:Name="Pos" Grid.Column="0" Text="{Binding Position}" Style="{StaticResource PcEyebrow}" FontSize="10.5"
+                                                                       VerticalAlignment="Center" Margin="8 0 0 0"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" FontWeight="Medium" TextWrapping="Wrap"
+                                                                       VerticalAlignment="Center" Margin="0 6 10 6"/>
+                                                            <DockPanel Grid.Column="2" VerticalAlignment="Center">
+                                                                <Button x:Name="CopyButton" DockPanel.Dock="Right" Style="{StaticResource PcGhostButton}" Margin="0 0 6 0"
+                                                                        ToolTip="Copy part number" Visibility="Hidden"
+                                                                        Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                        CommandParameter="{Binding PartNumber}">
+                                                                    <Path Data="{StaticResource PcIconCopy}" Style="{StaticResource PcIcon}" Width="12" Height="12"/>
+                                                                </Button>
+                                                                <TextBlock Text="{Binding PartNumber}" Style="{StaticResource PcMono}" FontSize="12.5" FontWeight="Medium"
+                                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                            </DockPanel>
+                                                            <TextBlock Grid.Column="3" Text="{Binding Quantity}" Style="{StaticResource PcMono}" Foreground="{DynamicResource IgBrushTextSecondary}"
+                                                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                            <StackPanel Grid.Column="4" VerticalAlignment="Center" Margin="16 4 4 4">
+                                                                <TextBlock Text="{Binding Built}" Style="{StaticResource PcMono}" FontSize="11" Foreground="{DynamicResource IgBrushWarning}"
+                                                                           Visibility="{Binding HasBuilt, Converter={StaticResource PcBoolToVis}}"/>
+                                                                <TextBlock Text="{Binding Note}" Style="{StaticResource PcMuted}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                                           ToolTip="{Binding Note}" Visibility="{Binding HasNote, Converter={StaticResource PcBoolToVis}}"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <DataTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                                <Setter TargetName="CopyButton" Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                                <Setter TargetName="CopyButton" Property="Visibility" Value="Visible"/>
+                                                                <Setter TargetName="Pos" Property="Foreground" Value="{DynamicResource IgBrushAccent}"/>
+                                                                <Setter TargetName="Pos" Property="FontWeight" Value="Bold"/>
+                                                            </DataTrigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+
+                                            <TextBlock Grid.Row="1" Text="{Binding PartsEmptyText}" Style="{StaticResource PcMuted}" FontSize="12.5"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0 28 0 0"
+                                                       Visibility="{Binding HasNoParts, Converter={StaticResource PcBoolToVis}}"/>
+                                        </Grid>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- ═════════ Search view ═════════ -->
+            <Grid Grid.Row="2" Visibility="{Binding IsSearchMode, Converter={StaticResource PcBoolToVis}}">
+                <!-- Prompt before anything is typed -->
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560"
+                            Visibility="{Binding ShowSearchPrompt, Converter={StaticResource PcBoolToVis}}">
+                    <TextBlock Text="Search every car at once" Style="{StaticResource PcCardTitle}" FontSize="17" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Type a part number (with or without spaces and dashes) or part of a name, for example “brake disc” or “34116855000”."
+                               Style="{StaticResource PcMuted}" FontSize="13" Margin="0 8 0 0" TextWrapping="Wrap" TextAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Nothing matched -->
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560"
+                            Visibility="{Binding ShowNoResults, Converter={StaticResource PcBoolToVis}}">
+                    <TextBlock Text="{Binding NoResultsTitle}" Style="{StaticResource PcCardTitle}" FontSize="17" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                    <TextBlock Text="{Binding NoResultsHint}" Style="{StaticResource PcMuted}" FontSize="13" Margin="0 8 0 0" TextWrapping="Wrap" TextAlignment="Center"/>
+                </StackPanel>
+
+                <Grid Visibility="{Binding ShowSearchResults, Converter={StaticResource PcBoolToVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Summary -->
+                    <Border Grid.Row="0" Style="{StaticResource PcCard}" Padding="24 16" Margin="0 0 0 14">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" MaxWidth="420">
+                                <TextBlock Text="RESULTS FOR" Style="{StaticResource PcEyebrow}"/>
+                                <TextBlock FontFamily="{DynamicResource IgFontDisplay}" FontSize="25" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" Margin="0 3 0 0">
+                                    <Run Text="“" Foreground="{DynamicResource IgBrushTextMuted}"/><Run Text="{Binding SearchedQuery, Mode=OneWay}"/><Run Text="”" Foreground="{DynamicResource IgBrushTextMuted}"/>
+                                </TextBlock>
+                            </StackPanel>
+                            <Border DockPanel.Dock="Left" BorderBrush="{DynamicResource IgBrushBorder}" BorderThickness="1 0 0 0" Padding="26 0 0 0" Margin="26 2 0 2">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                    <StackPanel Margin="0 0 28 0">
+                                        <TextBlock Text="PART NUMBERS" Style="{StaticResource PcEyebrow}"/>
+                                        <TextBlock Text="{Binding ResultNumbersText}" Style="{StaticResource PcStatHero}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0 0 28 0" VerticalAlignment="Bottom">
+                                        <TextBlock Text="ON YOUR CARS" Style="{StaticResource PcEyebrow}"/>
+                                        <TextBlock Text="{Binding ResultCarsText}" Style="{StaticResource PcStatValue}"/>
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Bottom">
+                                        <TextBlock Text="CATALOG LINES" Style="{StaticResource PcEyebrow}"/>
+                                        <TextBlock Text="{Binding ResultLinesText}" Style="{StaticResource PcStatValue}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Width="400">
+                                <TextBlock Text="PART NUMBERS BY MAKE" Style="{StaticResource PcEyebrow}"/>
+                                <ItemsControl ItemsSource="{Binding BrandShare}" ItemTemplate="{StaticResource PcShareSegmentTemplate}" Margin="0 9 0 9">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                                <ItemsControl ItemsSource="{Binding BrandShare}" ItemTemplate="{StaticResource PcShareLegendTemplate}" Width="396" HorizontalAlignment="Left"
+                                                      ItemContainerStyle="{StaticResource PcShareLegendItem}" ItemsPanel="{StaticResource PcShareLegendPanel}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Row="1" Background="{StaticResource PcWarningSoft}" CornerRadius="10" Padding="14 8" Margin="0 0 0 14"
+                            Visibility="{Binding IsSearchCapped, Converter={StaticResource PcBoolToVis}}">
+                        <TextBlock Text="{Binding SearchCappedText}" Foreground="{DynamicResource IgBrushWarning}" FontSize="12" TextWrapping="Wrap"/>
+                    </Border>
+
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="252"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="360"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Facets -->
+                        <Border Grid.Column="0" Style="{StaticResource PcCard}" Padding="12 18 8 12" Margin="0 0 14 0">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                <StackPanel>
+                                    <TextBlock Text="LINES BY CAR" Style="{StaticResource PcEyebrow}" Margin="8 0 0 8"/>
+                                    <ItemsControl ItemsSource="{Binding CarFacets}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource PcRowButton}" Padding="8 6" ToolTip="Show only this car (click again to show every car)"
+                                                        Command="{Binding DataContext.ToggleCarFilterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="{Binding}" ContentTemplate="{StaticResource PcFacetTemplate}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Border Height="1" Background="{DynamicResource IgBrushBorder}" Margin="8 14 8 16"/>
+                                    <TextBlock Text="LINES BY GROUP" Style="{StaticResource PcEyebrow}" Margin="8 0 0 8"/>
+                                    <ItemsControl ItemsSource="{Binding GroupFacets}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PcFacetTemplate}" Margin="8 6" Focusable="False"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- Results: one row per part number -->
+                        <Border Grid.Column="1" Style="{StaticResource PcCard}" Padding="10 16 6 8">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource IgBrushBorder}" BorderThickness="0 0 0 1" Padding="14 0 22 9">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="160"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="200"/>
+                                            <ColumnDefinition Width="36"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="PART NUMBER" Style="{StaticResource PcEyebrow}"/>
+                                        <TextBlock Grid.Column="1" Text="PART" Style="{StaticResource PcEyebrow}"/>
+                                        <TextBlock Grid.Column="2" Text="ON YOUR CARS" Style="{StaticResource PcEyebrow}"/>
+                                        <TextBlock Grid.Column="3" Text="QTY" Style="{StaticResource PcEyebrow}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </Border>
+                                <ListBox x:Name="ResultsList" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedResult, Mode=TwoWay}"
+                                         Style="{StaticResource PcListBox}" ItemContainerStyle="{StaticResource PcRowItem}" Margin="0 4 0 0">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid MinHeight="56" Margin="14 0 14 0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="160"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="200"/>
+                                                    <ColumnDefinition Width="36"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding PartNumber}" Style="{StaticResource PcMono}" FontSize="13.5" FontWeight="Bold"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0 8 12 8">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding Note}" Style="{StaticResource PcMono}" FontSize="10.5" Foreground="{DynamicResource IgBrushTextSecondary}"
+                                                                   Margin="9 1 0 0" VerticalAlignment="Center" Visibility="{Binding HasNote, Converter={StaticResource PcBoolToVis}}"/>
+                                                        <Border Style="{StaticResource PcPill}" Background="{StaticResource PcWarningSoft}" Margin="10 0 0 0"
+                                                                Visibility="{Binding HasReplacedBy, Converter={StaticResource PcBoolToVis}}">
+                                                            <TextBlock Text="{Binding ReplacedByText}" Style="{StaticResource PcPillText}" FontSize="9.5" Foreground="{DynamicResource IgBrushWarning}"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Where}" Style="{StaticResource PcMuted}" FontSize="11" Margin="0 4 0 0" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <ItemsControl ItemsSource="{Binding CarChips}" Focusable="False">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Background="{DynamicResource IgBrushElevated2}" CornerRadius="7" Padding="8 4" Margin="0 0 6 0">
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <TextBlock Text="{Binding ChipLabel}" Style="{StaticResource PcEyebrow}" FontSize="9.5" VerticalAlignment="Center"/>
+                                                                        <TextBlock Text="{Binding ChipName}" FontSize="10.5" FontWeight="SemiBold" Margin="6 0 0 0" VerticalAlignment="Center"/>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <Border Background="{DynamicResource IgBrushElevated2}" CornerRadius="7" Padding="8 4"
+                                                            Visibility="{Binding HasMoreCars, Converter={StaticResource PcBoolToVis}}">
+                                                        <TextBlock Text="{Binding MoreCarsText}" FontSize="10.5" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="3" Text="{Binding Quantity}" Style="{StaticResource PcMono}" Foreground="{DynamicResource IgBrushTextSecondary}"
+                                                           HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- The selected part number -->
+                        <Border Grid.Column="2" Style="{StaticResource PcCard}" Padding="22 20 14 20" Margin="14 0 0 0"
+                                Visibility="{Binding HasSelectedResult, Converter={StaticResource PcBoolToVis}}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                <StackPanel Margin="0 0 8 0">
+                                    <TextBlock Text="PART NUMBER" Style="{StaticResource PcEyebrow}"/>
+                                    <DockPanel Margin="0 7 0 0" LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding SelectedResult.PartNumber}" Style="{StaticResource PcMono}" FontSize="23" FontWeight="Bold"/>
+                                        <Button DockPanel.Dock="Left" Style="{StaticResource PcGhostButton}" Margin="10 2 0 0" ToolTip="Copy part number"
+                                                Command="{Binding CopyCommand}" CommandParameter="{Binding SelectedResult.PartNumber}">
+                                            <Path Data="{StaticResource PcIconCopy}" Style="{StaticResource PcIcon}"/>
+                                        </Button>
+                                    </DockPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0 8 0 0">
+                                        <TextBlock Text="{Binding SelectedResult.Name}" FontFamily="{DynamicResource IgFontDisplay}" FontSize="15" FontWeight="Bold"
+                                                   TextWrapping="Wrap" MaxWidth="230"/>
+                                        <Border Style="{StaticResource PcPill}" Margin="10 0 0 0"
+                                                Visibility="{Binding SelectedResult.HasNote, Converter={StaticResource PcBoolToVis}, FallbackValue=Collapsed}">
+                                            <TextBlock Text="{Binding SelectedResult.Note}" Style="{StaticResource PcPillText}"/>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <Border Background="{DynamicResource IgBrushElevated}" CornerRadius="10" Padding="12 10" Margin="0 14 0 0"
+                                            Visibility="{Binding SelectedResult.HasReplacedBy, Converter={StaticResource PcBoolToVis}, FallbackValue=Collapsed}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ContentControl Foreground="{DynamicResource IgBrushWarning}" Focusable="False" VerticalAlignment="Center" Margin="0 0 10 0">
+                                                <Path Data="{StaticResource PcIconReturn}" Style="{StaticResource PcIcon}"/>
+                                            </ContentControl>
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource IgBrushTextSecondary}" VerticalAlignment="Center">
+                                                <Run Text="Replaced by "/><Run Text="{Binding SelectedResult.ReplacedBy, Mode=OneWay}" FontFamily="{DynamicResource IgFontMono}" Foreground="{DynamicResource IgBrushTextPrimary}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="{DynamicResource IgBrushElevated}" CornerRadius="10" Padding="12 10" Margin="0 14 0 0"
+                                            Visibility="{Binding SelectedResult.HasNewerNumberFor, Converter={StaticResource PcBoolToVis}, FallbackValue=Collapsed}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ContentControl Foreground="{DynamicResource IgBrushWarning}" Focusable="False" VerticalAlignment="Center" Margin="0 0 10 0">
+                                                <Path Data="{StaticResource PcIconReturn}" Style="{StaticResource PcIcon}"/>
+                                            </ContentControl>
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource IgBrushTextSecondary}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="260">
+                                                <Run Text="Newer number for "/><Run Text="{Binding SelectedResult.NewerNumberFor, Mode=OneWay}" FontFamily="{DynamicResource IgFontMono}" Foreground="{DynamicResource IgBrushTextPrimary}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Text="{Binding SelectedResult.OnCarsText}" Style="{StaticResource PcEyebrow}" Margin="0 22 0 6"/>
+                                    <ItemsControl ItemsSource="{Binding SelectedResult.Cars}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource IgBrushBorder}" BorderThickness="0 0 0 1">
+                                                    <Button Style="{StaticResource PcRowButton}" Padding="6 10" ToolTip="Open this diagram in the car's catalog"
+                                                            Command="{Binding DataContext.OpenPlaceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <DockPanel>
+                                                            <Border DockPanel.Dock="Left" Style="{StaticResource PcMark}" Background="{StaticResource PcAccentSoft}" Margin="0 0 12 0">
+                                                                <TextBlock Text="{Binding Mark}" Style="{StaticResource PcMarkText}" Foreground="{DynamicResource IgBrushAccent}"/>
+                                                            </Border>
+                                                            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10 0 0 0"
+                                                                        Visibility="{Binding HasQuantity, Converter={StaticResource PcBoolToVis}}">
+                                                                <TextBlock Text="{Binding QuantityText}" Style="{StaticResource PcMono}" HorizontalAlignment="Right"/>
+                                                                <TextBlock Text="PER CAR" Style="{StaticResource PcEyebrow}" FontSize="8.5" Margin="0 3 0 0"/>
+                                                            </StackPanel>
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource PcMuted}" FontSize="11" Margin="0 3 0 0"
+                                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}"/>
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Button>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Text="{Binding SelectedResult.LongNote}" Style="{StaticResource PcMuted}" FontSize="11" TextWrapping="Wrap" Margin="0 12 0 0"
+                                               MaxHeight="84" Visibility="{Binding SelectedResult.HasLongNote, Converter={StaticResource PcBoolToVis}, FallbackValue=Collapsed}"/>
+
+                                    <Button Style="{StaticResource PcPicButton}" Height="250" Margin="0 16 0 0" ToolTip="Enlarge diagram"
+                                            Command="{Binding ZoomCommand}" CommandParameter="{Binding SelectedResult.DiagramImageUrl}">
+                                        <Grid>
+                                            <local:CatalogDiagramImage SourceUrl="{Binding SelectedResult.DiagramImageUrl}" Stretch="Uniform" Margin="12" Opacity="0.92"/>
+                                            <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource IgBrushElevated}"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10">
+                                                <Path Data="{StaticResource PcIconPlus}" Style="{StaticResource PcIcon}" Width="12" Height="12"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding SelectedResult.DiagramTag}" Style="{StaticResource PcEyebrow}" FontSize="9.5"
+                                                       HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="13 0 0 10"/>
+                                        </Grid>
+                                    </Button>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- "Copied" confirmation -->
+            <Border Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0 0 0 14" Padding="16 9" CornerRadius="10"
+                    Background="{DynamicResource IgBrushElevated2}" BorderBrush="{DynamicResource IgBrushBorder}" BorderThickness="1"
+                    IsHitTestVisible="False" Effect="{DynamicResource IgShadowL1}"
+                    Visibility="{Binding HasCopiedText, Converter={StaticResource PcBoolToVis}}">
+                <TextBlock Text="{Binding CopiedMessage}" Style="{StaticResource PcMono}" FontSize="11.5"/>
+            </Border>
+
+            <!-- Enlarged diagram (original black-on-white picture); click anywhere or press Esc to close -->
+            <Grid Grid.Row="0" Grid.RowSpan="3" Margin="-22 -18 -22 -20" Background="#E6000000" Cursor="Hand"
+                  Visibility="{Binding IsZoomOpen, Converter={StaticResource PcBoolToVis}}">
+                <Grid.InputBindings>
+                    <MouseBinding MouseAction="LeftClick" Command="{Binding CloseZoomCommand}"/>
+                </Grid.InputBindings>
+                <Border Background="White" CornerRadius="14" Padding="18" Margin="56 44 56 64" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <local:CatalogDiagramImage SourceUrl="{Binding ZoomImageUrl}" Invert="False" Stretch="Uniform"/>
+                </Border>
+                <Button Content="Close  ·  Esc" Command="{Binding CloseZoomCommand}" Style="{StaticResource PcSegButton}"
+                        Background="{DynamicResource IgBrushElevated2}" Foreground="{DynamicResource IgBrushTextPrimary}"
+                        HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0 0 0 18"/>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

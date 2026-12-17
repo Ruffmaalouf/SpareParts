@@ -54,7 +54,6 @@ namespace SpareParts.Desktop.Wpf
         public ObservableCollection<CustomerDto> Customers => CustomersFeature.Customers;
         public ObservableCollection<SupplierDto> Suppliers => SuppliersFeature.Suppliers;
         public ObservableCollection<BrandDto> Brands => BrandsFeature.Brands;
-        public ObservableCollection<PartDto> Parts => PartsFeature.Parts;
         public ObservableCollection<PartRequestDto> PartRequests => PartRequestsFeature.Requests;
         public ObservableCollection<CarModelDto> CarModels => CarModelsFeature.CarModels;
         public ObservableCollection<CarBrandDto> CarBrands => CarModelsFeature.CarBrands;
@@ -173,7 +172,7 @@ namespace SpareParts.Desktop.Wpf
         public int NewPartCategoryId { get => PartsFeature.NewPartCategoryId; set { PartsFeature.NewPartCategoryId = value; OnPropertyChanged(nameof(NewPartCategoryId)); } }
         public int? NewPartBrandId { get => PartsFeature.NewPartBrandId; set { PartsFeature.NewPartBrandId = value; OnPropertyChanged(nameof(NewPartBrandId)); } }
         public string NewPartNotes { get => PartsFeature.NewPartNotes; set { PartsFeature.NewPartNotes = value; OnPropertyChanged(nameof(NewPartNotes)); } }
-        public int? NewRequestPartId { get => PartRequestsFeature.NewRequestPartId; set { PartRequestsFeature.NewRequestPartId = value; OnPropertyChanged(nameof(NewRequestPartId)); } }
+        public int? NewRequestPartId => PartRequestsFeature.NewRequestPartId;
         public int? NewRequestCustomerId { get => PartRequestsFeature.NewRequestCustomerId; set { PartRequestsFeature.NewRequestCustomerId = value; OnPropertyChanged(nameof(NewRequestCustomerId)); } }
         public string NewRequestCustomerName { get => PartRequestsFeature.NewRequestCustomerName; set { PartRequestsFeature.NewRequestCustomerName = value; OnPropertyChanged(nameof(NewRequestCustomerName)); } }
         public string NewRequestCustomerPhone { get => PartRequestsFeature.NewRequestCustomerPhone; set { PartRequestsFeature.NewRequestCustomerPhone = value; OnPropertyChanged(nameof(NewRequestCustomerPhone)); } }
@@ -368,8 +367,7 @@ namespace SpareParts.Desktop.Wpf
                     Replace(Brands, loadResult.Brands);
                     Replace(CarBrands, loadResult.CarBrands);
                     Replace(Categories, loadResult.Categories);
-            PartsFeature.LoadParts(loadResult.Parts, loadResult.PartRequests);
-                    PartRequestsFeature.LoadReferenceData(loadResult.Customers, loadResult.Parts);
+                    PartRequestsFeature.LoadReferenceData(loadResult.Customers);
                     PartRequestsFeature.Load(loadResult.PartRequests);
                     Replace(CarModels, loadResult.CarModels);
                     Replace(Locations, loadResult.Locations);
@@ -384,6 +382,8 @@ namespace SpareParts.Desktop.Wpf
                     ExcelManagerFeature.UpdateRuntimeData(loadResult.AppConstants.ToList());
                     RaiseAccountingDashboardProps();
                 }, DispatcherPriority.Background);
+
+                await Task.WhenAll(PartsFeature.LoadPartsAsync(), PartRequestsFeature.LoadPartsAsync());
 
                 SetStatus(
                     AccountingVm.IsStatusSuccess ? "✓ Data loaded." : AccountingVm.Status,

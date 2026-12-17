@@ -6,6 +6,8 @@ namespace SpareParts.Infrastructure.Services;
 
 internal static class UsedCarPartPricingAllocator
 {
+    private const string NeedsExpectedPriceStatus = "NeedsExpectedPrice";
+
     public static void RepriceUsedCarParts(DbSession session, int? usedCarId, int? userId)
     {
         if (usedCarId is not > 0)
@@ -38,7 +40,9 @@ SELECT Id AS PartId,
        EstimatedMarketPrice,
        AveragePrice,
        SalePrice,
-       Currency
+       Currency,
+       PricingStatus,
+       AllocatedCost
 FROM dbo.Parts
 WHERE UsedCarId = @UsedCarId
   AND IsActive = 1;
@@ -52,6 +56,14 @@ WHERE UsedCarId = @UsedCarId
             return;
         }
 
+        var ratesToBase = parts
+            .Select(part => part.Currency ?? string.Empty)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                currency => currency,
+                currency => ResolvePartRateToBase(session, car, currency),
+                StringComparer.OrdinalIgnoreCase);
+
         var result = UsedVehiclePartPricingEngine.Calculate(
             car.GrandTotalBase,
             car.ExpectedSellThroughRate,
@@ -60,10 +72,21 @@ WHERE UsedCarId = @UsedCarId
                 part.EstimatedMarketPrice,
                 part.AveragePrice,
                 part.SalePrice,
-                ResolvePartRateToBase(session, car, part.Currency))));
+                ratesToBase[part.Currency ?? string.Empty])));
+
+        // Parts still waiting for a price do not change, and a catalog car has thousands of them.
+        var alreadyWaiting = parts
+            .Where(part => part.PricingStatus == NeedsExpectedPriceStatus && part.AllocatedCost == 0m)
+            .Select(part => part.PartId)
+            .ToHashSet();
 
         foreach (var row in result.Rows)
         {
+            if (row.PricingStatus == NeedsExpectedPriceStatus && alreadyWaiting.Contains(row.PartId))
+            {
+                continue;
+            }
+
             session.Connection.Execute(
                 """
 UPDATE dbo.Parts

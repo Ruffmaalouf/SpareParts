@@ -480,7 +480,7 @@ export function CarTwinWorkspaceView({ api }) {
     setIsLoading(true);
     setStatus("Loading vehicle digital twin workspace...");
     try {
-      const nextCars = asRows(await api.list("/api/usedcars"));
+      const nextCars = asRows(await api.get("/api/usedcars"));
       setUsedCars(nextCars);
       setSelectedCarId((current) => {
         if (nextCars.some((car) => String(read(car, "id")) === String(current))) return String(current);
